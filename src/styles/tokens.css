@@ -1,0 +1,36 @@
+:root{
+  --color-ink: #1F1A17;
+  --color-ink-2: #5C524B;
+  --color-ink-3: #7A6E66;
+  --color-paper: #FFFFFF;
+  --color-linen: #FAF6F3;
+  --color-peach: #FFF4EE;
+  --color-peach-strong: #FFE1D2;
+  --color-peach-line: #F6D3C2;
+  --color-brick: #C2410C;
+  --color-brick-deep: #8A3A12;
+  --color-line: #F0E9E4;
+  --color-line-2: #E6DDD6;
+  --color-error: #B42318;
+  --color-chart: #2F6DB5;
+  --color-chart-tint-1: #7FA3D3;
+  --color-chart-tint-2: #BFD3EC;
+  --font-display: 'Bricolage Grotesque', Figtree, sans-serif;
+  --font-body: Figtree, 'Helvetica Neue', system-ui, sans-serif;
+  --text-title: 40px;
+  --text-section: 26px;
+  --text-phrase: 20px;
+  --text-body: 15px;
+  --text-note: 12px;
+  --space-0: 4px;
+  --space-1: 8px;
+  --space-2: 12px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+  --space-7: 64px;
+  --radius-element: 10px;
+  --radius-bubble: 18px;
+  --radius-pill: 999px;
+}
