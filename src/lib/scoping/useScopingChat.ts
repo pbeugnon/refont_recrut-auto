@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import type { FieldKey } from "../../data/fields";
 import { newId, useStore } from "../../data/store";
 import type { Campaign } from "../../data/types";
-import { mockTransport } from "./mockTransport";
+import { groqTransport } from "./groqTransport";
 
 // Runs one exchange at a time and feeds every streamed event into the store as it arrives,
 // so the thread and the portrait update together, mid-reply.
@@ -23,7 +23,7 @@ export function useScopingChat(campaign: Campaign | undefined) {
       const controller = new AbortController();
       abortRef.current = controller;
       try {
-        const stream = mockTransport.send(
+        const stream = groqTransport.send(
           { text, fields: c.fields, title: c.title, history: c.messages, focus: focus ?? c.focusKeys },
           controller.signal,
         );

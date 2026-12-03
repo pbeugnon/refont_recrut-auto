@@ -12,7 +12,7 @@ export type ScopingEvent =
   | { type: "field.extracting"; key: FieldKey }
   | { type: "field.understood"; key: FieldKey; value: string }
   | { type: "text.delta"; text: string }
-  | { type: "done" }
+  | { type: "done"; /** Topic the reply asked about (Groq only): the next exchange does not ask it again. */ topic?: string }
   | { type: "error"; message: string };
 
 export interface ScopingRequest {

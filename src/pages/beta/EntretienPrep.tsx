@@ -244,7 +244,7 @@ function Prep({ i, c, x, previous }: { i: Interview; c: Campaign; x: Candidate; 
                   rows={4}
                   value={notes}
                   onChange={(e) => onNotes(e.target.value)}
-                  placeholder="Prenez des notes pendant l’entretien. L’entretien est enregistré et transcrit par Recrut’Auto."
+                  placeholder="Prenez des notes pendant l’entretien. L’entretien est enregistré et transcrit par Rubis."
                 />
               </div>
             </section>

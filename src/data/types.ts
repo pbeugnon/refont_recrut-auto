@@ -117,16 +117,31 @@ export interface Candidate {
   outAtVersion?: number;
 }
 
+/** What a change of the portrait replaced, to undo it (03b, 03c, 06). */
+export interface PortraitSnapshot {
+  fields: FieldValues;
+  additions: Addition[];
+  /** Match and exit version of every candidate before the change. */
+  candidates: Record<string, { match: number; outAtVersion?: number }>;
+  /** Candidates who arrived with the change. */
+  arrivals: string[];
+}
+
 export interface PortraitVersion {
   n: number;
   at: number;
-  origin: "launch" | "assistant";
+  /** « undo » = back to the portrait before version `undoes`. */
+  origin: "launch" | "assistant" | "undo";
   changes: PortraitChange[];
   filled: number;
   aPlayers: number;
   eligible: number;
   arrived?: number;
   left?: number;
+  /** Set on a change made with the assistant, until it is undone. */
+  before?: PortraitSnapshot;
+  undoes?: number;
+  undoneAt?: number;
 }
 
 export interface Addition {

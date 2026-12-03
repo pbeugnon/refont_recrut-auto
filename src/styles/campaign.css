@@ -83,6 +83,12 @@
 .refine-toggle:hover {
   background: var(--color-linen);
 }
+.refine-toggle:disabled {
+  cursor: not-allowed;
+  background: var(--color-paper);
+  color: var(--color-ink-3);
+  box-shadow: inset 0 0 0 1.5px var(--color-line-2);
+}
 .refine-toggle.is-open {
   background: var(--color-ink);
   color: var(--color-paper);

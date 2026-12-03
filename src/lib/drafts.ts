@@ -1,5 +1,5 @@
 import { fieldText, firstName } from "../data/campaign";
-import { CURRENT_USER } from "../data/user";
+import { getSettings, type Tone } from "../data/settings";
 import type { Campaign, Candidate, Draft, Segment } from "../data/types";
 import { profileOf } from "./profiles";
 
@@ -26,7 +26,46 @@ function sectorPhrase(sectors?: string): string {
   return /banque/i.test(sectors) ? ", dans un environnement bancaire" : `, dans le secteur ${sectors}`;
 }
 
+// Mon compte (16): tone and « vous / tu » of the drafts. The POC rewrites its own sentences;
+// the real assistant receives these settings in its instructions.
+const TUTOIEMENT: [RegExp, string][] = [
+  [/Auriez-vous/g, "Aurais-tu"],
+  [/Seriez-vous disponible/g, "Serais-tu disponible"],
+  [/de vous contacter/g, "de te contacter"],
+  [/\bVotre publication\b/g, "Ta publication"],
+  [/\bvotre publication\b/g, "ta publication"],
+  [/\bvotre façon\b/g, "ta façon"],
+  [/\bVotre\b/g, "Ton"],
+  [/\bvotre\b/g, "ton"],
+  [/\bvous avez\b/g, "tu as"],
+  [/\bvous êtes\b/g, "tu es"],
+  [/\bà vous\b/g, "à toi"],
+  [/\bvous\b/g, "toi"],
+];
+
+function tutoie(text: string): string {
+  return TUTOIEMENT.reduce((t, [re, to]) => t.replace(re, to), text);
+}
+
+const INTRO: Record<Tone, (poste: string) => string> = {
+  warm: (poste) => `Je recrute un·e ${poste}, et votre parcours m’a tout de suite fait penser à vous. `,
+  direct: (poste) => `Je recrute un·e ${poste}. `,
+  formal: (poste) => `Je me permets de vous contacter au sujet d’un poste de ${poste}. `,
+};
+
+const ASK: Record<Tone, string> = {
+  warm: "Auriez-vous vingt minutes pour en parler, cette semaine ou la suivante ?",
+  direct: "Vingt minutes cette semaine pour en parler ?",
+  formal: "Seriez-vous disponible pour un échange d’une vingtaine de minutes, cette semaine ou la suivante ?",
+};
+
+const CLOSING: Record<Tone, string> = { warm: "Bien à vous,", direct: "À bientôt,", formal: "Bien cordialement," };
+
+/** A value of the company profile still waiting for Diametral (« [Présentation…] »). */
+const isPlaceholder = (s: string) => !s.trim() || s.trim().startsWith("[");
+
 export function composeDraft(candidate: Candidate, campaign: Campaign): Segment[][] {
+  const { account, company } = getSettings();
   const profile = profileOf(candidate);
   const first = firstName(candidate.name);
   const title = campaign.title ? campaign.title.charAt(0).toLocaleUpperCase("fr") + campaign.title.slice(1) : "profil";
@@ -41,16 +80,23 @@ export function composeDraft(candidate: Candidate, campaign: Campaign): Segment[
     hook = `Votre parcours chez ${candidate.company}, où vous êtes ${candidate.role}, a retenu mon attention.`;
   }
 
-  return [
+  const poste = `${title}${location ? ` basé·e à ${location}` : ""}`;
+  // 20 · « Ce que l’assistant dit de vous »: used as written, never invented.
+  const pitch = isPlaceholder(company.pitch) ? undefined : company.pitch.trim();
+  const signature = account.signature.trim() || account.firstName.trim();
+
+  const paragraphs: Segment[][] = [
     [me(`Bonjour ${first},`)],
     [ai(hook)],
     [
-      me(`Je recrute un·e ${title}${location ? ` basé·e à ${location}` : ""}, et votre parcours m’a tout de suite fait penser à vous. `),
+      me(INTRO[account.tone](poste)),
       ai(`Le poste consiste à structurer l’équipe autour de ${shortSkills(fieldText(campaign, "skills"))}${sectorPhrase(fieldText(campaign, "sectors"))}.`),
+      ...(pitch ? [ai(` ${pitch}`)] : []),
     ],
-    [me("Auriez-vous vingt minutes pour en parler, cette semaine ou la suivante ?")],
-    [me(`Bien à vous,\n${CURRENT_USER.firstName}`)],
+    [me(ASK[account.tone])],
+    [me(`${CLOSING[account.tone]}${signature ? `\n${signature}` : ""}`)],
   ];
+  return account.address === "tu" ? paragraphs.map((p) => p.map((s) => ({ ...s, text: tutoie(s.text) }))) : paragraphs;
 }
 
 export function newDraft(candidate: Candidate, campaign: Campaign, status: Draft["status"] = "ready"): Draft {

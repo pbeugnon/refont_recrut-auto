@@ -39,7 +39,8 @@
   font-weight: 700;
   font-size: 22px;
   letter-spacing: -0.02em;
-  color: var(--color-ink);
+  /* Same accent as the apostrophe of the former « recrut’auto » wordmark. */
+  color: var(--color-brick);
 }
 .logo span {
   color: var(--color-brick);

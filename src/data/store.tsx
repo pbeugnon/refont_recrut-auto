@@ -1,9 +1,11 @@
-import { createContext, useContext, useEffect, useReducer, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useReducer, useRef, type ReactNode } from "react";
+import { composeDraft } from "../lib/drafts";
+import { useSettings } from "./settings";
 import type { ScopingEvent } from "../lib/scoping/protocol";
 import { filledCount, selectedCandidates } from "./campaign";
 import type { FieldKey, FieldValues } from "./fields";
 import { seedCampaigns } from "./seed";
-import type { Campaign, Candidate, Draft, Intent, Message, PortraitChange, RefineEffect, Reading, Score, Segment } from "./types";
+import type { Campaign, Candidate, Draft, Intent, Message, PortraitChange, PortraitVersion, RefineEffect, Reading, Score, Segment } from "./types";
 import { CURRENT_USER } from "./user";
 
 // In-memory store for the POC, persisted in localStorage. In the target product this is
@@ -38,6 +40,8 @@ type Action =
   | { type: "refineResult"; campaignId: string; replyId: string; change?: PortraitChange; effect?: RefineEffect }
   | { type: "refineApply"; campaignId: string; replyId: string }
   | { type: "refineCancel"; campaignId: string; replyId: string }
+  | { type: "refineUndo"; campaignId: string }
+  | { type: "recomposeDrafts" }
   | { type: "reset" };
 
 const STORAGE_KEY = "recrutauto-poc:campaigns:v3";
@@ -144,6 +148,53 @@ function applyRefine(c: Campaign, replyId: string): Campaign {
         eligible: c.eligible ?? 0,
         arrived: effect.arrivals.length,
         left: effect.leaving.length,
+        before: {
+          fields: c.fields,
+          additions: c.additions,
+          candidates: Object.fromEntries(c.candidates.map((x) => [x.id, { match: x.match, outAtVersion: x.outAtVersion }])),
+          arrivals: effect.arrivals.map((x) => x.id),
+        },
+      },
+    ],
+  };
+}
+
+/** The latest change made with the assistant, while it can still be undone. */
+export function undoableVersion(c: Campaign): PortraitVersion | undefined {
+  const last = c.versions.at(-1);
+  return last?.origin === "assistant" && last.before && !last.undoneAt ? last : undefined;
+}
+
+// Back to the portrait before the latest change: the profiles that left come back, the arrivals
+// leave again, except those already approached (they stay in the campaign, as in Q10).
+function undoRefine(c: Campaign): Campaign {
+  const v = undoableVersion(c);
+  if (!v?.before) return c;
+  const { before } = v;
+  const now = Date.now();
+  const arrivals = new Set(before.arrivals);
+  const candidates = c.candidates
+    .filter((x) => !arrivals.has(x.id) || x.status === "sent" || x.status === "replied")
+    .map((x) => {
+      const prev = before.candidates[x.id];
+      return prev ? { ...x, match: prev.match, outAtVersion: prev.outAtVersion } : x;
+    });
+  const next: Campaign = { ...c, fields: before.fields, additions: before.additions, candidates };
+  return {
+    ...next,
+    versions: [
+      ...c.versions.map((x) => (x.n === v.n ? { ...x, undoneAt: now, before: undefined } : x)),
+      {
+        n: v.n + 1,
+        at: now,
+        origin: "undo",
+        undoes: v.n,
+        changes: [],
+        filled: filledCount(next),
+        aPlayers: selectedCandidates(next).length,
+        eligible: c.eligible ?? 0,
+        arrived: v.left ?? 0,
+        left: c.candidates.length - candidates.length,
       },
     ],
   };
@@ -314,6 +365,18 @@ function reducer(state: Campaign[], action: Action): Campaign[] {
       return updateCampaign(state, action.campaignId, (c) => applyRefine(c, action.replyId));
     case "refineCancel":
       return updateCampaign(state, action.campaignId, (c) => updateRefine(c, action.replyId, (m) => ({ ...m, status: "cancelled" })));
+    case "recomposeDrafts":
+      // Mon compte or Profil entreprise changed: drafts nobody touched follow the new settings.
+      return state.map((c) => ({
+        ...c,
+        candidates: c.candidates.map((x) =>
+          x.draft && !x.draft.edited && x.draft.status === "ready" && (x.status === "draft_ready" || x.status === "to_approach")
+            ? { ...x, draft: { ...x.draft, paragraphs: composeDraft(x, c) } }
+            : x,
+        ),
+      }));
+    case "refineUndo":
+      return updateCampaign(state, action.campaignId, undoRefine);
     case "reset":
       return seedCampaigns();
   }
@@ -349,6 +412,17 @@ const StoreContext = createContext<StoreValue | null>(null);
 
 export function CampaignStoreProvider({ children }: { children: ReactNode }) {
   const [campaigns, dispatch] = useReducer(reducer, undefined, load);
+  const { account, company } = useSettings();
+  const draftSettings = JSON.stringify([account.tone, account.address, account.signature, account.firstName, company.pitch]);
+  const firstRun = useRef(true);
+
+  useEffect(() => {
+    if (firstRun.current) {
+      firstRun.current = false;
+      return;
+    }
+    dispatch({ type: "recomposeDrafts" });
+  }, [draftSettings]);
 
   useEffect(() => {
     try {

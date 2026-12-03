@@ -15,6 +15,13 @@
   --mk-scrim: rgba(31, 26, 23, 0.45);
   --motion-hover: 120ms;
   --motion-understood: 500ms;
+
+  /* Reduced type scale for the POC (design tokens: 40 / 26 / 20 / 15 / 12, kept in tokens.css):
+     the mockups' sizes read too large on screen. Same ratios, about one step smaller. */
+  --text-title: 32px;
+  --text-section: 22px;
+  --text-phrase: 17px;
+  --text-body: 14px;
 }
 
 *,

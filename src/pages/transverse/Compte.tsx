@@ -226,7 +226,7 @@ export function Compte() {
               <h2 id="ac-cx-h" className="t-section" tabIndex={-1}>
                 Connexions
               </h2>
-              <span className="t-note muted ac-sec__sub">Les services que Recrut’Auto utilise en votre nom.</span>
+              <span className="t-note muted ac-sec__sub">Les services que Rubis utilise en votre nom.</span>
               <Connection
                 logo="in"
                 name="LinkedIn"

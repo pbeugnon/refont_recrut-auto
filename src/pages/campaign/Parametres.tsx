@@ -4,8 +4,9 @@ import { displayTitle } from "../../components/portrait/Portrait";
 import { formatDate, formatDay } from "../../data/campaign";
 import { FIELD_BY_KEY, OPTIONAL_FIELDS, REQUIRED_FIELDS, type FieldDef } from "../../data/fields";
 import { CURRENT_USER } from "../../data/user";
-import { useCampaign } from "../../data/store";
+import { undoableVersion, useCampaign } from "../../data/store";
 import type { Campaign, PortraitVersion } from "../../data/types";
+import { useRefine } from "../../lib/useRefine";
 
 const TIME = new Intl.DateTimeFormat("fr-FR", { hour: "numeric", minute: "2-digit" });
 
@@ -37,7 +38,26 @@ function FieldRow({ c, def }: { c: Campaign; def: FieldDef }) {
   );
 }
 
-function VersionItem({ v, current, last }: { v: PortraitVersion; current: boolean; last: boolean }) {
+function versionState(v: PortraitVersion, current: boolean): string {
+  if (v.origin === "launch") return current ? "lancement, en cours" : "lancement";
+  if (v.origin === "undo") return `retour à la version ${(v.undoes ?? 2) - 1}${current ? ", en cours" : ""}`;
+  if (v.undoneAt) return "annulée";
+  return current ? "en cours" : "remplacée";
+}
+
+function versionEffect(v: PortraitVersion): string {
+  const s = (n: number) => (n > 1 ? "s" : "");
+  if (v.origin === "launch") return `${v.filled} champs sur 11 · ${v.aPlayers} A Players sur ${v.eligible} profils éligibles`;
+  if (v.origin === "undo") {
+    const back = v.arrived ?? 0;
+    const gone = v.left ?? 0;
+    return `${back} profil${s(back)} revenu${s(back)} · ${gone} arrivée${s(gone)} retirée${s(gone)} · ${v.aPlayers} A Players`;
+  }
+  const left = v.left ?? 0;
+  return `+${v.arrived ?? 0} A Players arrivés · ${left} sorti${s(left)} sous 95 %${v.undoneAt ? "" : ", de retour si la modification est annulée"}`;
+}
+
+function VersionItem({ v, current, last, onUndo }: { v: PortraitVersion; current: boolean; last: boolean; onUndo?: () => void }) {
   const when = `${formatDay(v.at)}, ${TIME.format(v.at).replace(":", " h ")}`;
   return (
     <li className="pm-version">
@@ -47,10 +67,10 @@ function VersionItem({ v, current, last }: { v: PortraitVersion; current: boolea
       </span>
       <span className="pm-version__body">
         <b>
-          Version {v.n} · {current ? (v.origin === "launch" ? "lancement, en cours" : "en cours") : v.origin === "launch" ? "lancement" : "remplacée"}
+          Version {v.n} · {versionState(v, current)}
         </b>
         <span className="t-note muted">
-          {when} · {CURRENT_USER.firstName}, {v.origin === "launch" ? "conversation de cadrage" : "avec l’assistant"}
+          {when} · {CURRENT_USER.firstName}, {v.origin === "launch" ? "conversation de cadrage" : v.origin === "undo" ? "modification annulée" : "avec l’assistant"}
         </span>
         {v.changes.map((ch, i) => (
           <span key={i} className="pm-version__change">
@@ -60,11 +80,12 @@ function VersionItem({ v, current, last }: { v: PortraitVersion; current: boolea
             {ch.value}
           </span>
         ))}
-        <span className="t-note muted">
-          {v.origin === "launch"
-            ? `${v.filled} champs sur 11 · ${v.aPlayers} A Players sur ${v.eligible} profils éligibles`
-            : `+${v.arrived ?? 0} A Players arrivés · ${v.left ?? 0} sorti${(v.left ?? 0) > 1 ? "s" : ""} sous 95 %, de retour si la modification est annulée`}
-        </span>
+        <span className="t-note muted">{versionEffect(v)}</span>
+        {onUndo && (
+          <button className="row-btn row-btn--secondary" style={{ alignSelf: "flex-start", marginTop: 4 }} onClick={onUndo}>
+            Annuler la modification
+          </button>
+        )}
       </span>
     </li>
   );
@@ -74,6 +95,7 @@ export function Parametres() {
   const { id } = useParams();
   const campaign = useCampaign(id);
   const { setOpen } = useRefinePanel();
+  const { undo } = useRefine(campaign);
   if (!campaign) return <Navigate to="/campagnes" replace />;
   if (campaign.status === "scoping") return <Navigate to={`/campagnes/${campaign.id}/cadrage`} replace />;
 
@@ -90,8 +112,13 @@ export function Parametres() {
               {/* REC-215: read-only; changes go through the assistant (03b). Q8: does it relaunch the search? */}
               <span className="t-note muted">Version {currentN} · lecture seule · se modifie avec l’assistant</span>
             </div>
-            {campaign.status === "active" && (
-              <button className="btn btn--primary btn--small" onClick={() => setOpen(true)}>
+            {(campaign.status === "active" || campaign.status === "searching") && (
+              <button
+                className="btn btn--primary btn--small"
+                disabled={campaign.status === "searching"}
+                title={campaign.status === "searching" ? "Disponible dès la fin de la recherche" : undefined}
+                onClick={() => setOpen(true)}
+              >
                 Modifier avec l’assistant
               </button>
             )}
@@ -131,7 +158,7 @@ export function Parametres() {
             ) : (
               <ol className="pm-versions">
                 {versions.map((v, i) => (
-                  <VersionItem key={v.n} v={v} current={v.n === currentN} last={i === versions.length - 1} />
+                  <VersionItem key={v.n} v={v} current={v.n === currentN} last={i === versions.length - 1} onUndo={undoableVersion(campaign) === v ? undo : undefined} />
                 ))}
               </ol>
             )}

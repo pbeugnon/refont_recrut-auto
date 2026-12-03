@@ -138,7 +138,7 @@ function NextCard({ i, who, me }: { i: Interview; who: Who; me: TeamMember }) {
           {who.name} · Entretien {i.n}
         </span>
         <span className="muted">
-          {who.title} · avec {fullName(other)} · {durationLabel(i.minutes)} · visio dans Recrut’Auto
+          {who.title} · avec {fullName(other)} · {durationLabel(i.minutes)} · visio dans Rubis
         </span>
       </div>
       <div className="rv-next__actions">

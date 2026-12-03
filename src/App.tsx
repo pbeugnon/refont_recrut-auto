@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { useCreateCampaign } from "./components/Sidebar";
 import { useStore } from "./data/store";
+import { resetSettings } from "./data/settings";
+import { useSession } from "./data/session";
 import { ReplySimulator } from "./lib/ReplySimulator";
 import { SearchSimulator } from "./lib/SearchSimulator";
 import { Approche } from "./pages/campaign/Approche";
@@ -45,12 +47,17 @@ function NewCampaign() {
 function Reset() {
   const { dispatch } = useStore();
   const { dispatchPipeline } = usePipeline();
+  const { viewAs } = useSession();
   const navigate = useNavigate();
   useEffect(() => {
+    // Settings first: the seeded drafts are written with the default account.
+    resetSettings();
+    viewAs("pierre");
     dispatch({ type: "reset" });
     dispatchPipeline({ type: "pipelineReset" });
     navigate("/campagnes", { replace: true });
-  }, [dispatch, dispatchPipeline, navigate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return null;
 }
 

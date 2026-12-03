@@ -9,20 +9,24 @@ import { useStore } from "../../data/store";
 import { formatDayMonth } from "../../lib/dates";
 import { formatNumber } from "../../lib/transverse/text";
 
-// 19 · Monitoring. Static demo figures from the mockup, except the number of campaigns of the
-// recruiter of the demo, computed from the store (and summed with the other recruiters' fixed
-// figures). Filters change the labels and the campaign counts only; « Exporter » downloads a CSV.
+// 19 · Monitoring. Demo figures from the mockup (30 days, whole team), scaled by the filters so
+// that the screen reacts like the real one: period, recruiter and campaign each weigh on the
+// activity figures. The base of profiles is global and does not follow them. The number of
+// campaigns of the demo recruiter comes from the store. « Exporter » downloads a CSV.
 // No analysis by school (Diplôme sensible).
 // TODO(Q23): who can see this screen (sponsor, managers, recruiters)? Should recruiters see « Par recruteur »?
 
 const DAY = 86_400_000;
 
 const PERIODS = [
-  { id: "7", label: "7 derniers jours", short: "7 jours", days: 7 },
-  { id: "30", label: "30 derniers jours", short: "30 jours", days: 30 },
-  { id: "90", label: "90 derniers jours", short: "90 jours", days: 90 },
-  { id: "all", label: "Depuis le début", short: "depuis le début", days: Infinity },
+  { id: "7", label: "7 derniers jours", short: "7 jours", days: 7, factor: 0.24 },
+  { id: "30", label: "30 derniers jours", short: "30 jours", days: 30, factor: 1 },
+  { id: "90", label: "90 derniers jours", short: "90 jours", days: 90, factor: 2.7 },
+  { id: "all", label: "Depuis le début", short: "depuis le début", days: Infinity, factor: 5.1 },
 ];
+
+/** Team figures of the mockup, for 30 days. */
+const TEAM_30 = { messages: 312, rate: 34, interviews: 41, thirdInterviews: 12, hires: 3 };
 
 /** The other recruiters of the team: fixed demo figures. */
 const OTHERS = [
@@ -128,28 +132,53 @@ export function Monitoring() {
   const rows = [{ ...PIERRE, campaigns: mine }, ...OTHERS];
   const activeCampaigns = team === "all" ? rows.reduce((n, r) => n + r.campaigns, 0) : rows.find((r) => r.id === team)?.campaigns ?? 0;
   const newCampaigns = team === "all" || team === "pierre" ? mineInPeriod : 0;
-  const filtered = period !== "30" || team !== "all" || campaignId !== "all";
 
-  const weeks: Week[] = useMemo(() => lastWeeks().map((start, i) => ({ start, sent: WEEKLY[i][0], replies: WEEKLY[i][1] })), []);
+  // Share of the activity selected by the filters: a recruiter's part of the messages, then one
+  // campaign among that recruiter's (or the team's) campaigns.
+  const row = rows.find((r) => r.id === team);
+  const teamShare = row ? row.messages / TEAM_30.messages : 1;
+  const campaignShare = campaignId === "all" ? 1 : 1 / Math.max(2, activeCampaigns);
+  const share = teamShare * campaignShare;
+  const scale = (n: number, f = p.factor * share) => Math.round(n * f);
+  const k = {
+    messages: scale(TEAM_30.messages),
+    rate: row ? row.rate : TEAM_30.rate,
+    interviews: scale(TEAM_30.interviews),
+    thirdInterviews: scale(TEAM_30.thirdInterviews),
+    hires: scale(TEAM_30.hires),
+  };
+  const funnel = FUNNEL.map((f) => ({ ...f, value: scale(f.value) }));
+  const tableRows = rows.map((r) => ({
+    ...r,
+    messages: scale(r.messages, p.factor * campaignShare),
+    interviews: scale(r.interviews, p.factor * campaignShare),
+    hires: scale(r.hires, p.factor * campaignShare),
+  }));
+
+  const weeks: Week[] = useMemo(
+    () => lastWeeks().map((start, i) => ({ start, sent: Math.round(WEEKLY[i][0] * share), replies: Math.round(WEEKLY[i][1] * share) })),
+    [share],
+  );
+  const weekMax = Math.max(10, Math.ceil(Math.max(...weeks.map((w) => w.sent)) / 10) * 10 + 10);
   const now = new Date();
 
   const exportCsv = () => {
     const lines = [
-      ["Recrut’Auto · Monitoring", p.label, `Données au ${formatDayMonth(now.getTime())}`],
+      ["Rubis · Monitoring", p.label, `Données au ${formatDayMonth(now.getTime())}`],
       [],
       ["Chiffre", "Valeur"],
       ["Campagnes actives", activeCampaigns],
-      ["Messages envoyés", 312],
-      ["Taux de réponse", "34 %"],
-      ["Entretiens menés", 41],
-      ["Embauches", 3],
+      ["Messages envoyés", k.messages],
+      ["Taux de réponse", `${k.rate} %`],
+      ["Entretiens menés", k.interviews],
+      ["Embauches", k.hires],
       ["Approche → offre (médiane)", "24 j"],
       [],
       ["Entonnoir", "Profils"],
-      ...FUNNEL.map((f) => [f.label, f.value]),
+      ...funnel.map((f) => [f.label, f.value]),
       [],
       ["Recruteur", "Campagnes", "Messages", "Réponse", "Entretiens", "Embauches"],
-      ...rows.map((r) => [r.name, r.campaigns, r.messages, `${r.rate} %`, r.interviews, r.hires]),
+      ...tableRows.map((r) => [r.name, r.campaigns, r.messages, `${r.rate} %`, r.interviews, r.hires]),
     ];
     const csv = "﻿" + lines.map((l) => l.map(csvCell).join(";")).join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -170,7 +199,7 @@ export function Monitoring() {
             <div className="mo-head__text">
               <h1 className="t-title">Monitoring</h1>
               <span className="t-note muted">
-                Comment l’équipe utilise Recrut’Auto, et de quoi est faite la base. Données au {formatDayMonth(now.getTime())}, {now.getHours()} h.
+                Comment l’équipe utilise Rubis, et de quoi est faite la base. Données au {formatDayMonth(now.getTime())}, {now.getHours()} h.
               </span>
             </div>
             <div role="group" aria-label="Filtres" className="mo-filters">
@@ -225,18 +254,13 @@ export function Monitoring() {
               </button>
             </div>
           </div>
-          {filtered && (
-            <p className="t-note muted mo-demo" role="status">
-              Démo : seul le nombre de campagnes suit les filtres, les autres chiffres sont des exemples fixes.
-            </p>
-          )}
 
           <section aria-label="Chiffres clés" className="mo-kpis">
             <Kpi label="Campagnes actives" value={String(activeCampaigns)} delta={`+${newCampaigns} sur la période`} />
-            <Kpi label="Messages envoyés" value="312" delta="+18 % vs période précédente" />
-            <Kpi label="Taux de réponse" value="34 %" delta="+4 points" />
-            <Kpi label="Entretiens menés" value="41" delta="dont 12 entretiens 3" />
-            <Kpi label="Embauches" value="3" delta="2 offres en signature" />
+            <Kpi label="Messages envoyés" value={formatNumber(k.messages)} delta="+18 % vs période précédente" />
+            <Kpi label="Taux de réponse" value={`${k.rate} %`} delta="+4 points" />
+            <Kpi label="Entretiens menés" value={String(k.interviews)} delta={`dont ${k.thirdInterviews} entretien${k.thirdInterviews > 1 ? "s" : ""} 3`} />
+            <Kpi label="Embauches" value={String(k.hires)} delta="2 offres en signature" />
             <Kpi label="Approche → offre" value="24 j" delta="délai médian, −3 j" />
           </section>
 
@@ -244,11 +268,11 @@ export function Monitoring() {
             <section className="mo-card" aria-labelledby="mo-funnel-h">
               <div className="mo-card__head">
                 <h2 id="mo-funnel-h" className="mo-h3">
-                  Entonnoir, toutes campagnes
+                  {campaignId === "all" ? "Entonnoir, toutes campagnes" : "Entonnoir de la campagne"}
                 </h2>
                 <span className="t-note muted">{p.short}</span>
               </div>
-              <BarList items={FUNNEL} />
+              <BarList items={funnel} />
               <span className="t-note muted">
                 De l’approche à la réponse : 34 % · de la réponse à l’entretien : 50 % · de l’offre à l’embauche : 60 %
               </span>
@@ -270,7 +294,7 @@ export function Monitoring() {
                   </li>
                 </ul>
               </div>
-              <WeeklyBars weeks={weeks} max={60} />
+              <WeeklyBars weeks={weeks} max={weekMax} />
             </section>
           </div>
 
@@ -358,7 +382,7 @@ export function Monitoring() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((r) => (
+                  {tableRows.map((r) => (
                     <tr key={r.id} className={team === r.id ? "is-current" : undefined}>
                       <th scope="row">{r.name}</th>
                       <td>{r.campaigns}</td>

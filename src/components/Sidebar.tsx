@@ -7,6 +7,7 @@ import { newId, useStore } from "../data/store";
 import { fullName, memberInitials } from "../data/team";
 import type { Campaign } from "../data/types";
 import { CURRENT_USER } from "../data/user";
+import { useSettings } from "../data/settings";
 import { IconBase, IconCalendar, IconCampaigns, IconChart, IconHelp, IconPlus, IconSearch, IconSettings, IconSidebar } from "./Icons";
 import { displayTitle } from "./portrait/Portrait";
 
@@ -68,6 +69,7 @@ export function Sidebar({ onNavigate, onHelp }: Props) {
   const navigate = useNavigate();
   const { id: currentId } = useParams();
   const [menu, setMenu] = useState(false);
+  useSettings(); // name and company come from Mon compte / Profil entreprise: re-render when they change
 
   const recents = [...campaigns].sort((a, b) => b.createdAt - a.createdAt).slice(0, 3);
   const now = Date.now();
@@ -76,13 +78,13 @@ export function Sidebar({ onNavigate, onHelp }: Props) {
   const myDecisions = pipeline.interviews.filter((i) => i.interviewerId === me.id && (i.status !== "done" || !i.decision)).length;
   const myOffers = pipeline.offers.filter((o) => o.validatorId === me.id && o.status === "validation").length;
   const name = isRecruiter ? `${CURRENT_USER.firstName} ${CURRENT_USER.lastName}` : fullName(me);
-  const initials = isRecruiter ? `${CURRENT_USER.firstName[0]}${CURRENT_USER.lastName[0]}` : memberInitials(me);
+  const initials = isRecruiter ? `${CURRENT_USER.firstName[0] ?? ""}${CURRENT_USER.lastName[0] ?? ""}` || "?" : memberInitials(me);
 
   return (
     <nav aria-label="Navigation principale" className="sidebar" onClick={(e) => (e.target as HTMLElement).closest("a") && onNavigate?.()}>
       <div className="sidebar__brand">
         <Link to={isRecruiter ? "/campagnes" : "/mes-entretiens"} className="logo">
-          recrut<span>’</span>auto
+          Rubis
         </Link>
         <button className="icon-btn" aria-label="Réduire la barre latérale" title="Réduire la barre latérale" aria-disabled="true">
           <IconSidebar />

@@ -5,7 +5,7 @@ import { profileOf } from "../profiles";
 import { extractFields } from "../scoping/mockTransport";
 import { containsWord, fold, joinFr, wordIndex } from "./text";
 
-// 15 · Base de profils: natural-language search over every profile known to Recrut'Auto.
+// 15 · Base de profils: natural-language search over every profile known to Rubis.
 // The understanding reuses the scoping extractors (verbatim substrings, REC-212); the matching
 // is a simple relevance score. Diplôme sensible: the degree and the school are never read,
 // filtered, sorted nor shown here.
@@ -278,7 +278,7 @@ function makeEntry(x: Candidate, memberships: Membership[], pool: PoolProfile | 
   };
 }
 
-/** Every person known to Recrut'Auto: candidates of every campaign, then the pool. */
+/** Every person known to Rubis: candidates of every campaign, then the pool. */
 export function buildEntries(campaigns: Campaign[], pool: PoolProfile[]): BaseEntry[] {
   const byKey = new Map<string, { x: Candidate; memberships: Membership[]; readOn: number; pool?: PoolProfile }>();
   for (const c of campaigns) {

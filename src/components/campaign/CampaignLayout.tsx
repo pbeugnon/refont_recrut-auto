@@ -92,6 +92,15 @@ export function CampaignLayout({ campaign, tab, children }: { campaign: Campaign
                     Affiner avec l’assistant
                   </button>
                 )}
+                {/* Shown on every tab (03b); the search must finish before its effect can be previewed. */}
+                {campaign.status === "searching" && (
+                  <button className="refine-toggle" disabled title="Disponible dès la fin de la recherche">
+                    <span aria-hidden="true" className="refine-toggle__r">
+                      r
+                    </span>
+                    Affiner avec l’assistant · à la fin de la recherche
+                  </button>
+                )}
               </div>
             </div>
             {/* REC-219: three tabs only. */}

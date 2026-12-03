@@ -68,7 +68,7 @@ export function AppShell({ header, mobileTitle, children }: Props) {
         {!isRecruiter && (
           <div className="view-as" role="status">
             <span>
-              Démo : vous voyez Recrut’Auto comme {fullName(me)}, {me.title}.
+              Démo : vous voyez Rubis comme {fullName(me)}, {me.title}.
             </span>
             <button
               onClick={() => {
@@ -84,7 +84,7 @@ export function AppShell({ header, mobileTitle, children }: Props) {
           <button className="icon-btn icon-btn--44" aria-label="Ouvrir la navigation" onClick={() => setDrawerOpen(true)}>
             <IconMenu />
           </button>
-          <span style={{ fontWeight: 600 }}>{mobileTitle ?? "Recrut’Auto"}</span>
+          <span style={{ fontWeight: 600 }}>{mobileTitle ?? "Rubis"}</span>
         </header>
         {header && <header className="topbar topbar--desktop">{header}</header>}
         {children}

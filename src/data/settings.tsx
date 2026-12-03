@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
-import { CURRENT_USER } from "./user";
+import { DEMO_USER as CURRENT_USER } from "./demoUser";
 
 // Account preferences (16 · Mon compte) and company profile (20 · Profil entreprise), saved
 // automatically in localStorage: there is no « Enregistrer » button. In the target product
@@ -190,6 +190,11 @@ export interface SettingsValue extends SettingsState {
   updateAccount: typeof updateAccount;
   updateCompany: typeof updateCompany;
   resetSettings: typeof resetSettings;
+}
+
+/** Current settings outside React (drafts, greeting). */
+export function getSettings(): SettingsState {
+  return state;
 }
 
 export function useSettings(): SettingsValue {

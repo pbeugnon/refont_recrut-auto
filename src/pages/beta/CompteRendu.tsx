@@ -292,7 +292,7 @@ function Report({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
               <h2 className="h-sub" id="bt-cr-transcript">
                 Transcription
               </h2>
-              {i.transcript.length > 0 && <span className="t-note muted">Enregistrée par Recrut’Auto · {minutes} min</span>}
+              {i.transcript.length > 0 && <span className="t-note muted">Enregistrée par Rubis · {minutes} min</span>}
             </div>
             {i.transcript.length > 0 ? (
               <>

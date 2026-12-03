@@ -8,7 +8,7 @@ import { useToast } from "../components/Toast";
 import { poolProfiles } from "../data/pool";
 import { newId, useStore } from "../data/store";
 
-// Full profile of someone known to Recrut'Auto but in no campaign (15 · « Ouvrir le profil complet »).
+// Full profile of someone known to Rubis but in no campaign (15 · « Ouvrir le profil complet »).
 // Profiles that belong to a campaign open their dossier instead.
 
 export function ProfilPool() {

@@ -1,6 +1,6 @@
-# Recrut’Auto — POC de la refonte
+# Rubis — POC de la refonte
 
-POC front (Vite + React 18 + TypeScript + React Router 6) de la refonte de Recrut’Auto, l’outil de
+POC front (Vite + React 18 + TypeScript + React Router 6) de la refonte de Rubis, l’outil de
 recrutement interne de Diametral. Interface en français. Aucune donnée réelle : tout ce qui viendrait
 d’un serveur (LLM, LinkedIn, Outlook, Teams, DocuSign) est **simulé** dans le navigateur.
 
@@ -69,13 +69,22 @@ src/
 docs/CONVENTIONS.md  règles de design et de code du projet
 ```
 
-## Brancher un vrai LLM
+## Assistant de cadrage branché sur Groq
 
-Le chat de création consomme un flux d’événements (`src/lib/scoping/protocol.ts`) :
-`field.extracting` → `field.understood` → `text.delta` → `done | error`. Un serveur qui appelle le
-modèle en streaming avec des outils (`set_field`, estimation du vivier, validation des saisies) et
-renvoie ces événements en SSE remplace `mockTransport` sans toucher à l’interface. Les clés restent
-côté serveur.
+Le chat de création (01) appelle Groq via le serveur de dev Vite (`server/scoping.ts`, route
+`POST /api/scoping`) : la clé reste dans `.env` et n’arrive jamais au navigateur.
+
+```bash
+cp .env.example .env   # puis renseigner GROQ_API_KEY (et GROQ_MODEL si besoin)
+npm run dev
+```
+
+Le serveur renvoie en SSE les événements du protocole (`src/lib/scoping/protocol.ts`) :
+`title` → `field.extracting` → `field.understood` → `text.delta` → `done | error`. Il ne garde que les
+valeurs copiées **mot pour mot** du message (REC-212) : une valeur reformulée par le modèle est écartée.
+Sans clé, ou si Groq ne répond pas, le chat repasse sur la simulation locale (`mockTransport`).
+`#erreur` et les questions posées depuis l’écran 02 restent simulés. Les autres textes de l’assistant
+(brouillons, lecture des réponses, comptes rendus, lettre d’offre) sont encore simulés.
 
 ## Règles produit respectées
 

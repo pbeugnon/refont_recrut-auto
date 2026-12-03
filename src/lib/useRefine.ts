@@ -41,10 +41,20 @@ export function useRefine(campaign: Campaign | undefined) {
       const msg = c.messages.find((m): m is Refine => m.id === replyId && m.role === "assistant" && m.kind === "refine");
       dispatch({ type: "refineApply", campaignId: c.id, replyId });
       const arrived = msg?.effect?.arrivals.length ?? 0;
-      toast({ text: `Recherche mise à jour : ${arrived} A Player${arrived > 1 ? "s" : ""} ${arrived > 1 ? "arrivent" : "arrive"}.` });
+      toast({
+        text: `Recherche mise à jour : ${arrived} A Player${arrived > 1 ? "s" : ""} ${arrived > 1 ? "arrivent" : "arrive"}.`,
+        action: { label: "Annuler", onClick: () => dispatch({ type: "refineUndo", campaignId: c.id }) },
+      });
     },
     [dispatch, toast],
   );
+
+  const undo = useCallback(() => {
+    const c = ref.current;
+    if (!c) return;
+    dispatch({ type: "refineUndo", campaignId: c.id });
+    toast({ text: "Modification annulée : le portrait revient à la version précédente." });
+  }, [dispatch, toast]);
 
   const cancel = useCallback(
     (replyId: string) => {
@@ -55,5 +65,5 @@ export function useRefine(campaign: Campaign | undefined) {
   );
 
   const busy = !!campaign?.messages.some((m) => m.role === "assistant" && m.kind === "refine" && m.status === "reading");
-  return { ask, apply, cancel, busy };
+  return { ask, apply, cancel, undo, busy };
 }

@@ -15,7 +15,7 @@ import { joinFr } from "../../lib/transverse/text";
 // 20 · Profil entreprise. Editable by the administrators, read-only for the others (the demo
 // « Voir ce que voit Marc » shows it read-only). Saved automatically (data/settings.tsx).
 // Values in [brackets] are to be provided by Diametral and stay as placeholders.
-// TODO(Q24): who is administrator? Should the Recrut'Auto subscription billing appear here?
+// TODO(Q24): who is administrator? Should the Rubis subscription billing appear here?
 
 const TABS = [
   { id: "profil", label: "Profil" },
@@ -184,7 +184,7 @@ function Members({ company, update }: { company: CompanySettings; update: (patch
     const before = members;
     update({ members: members.filter((x) => x.id !== m.id) });
     toast({
-      text: m.invited ? `Invitation de ${m.name} annulée.` : `${m.name} n’a plus accès à Recrut’Auto.`,
+      text: m.invited ? `Invitation de ${m.name} annulée.` : `${m.name} n’a plus accès à Rubis.`,
       action: { label: "Annuler", onClick: () => update({ members: before }) },
     });
   };
@@ -375,7 +375,7 @@ export function Entreprise() {
             <div className="en-head__text">
               <h1 className="t-title">{company.displayName || "[Nom affiché]"}</h1>
               <span className="t-note muted">
-                Compte entreprise Recrut’Auto · {userCount} utilisateurs · modifiable par les administrateurs
+                Compte entreprise Rubis · {userCount} utilisateurs · modifiable par les administrateurs
               </span>
             </div>
             <span className="t-note muted" role="status">

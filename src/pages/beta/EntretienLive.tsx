@@ -17,7 +17,7 @@ import { buildReport, interviewScript, reportFromNotes } from "../../lib/beta/sc
 import { useLiveEngine } from "../../lib/beta/useLiveEngine";
 import { MissingInterview } from "./EntretienPrep";
 
-// 08b · Entretien en cours. Full screen: the Teams meeting shown in Recrut’Auto, the consent
+// 08b · Entretien en cours. Full screen: the Teams meeting shown in Rubis, the consent
 // asked before any recording, the live transcription and the trame that checks itself.
 
 type Consent = "none" | "asked" | "accepted" | "refused";
@@ -175,7 +175,7 @@ function Live({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
     <div className="bt-video">
       {cut ? (
         <div className="bt-cut" role="alert">
-          <span className="bt-state__title">La visio ne répond plus dans Recrut’Auto.</span>
+          <span className="bt-state__title">La visio ne répond plus dans Rubis.</span>
           <span className="t-note">
             {recording
               ? `L’enregistrement est en pause depuis ${cutAt}. Il reprend dès que vous revenez, ici ou dans Teams.`
@@ -227,7 +227,7 @@ function Live({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
           </svg>
         </button>
         <span className="t-note muted">
-          Réunion Microsoft Teams, affichée dans Recrut’Auto ·{" "}
+          Réunion Microsoft Teams, affichée dans Rubis ·{" "}
           <button className="link-btn bt-inline-link" onClick={openTeams}>
             ouvrir dans Teams
           </button>
@@ -258,7 +258,7 @@ function Live({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
                 Demander l’accord de {first} pour l’enregistrement
               </h1>
               <p className="muted" style={{ margin: 0 }}>
-                Recrut’Auto enregistre et transcrit l’entretien. L’enregistrement sert uniquement au compte rendu de cet entretien. Rien n’est enregistré
+                Rubis enregistre et transcrit l’entretien. L’enregistrement sert uniquement au compte rendu de cet entretien. Rien n’est enregistré
                 avant l’accord de {first}.
               </p>
               {consent === "none" ? (
@@ -395,7 +395,7 @@ function Live({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
             <>
               <div className="bt-live__th">
                 <h1 className="h-sub">Transcription en direct</h1>
-                <span className="t-note muted">par Recrut’Auto</span>
+                <span className="t-note muted">par Rubis</span>
               </div>
               <div aria-busy={engine.typing}>
                 <TranscriptList lines={engine.transcript} prefix="bt-live-t" caret={engine.typing} label="Transcription en direct" />

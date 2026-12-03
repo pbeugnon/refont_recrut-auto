@@ -5,10 +5,10 @@ import { CampaignLayout, useRefinePanel } from "../../components/campaign/Campai
 import { GroupSendDialog } from "../../components/campaign/GroupSendDialog";
 import { IconRemove, IconSearch } from "../../components/Icons";
 import { formatDay, outCandidates, removedCandidates, selectedCandidates, toApproach } from "../../data/campaign";
-import { useCampaign } from "../../data/store";
+import { undoableVersion, useCampaign } from "../../data/store";
 import type { Campaign, Candidate } from "../../data/types";
 import { useCandidateActions } from "../../lib/actions";
-import { pendingRefine } from "../../lib/useRefine";
+import { pendingRefine, useRefine } from "../../lib/useRefine";
 import { stageAction, stageLabel } from "../../components/pipeline/stage";
 import { stageOf, usePipeline } from "../../data/pipeline";
 import type { PipelineStage } from "../../data/pipeline/types";
@@ -387,6 +387,8 @@ function RemovedView({ campaign }: { campaign: Campaign }) {
   const removed = removedCandidates(campaign);
   const out = outCandidates(campaign);
   const lastVersion = campaign.versions.at(-1);
+  const { undo } = useRefine(campaign);
+  const canUndo = !!undoableVersion(campaign);
 
   return (
     <>
@@ -452,6 +454,11 @@ function RemovedView({ campaign }: { campaign: Campaign }) {
                 {out.length > 1 ? "Ils reviendront" : "Il reviendra"} si la modification est annulée.
               </span>
             </span>
+            {canUndo && (
+              <button className="row-btn row-btn--secondary" onClick={undo}>
+                Annuler la modification
+              </button>
+            )}
             <Link to={`/campagnes/${campaign.id}/parametres`} className="t-note" style={{ fontWeight: 600 }}>
               Voir l’historique du portrait
             </Link>

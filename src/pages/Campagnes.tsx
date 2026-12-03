@@ -8,6 +8,19 @@ import { FIELDS, countFilled } from "../data/fields";
 import { CURRENT_USER } from "../data/user";
 import { usePipeline } from "../data/pipeline";
 import { dayDiff, formatTimeShort } from "../lib/dates";
+import type { Offer } from "../data/pipeline/types";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Omega: what an offer expects from the recruiter, if anything. */
+function offerTodo(o: Offer): { label: string; to: string } | undefined {
+  if (o.status === "validated") return { label: "Offre validée à envoyer", to: `/offres/${o.id}/suivi` };
+  if (o.status === "changes_requested") return { label: "Modification demandée sur l’offre", to: `/offres/${o.id}` };
+  if (o.status === "refused" && !o.afterRefusal) return { label: "Offre refusée : la suite à choisir", to: `/offres/${o.id}/suivi` };
+  if (o.status === "signing" && o.signature?.linkExpired && !o.signature.cancelled)
+    return { label: "Lien de signature expiré", to: `/offres/${o.id}/signature` };
+  return undefined;
+}
 import { useStore } from "../data/store";
 import { STATUS_LABEL, type Campaign } from "../data/types";
 
@@ -124,15 +137,23 @@ export function Campagnes() {
   const [filter, setFilter] = useState<"current" | "all">("current");
   // Store order: newest campaigns first, then the demo ones in the order of the mockup.
   const sorted = campaigns;
-  // « En cours » counts launched campaigns; a conversation not launched yet stays listed.
-  const current = sorted.filter((c) => c.status !== "scoping");
-  const list = sorted;
+  // « En cours » counts launched campaigns still open; a conversation not launched yet stays listed,
+  // a closed campaign only appears under « Toutes ».
+  const current = sorted.filter((c) => c.status !== "scoping" && c.status !== "closed");
+  const list = filter === "current" ? sorted.filter((c) => c.status !== "closed") : sorted;
   const { pipeline } = usePipeline();
   const today = todayOf(campaigns);
   // Beta: today’s interviews and candidates to resume this week join the list.
   const nameOf = (campaignId: string, candidateId: string) => campaigns.find((c) => c.id === campaignId)?.candidates.find((x) => x.id === candidateId)?.name ?? "";
   const interviewsToday = pipeline.interviews.filter((i) => i.status !== "done" && dayDiff(i.start) === 0).sort((a, b) => a.start - b.start);
   const resumeSoon = pipeline.relations.filter((r) => r.status === "active" && dayDiff(r.resumeAt) >= 0 && dayDiff(r.resumeAt) < 7);
+  // Beta: interviews done whose interviewer has not decided yet (late after two days).
+  const awaitingDecision = pipeline.interviews.filter((i) => i.status === "done" && !i.decision);
+  const late = awaitingDecision.filter((i) => Date.now() - (i.endedAt ?? i.start + i.minutes * 60_000) > 2 * DAY_MS);
+  const offerItems = pipeline.offers.flatMap((o) => {
+    const t = offerTodo(o);
+    return t ? [{ count: 1 as string | number, label: t.label, context: nameOf(o.campaignId, o.candidateId), to: t.to }] : [];
+  });
   const items = [
     ...interviewsToday.map((i) => ({
       count: formatTimeShort(i.start) as string | number,
@@ -141,6 +162,22 @@ export function Campagnes() {
       to: `/entretiens/${i.id}`,
     })),
     ...today.items,
+    ...offerItems,
+    ...(awaitingDecision.length
+      ? [
+          {
+            count: awaitingDecision.length,
+            label: late.length ? `Décision${awaitingDecision.length > 1 ? "s" : ""} d’intervieweur en retard` : `Décision${awaitingDecision.length > 1 ? "s" : ""} d’intervieweur attendue${awaitingDecision.length > 1 ? "s" : ""}`,
+            context:
+              awaitingDecision.length === 1
+                ? `${nameOf(awaitingDecision[0].campaignId, awaitingDecision[0].candidateId)} · entretien ${awaitingDecision[0].n}`
+                : late.length
+                  ? `dont ${late.length} depuis plus de 2 jours`
+                  : "après entretien",
+            to: `/entretiens/${(late[0] ?? awaitingDecision[0]).id}/compte-rendu`,
+          },
+        ]
+      : []),
     ...(resumeSoon.length
       ? [{ count: resumeSoon.length, label: resumeSoon.length > 1 ? "Candidats à reprendre" : "Candidat à reprendre", context: "cette semaine", to: "/a-reprendre" }]
       : []),
