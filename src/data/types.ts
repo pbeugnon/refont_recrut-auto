@@ -1,4 +1,5 @@
 import type { FieldKey, FieldValues } from "./fields";
+import type { Need } from "./need";
 
 export type CampaignStatus = "scoping" | "searching" | "active" | "closed";
 
@@ -42,10 +43,15 @@ export type Message =
       kind: "reply";
       /** Fields understood in this exchange: a message of the thread, in chronological order (REC-214). */
       recap: RecapItem[];
+      /** Plain text; **bold** marks the words the assistant stresses (Speedway 01). Paragraphs are separated by a blank line. */
       text: string;
       status: "reading" | "streaming" | "done" | "error";
       /** For an error: the user message to send again. */
       replyTo: string;
+      /** « Je challenge le besoin » card (Speedway 01). */
+      challenge?: boolean;
+      /** Answers in one click, shown under the latest reply (Speedway 01: « réponses en un clic »). */
+      choices?: string[];
     }
   | {
       id: string;
@@ -173,4 +179,8 @@ export interface Campaign {
   versions: PortraitVersion[];
   /** Free text shown at the right of a campaign row on the home screen. */
   activity?: string;
+  /** Speedway: the mission and the target profiles, filled during the scoping (01, 01b, 01e). */
+  need?: Need;
+  /** Who leads the campaign (00b « Toute l’équipe »): a team member id. Pierre when absent. */
+  ownerId?: string;
 }

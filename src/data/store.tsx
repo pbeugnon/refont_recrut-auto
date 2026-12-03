@@ -4,6 +4,7 @@ import { useSettings } from "./settings";
 import type { ScopingEvent } from "../lib/scoping/protocol";
 import { filledCount, selectedCandidates } from "./campaign";
 import type { FieldKey, FieldValues } from "./fields";
+import { emptyNeed, fieldsFromNeed, type Need } from "./need";
 import { seedCampaigns } from "./seed";
 import type { Campaign, Candidate, Draft, Intent, Message, PortraitChange, PortraitVersion, RefineEffect, Reading, Score, Segment } from "./types";
 import { CURRENT_USER } from "./user";
@@ -13,7 +14,13 @@ import { CURRENT_USER } from "./user";
 // Every recruiter action applies at once (optimistic UI); simulated servers confirm later.
 
 type Action =
-  | { type: "create"; id: string; fields?: FieldValues; title?: string; intro?: string }
+  | { type: "create"; id: string; fields?: FieldValues; title?: string; intro?: string; need?: Need }
+  /** Speedway 01: the recruiter checks or unchecks a target profile. */
+  | { type: "needToggleTarget"; campaignId: string; targetId: string }
+  /** Speedway 01: the recruiter moves a handle of « Expérience attendue ». */
+  | { type: "needSetExperience"; campaignId: string; min: number; max: number }
+  /** Speedway: any other change of the need made from a screen (01b, 01e, 03b…). */
+  | { type: "needPatch"; campaignId: string; patch: Partial<Need> }
   | { type: "closeCampaign"; campaignId: string }
   | { type: "reopenCampaign"; campaignId: string }
   | { type: "addCandidate"; campaignId: string; candidate: Candidate }
@@ -89,6 +96,32 @@ function applyScopingEvent(c: Campaign, replyId: string, event: ScopingEvent): C
         recap: [...m.recap.filter((r) => r.key !== event.key), { key: event.key, value: event.value }],
       }));
     }
+    case "need.name":
+      return { ...c, title: c.title ?? event.value, need: { ...(c.need ?? emptyNeed()), name: event.value } };
+    case "need.headline":
+      return { ...c, need: { ...(c.need ?? emptyNeed()), headline: event.value } };
+    case "need.line": {
+      const need = c.need ?? emptyNeed();
+      const line = { ...event.line, freshAt: Date.now() };
+      const exists = need.lines.some((l) => l.key === line.key);
+      return { ...c, need: { ...need, lines: exists ? need.lines.map((l) => (l.key === line.key ? line : l)) : [...need.lines, line] } };
+    }
+    case "need.targets": {
+      const need = c.need ?? emptyNeed();
+      const known = new Map(need.targets.map((t) => [t.id, t.checked]));
+      return { ...c, need: { ...need, targets: event.targets.map((t) => (known.has(t.id) ? { ...t, checked: known.get(t.id)! } : t)) } };
+    }
+    case "need.experience": {
+      const need = c.need ?? emptyNeed();
+      // Once the recruiter moved a handle, the range is theirs.
+      return need.experience && !need.experience.byAssistant ? c : { ...c, need: { ...need, experience: { ...event.range, byAssistant: true } } };
+    }
+    case "need.patch":
+      return { ...c, need: { ...(c.need ?? emptyNeed()), ...event.patch } };
+    case "challenge":
+      return updateReply(c, replyId, (m) => ({ ...m, challenge: true }));
+    case "choices":
+      return updateReply(c, replyId, (m) => ({ ...m, choices: event.choices }));
     case "text.delta":
       return updateReply(c, replyId, (m) => ({ ...m, text: m.text + event.text, status: "streaming" }));
     case "done":
@@ -222,9 +255,20 @@ function reducer(state: Campaign[], action: Action): Campaign[] {
           createdAt: Date.now(),
           candidates: [],
           versions: [],
+          ...(action.need ? { need: action.need } : {}),
         },
         ...state,
       ];
+    case "needToggleTarget":
+      return updateCampaign(state, action.campaignId, (c) =>
+        c.need ? { ...c, need: { ...c.need, targets: c.need.targets.map((t) => (t.id === action.targetId ? { ...t, checked: !t.checked } : t)) } } : c,
+      );
+    case "needSetExperience":
+      return updateCampaign(state, action.campaignId, (c) =>
+        c.need ? { ...c, need: { ...c.need, experience: { ...c.need.experience, min: action.min, max: action.max, byAssistant: false } } } : c,
+      );
+    case "needPatch":
+      return updateCampaign(state, action.campaignId, (c) => ({ ...c, need: { ...(c.need ?? emptyNeed()), ...action.patch } }));
     case "userMessage":
       return updateCampaign(state, action.campaignId, (c) => ({
         ...c,
@@ -251,6 +295,8 @@ function reducer(state: Campaign[], action: Action): Campaign[] {
     case "launch":
       return updateCampaign(state, action.campaignId, (c) => ({
         ...c,
+        // Speedway: the screens after launch read the 11-field fiche, derived from the need.
+        ...(c.need ? { fields: fieldsFromNeed(c.need, c.fields), title: c.title ?? c.need.name } : {}),
         status: "searching",
         launchedAt: Date.now(),
         freshKeys: [],

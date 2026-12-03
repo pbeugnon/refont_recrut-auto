@@ -1,16 +1,36 @@
 import type { FieldKey, FieldValues } from "../../data/fields";
+import type { ExperienceRange, Need, NeedLine, TargetProfile } from "../../data/need";
 import type { Message } from "../../data/types";
 
 /**
  * Events streamed by the scoping assistant during one exchange.
- * Order follows the mockup: fields first (they land in the portrait and in the recap
- * chips), then the reply text word by word. The portrait is therefore updated within
- * the same exchange, before the reply ends (REC-215).
+ * Order follows the mockup: what was understood first (it lands in the fiche on the right),
+ * then the reply text word by word, then the one-click answers. The fiche is therefore
+ * updated within the same exchange, before the reply ends (REC-215).
+ *
+ * Speedway (01 « Le besoin challengé »): the assistant fills a mission need (`need.*`) and
+ * challenges it; the legacy `field.*` events still feed the 11-field fiche used after launch.
  */
 export type ScopingEvent =
   | { type: "title"; value: string }
   | { type: "field.extracting"; key: FieldKey }
   | { type: "field.understood"; key: FieldKey; value: string }
+  /** Short campaign name (« Mission migration cloud »). */
+  | { type: "need.name"; value: string }
+  /** « Le besoin, tel que je le comprends » headline. */
+  | { type: "need.headline"; value: string }
+  /** A line of « La mission » or « Conditions », inserted or replaced by key. */
+  | { type: "need.line"; line: NeedLine }
+  /** The ranked target profiles. Ids already known keep the recruiter's checkbox. */
+  | { type: "need.targets"; targets: TargetProfile[] }
+  /** Experience range proposed by the assistant (ignored once the recruiter moved a handle). */
+  | { type: "need.experience"; range: ExperienceRange }
+  /** Anything else of the need (tasks, evolution, common points, budget…), merged. */
+  | { type: "need.patch"; patch: Partial<Omit<Need, "lines" | "targets">> }
+  /** The reply is a « Je challenge le besoin » card. */
+  | { type: "challenge" }
+  /** One-click answers offered under the reply. */
+  | { type: "choices"; choices: string[] }
   | { type: "text.delta"; text: string }
   | { type: "done"; /** Topic the reply asked about (Groq only): the next exchange does not ask it again. */ topic?: string }
   | { type: "error"; message: string };
@@ -22,6 +42,8 @@ export interface ScopingRequest {
   fields: FieldValues;
   title?: string;
   history: Message[];
+  /** Speedway: the need understood so far (01). */
+  need?: Need;
 }
 
 /**
