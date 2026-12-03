@@ -1,6 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import { extendSkills } from "../transverse/search";
-import type { BaseFacets, BaseStatus, ProfileDetail, SearchRequest, SearchResponse, Stats, StatsPeriod } from "./types";
+import type { Campaign } from "../../data/types";
+import type {
+  BaseCampaignDetail,
+  BaseClient,
+  BaseFacets,
+  BaseStatus,
+  CampaignsRequest,
+  CampaignsResponse,
+  ConsultantsRequest,
+  ConsultantsResponse,
+  CountRequest,
+  CountResponse,
+  ProfileDetail,
+  SearchRequest,
+  SearchResponse,
+  Stats,
+  StatsPeriod,
+} from "./types";
 
 // Client of /api/base (server/base.ts). The base only exists where the dev or preview server
 // runs with data/speedway.db: anywhere else (static deploy, no file), every hook reports the base
@@ -122,4 +139,61 @@ export function useBaseProfile(id: string | undefined, enabled: boolean): Query<
 export function useBaseStats(query: { period: StatsPeriod; team: string; campaign: string } | null): Query<Stats> {
   const params = query ? new URLSearchParams({ periode: query.period, equipe: query.team, campagne: query.campaign }).toString() : null;
   return useQuery(params ? `stats:${params}` : null, (signal) => call<Stats>(`/statistiques?${params}`, { signal }));
+}
+
+// ---------- Speedway ----------
+
+/** 01·0, 01, 01b, 01e: profiles of the base matching the target profiles of a need. */
+export function useBaseCount(request: CountRequest | null): Query<CountResponse> {
+  const key = request ? `compter:${JSON.stringify(request)}` : null;
+  return useQuery(
+    key,
+    (signal) =>
+      call<CountResponse>("/compter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+        signal,
+      }),
+    150,
+  );
+}
+
+/** 01e « D’abord chez Diametral ». */
+export function useBaseConsultants(request: ConsultantsRequest | null): Query<ConsultantsResponse> {
+  const params = request
+    ? new URLSearchParams({
+        ...(request.skills?.length ? { competences: request.skills.join(",") } : {}),
+        ...(request.roles?.length ? { metiers: request.roles.join(",") } : {}),
+        ...(request.availableBy ? { disponible_avant: String(request.availableBy) } : {}),
+        ...(request.limit ? { limite: String(request.limit) } : {}),
+      }).toString()
+    : null;
+  return useQuery(params !== null ? `consultants:${params}` : null, (signal) => call<ConsultantsResponse>(`/consultants?${params}`, { signal }));
+}
+
+/** 00b « Toute l’équipe » and « Les miennes », with the base. */
+export function useBaseCampaigns(request: CampaignsRequest | null): Query<CampaignsResponse> {
+  const params = request
+    ? new URLSearchParams({
+        etat: request.state,
+        responsable: request.owner,
+        ...(request.q ? { q: request.q } : {}),
+        ...(request.sort ? { tri: request.sort } : {}),
+        ...(request.offset ? { decalage: String(request.offset) } : {}),
+        ...(request.limit ? { limite: String(request.limit) } : {}),
+      }).toString()
+    : null;
+  return useQuery(params !== null ? `campagnes:${params}` : null, (signal) => call<CampaignsResponse>(`/campagnes?${params}`, { signal }), 120);
+}
+
+/** 00b: a campaign of the team, shaped for the store; the caller adds it (`importCampaign`) and opens it. */
+export async function loadBaseCampaign(id: string): Promise<Campaign> {
+  const { campaign } = await call<BaseCampaignDetail>(`/campagnes/${encodeURIComponent(id)}`);
+  return campaign;
+}
+
+/** 01c « Ce que l’on sait déjà du client ». */
+export function useBaseClient(name: string | null): Query<BaseClient> {
+  return useQuery(name ? `client:${name}` : null, (signal) => call<BaseClient>(`/clients?${new URLSearchParams({ nom: name ?? "" })}`, { signal }));
 }

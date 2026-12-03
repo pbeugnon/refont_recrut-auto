@@ -3,7 +3,7 @@ import { Link, NavLink, useNavigate, useParams } from "react-router-dom";
 import { funnelOf } from "../data/campaign";
 import { usePipeline } from "../data/pipeline";
 import { useSession } from "../data/session";
-import { newId, useStore } from "../data/store";
+import { useStore } from "../data/store";
 import { fullName, memberInitials } from "../data/team";
 import type { Campaign } from "../data/types";
 import { CURRENT_USER } from "../data/user";
@@ -12,17 +12,14 @@ import { IconBase, IconCalendar, IconCampaigns, IconChart, IconHelp, IconPlus, I
 import { SpeedwayLogo } from "./Logo";
 import { displayTitle } from "./portrait/Portrait";
 
+/** Speedway: « Nouvelle campagne » opens 01·0, where the campaign is created once the mission is described. */
 export function useCreateCampaign() {
-  const { dispatch } = useStore();
   const navigate = useNavigate();
-  return () => {
-    const id = newId("c");
-    dispatch({ type: "create", id });
-    navigate(`/campagnes/${id}/cadrage`);
-  };
+  return () => navigate("/campagnes/nouvelle");
 }
 
 export function campaignPath(c: Campaign): string {
+  if (c.status === "scoping" && c.meeting) return c.meeting.status === "done" ? `/campagnes/${c.id}/reunion/fiche` : `/campagnes/${c.id}/reunion`;
   return c.status === "scoping" ? `/campagnes/${c.id}/cadrage` : `/campagnes/${c.id}/candidats`;
 }
 

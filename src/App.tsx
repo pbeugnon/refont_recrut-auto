@@ -1,6 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
-import { useCreateCampaign } from "./components/Sidebar";
 import { useStore } from "./data/store";
 import { resetSettings } from "./data/settings";
 import { useSession } from "./data/session";
@@ -29,19 +28,13 @@ import { Compte } from "./pages/transverse/Compte";
 import { Entreprise } from "./pages/transverse/Entreprise";
 import { Monitoring } from "./pages/transverse/Monitoring";
 import { RendezVous } from "./pages/transverse/RendezVous";
+import { Accueil } from "./pages/speedway/Accueil";
+import { Arrivee } from "./pages/speedway/Arrivee";
+import { CadrageVocal } from "./pages/speedway/CadrageVocal";
+import { ReunionFiche } from "./pages/speedway/ReunionFiche";
+import { ReunionLive } from "./pages/speedway/ReunionLive";
+import { ReunionPreparer } from "./pages/speedway/ReunionPreparer";
 import { usePipeline } from "./data/pipeline";
-
-/** /campagnes/nouvelle creates a draft, so a started conversation can be resumed later. */
-function NewCampaign() {
-  const create = useCreateCampaign();
-  const done = useRef(false);
-  useEffect(() => {
-    if (done.current) return;
-    done.current = true;
-    create();
-  }, [create]);
-  return null;
-}
 
 /** Demo helper: restores the seed data. */
 function Reset() {
@@ -55,7 +48,7 @@ function Reset() {
     viewAs("pierre");
     dispatch({ type: "reset" });
     dispatchPipeline({ type: "pipelineReset" });
-    navigate("/campagnes", { replace: true });
+    navigate("/accueil", { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return null;
@@ -67,10 +60,16 @@ export function App() {
       <SearchSimulator />
       <ReplySimulator />
       <Routes>
-        <Route path="/" element={<Navigate to="/campagnes" replace />} />
+        <Route path="/" element={<Navigate to="/accueil" replace />} />
+        {/* Speedway: home, campaigns, and « Le besoin » (01·0 → 01 écrit ou vocal → 01b; 01c → 01d → 01e) */}
+        <Route path="/accueil" element={<Accueil />} />
         <Route path="/campagnes" element={<Campagnes />} />
-        <Route path="/campagnes/nouvelle" element={<NewCampaign />} />
+        <Route path="/campagnes/nouvelle" element={<Arrivee />} />
+        <Route path="/campagnes/nouvelle/reunion" element={<ReunionPreparer />} />
         <Route path="/campagnes/:id/cadrage" element={<Cadrage />} />
+        <Route path="/campagnes/:id/cadrage/vocal" element={<CadrageVocal />} />
+        <Route path="/campagnes/:id/reunion" element={<ReunionLive />} />
+        <Route path="/campagnes/:id/reunion/fiche" element={<ReunionFiche />} />
         <Route path="/campagnes/:id/lancement" element={<Lancement />} />
         <Route path="/campagnes/:id" element={<Navigate to="candidats" replace />} />
         <Route path="/campagnes/:id/candidats" element={<Candidats />} />
@@ -104,7 +103,7 @@ export function App() {
         <Route path="/monitoring" element={<Monitoring />} />
         <Route path="/reinitialiser" element={<Reset />} />
         {/* REC-209: no route leads to the old campaign form. */}
-        <Route path="*" element={<Navigate to="/campagnes" replace />} />
+        <Route path="*" element={<Navigate to="/accueil" replace />} />
       </Routes>
     </>
   );

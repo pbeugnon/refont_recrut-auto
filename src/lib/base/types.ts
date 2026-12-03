@@ -2,7 +2,8 @@
 // over data/speedway.db, the fictitious Speedway base (npm run base). Shared by the server and
 // the screens; every timestamp is already moved to today's calendar by the server.
 
-import type { Candidate } from "../../data/types";
+import type { TargetQuery } from "../../data/need";
+import type { Campaign, Candidate } from "../../data/types";
 import type { Profile } from "../profiles";
 import type { BaseEntry, Criterion, Filters, Hits } from "../transverse/search";
 
@@ -176,4 +177,139 @@ export interface Stats {
   team: StatsRecruiter[];
   /** Campaigns offered by the « Campagnes » filter: in progress, or with activity in the period. */
   campaigns: { id: string; name: string; ownerId: string }[];
+}
+
+// ---------- Speedway: « Le besoin » counted in the base (01·0, 01, 01b, 01e) ----------
+
+/** POST /compter. Every target is counted; the totals only cover the targets with `checked` true. */
+export interface CountRequest {
+  targets: { id: string; query: TargetQuery; checked: boolean }[];
+  /** Years of experience asked (01 « Expérience attendue »); max 20 means « 20 ans et plus ». */
+  experience?: { min: number; max: number };
+}
+
+export interface CountResponse {
+  /** Matching profiles per target id, for the experience range. */
+  perTarget: Record<string, number>;
+  /** Distinct profiles matching at least one checked target (« 47 profils de votre base correspondent »). */
+  total: number;
+  /** Among `total`: already in contact with Diametral (approached, or in a live campaign). */
+  inContact: number;
+  /** Among `total`: in « À reprendre » (a reminder or a relation to resume). */
+  toResume: number;
+  /** Rough number of profiles left to analyse outside the base (« environ 315 profils sur LinkedIn »). */
+  linkedin: number;
+  ms: number;
+}
+
+// ---------- Speedway 01e « D’abord chez Diametral »: the agency's own consultants ----------
+
+/** GET /consultants?competences=a,b&metiers=x,y&disponible_avant=<ms>&limite=n */
+export interface ConsultantsRequest {
+  /** Matched against the consultant's skills (any of them). */
+  skills?: string[];
+  /** Matched against the consultant's role (any of them, accent- and case-blind). */
+  roles?: string[];
+  /** Free on or before this date (end of mission, or between two missions). */
+  availableBy?: number;
+  limit?: number;
+}
+
+export interface BaseConsultant {
+  id: string;
+  /** « Julien Ravel ». */
+  name: string;
+  /** « Julien R. », as the screens show a colleague. */
+  shortName: string;
+  initials: string;
+  role: string;
+  years: number;
+  skills: string[];
+  city: string;
+  status: "mission" | "intercontrat";
+  /** « libre le 5 janvier », « fin de mission le 19 décembre », « disponible ». */
+  availability: string;
+  availableAt: number;
+  /** Daily rate, €. */
+  tjm: number;
+  /** Client of the current mission. */
+  client?: string;
+}
+
+export interface ConsultantsResponse {
+  total: number;
+  results: BaseConsultant[];
+}
+
+// ---------- Speedway 00b « Toute l’équipe »: the campaigns of the base ----------
+
+export type CampaignsState = "all" | "live" | "closed";
+export type CampaignsSort = "activity" | "created" | "title";
+
+/** GET /campagnes?etat=&responsable=&q=&tri=&decalage=&limite= */
+export interface CampaignsRequest {
+  state: CampaignsState;
+  /** A team member id (« Les miennes » = "pierre"), or "all" for the whole team. */
+  owner: string;
+  q?: string;
+  sort?: CampaignsSort;
+  offset?: number;
+  limit?: number;
+}
+
+export interface BaseCampaignRow {
+  id: string;
+  title: string;
+  /** « Lyon · CDI · 8 à 12 ans d’expé, Python et SQL, secteur banque ». */
+  summary: string;
+  owner: { id: string; name: string; initials: string };
+  status: "scoping" | "searching" | "active" | "closed";
+  outcome?: "pourvue" | "arretee";
+  /** 0–5 in Cadrage · Recherche · Approche · Entretiens · Offre · Signature (00, 00b progress). */
+  step: number;
+  /** « Entretiens », « Poste pourvu », « Arrêtée »… */
+  stepLabel: string;
+  /** « Décision de Marc attendue », « 12 messages envoyés, pas encore de réponse »… */
+  stepDetail: string;
+  counts: { aPlayers: number; approached: number; replies: number; interviews: number };
+  lastActivityAt: number;
+  /** Two short lines: « Entretien de Sarah » / « aujourd’hui 14 h ». */
+  lastActivity: [string, string];
+  kind: "cdi" | "mission";
+  client?: string;
+  createdAt: number;
+  closedAt?: number;
+}
+
+export interface CampaignsResponse {
+  /** Rows matching state, owner and query (all pages). */
+  total: number;
+  /** For the filters, with owner and query applied: « Toutes · 7 », « En cours · 5 », « Terminées · 2 »; `mine` ignores the owner. */
+  counts: { all: number; live: number; closed: number; mine: number };
+  rows: BaseCampaignRow[];
+  ms: number;
+}
+
+/** GET /campagnes/:id — a campaign of the base, shaped for the store (opened from 00b). */
+export interface BaseCampaignDetail {
+  campaign: Campaign;
+}
+
+// ---------- Speedway 01c « Ce que l’on sait déjà du client » ----------
+
+/** GET /clients?nom=<name> */
+export interface BaseClient {
+  id: string;
+  name: string;
+  sector: string;
+  city: string;
+  size: string;
+  /** « client depuis 2023 ». */
+  clientSince?: number;
+  accountManager?: { id: string; name: string };
+  /** Past campaigns for this client, most recent first. */
+  missions: { title: string; kind: "cdi" | "mission"; year: number; outcome?: "pourvue" | "arretee" }[];
+  /** Latest scoping meeting recorded with this client. */
+  lastScoping?: { at: number; with?: string };
+  contacts: { name: string; role: string }[];
 }

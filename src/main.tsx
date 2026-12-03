@@ -18,6 +18,13 @@ import "./styles/beta.css";
 import "./styles/relations.css";
 import "./styles/omega.css";
 import "./styles/transverse.css";
+import "./styles/speedway-accueil.css";
+import "./styles/speedway-campagnes.css";
+import "./styles/speedway-arrivee.css";
+import "./styles/speedway-besoin.css";
+import "./styles/speedway-vocal.css";
+import "./styles/speedway-lancement.css";
+import "./styles/speedway-reunion.css";
 
 // No StrictMode: the streaming hook starts exchanges from effects, and the double
 // mount in development would abort them.

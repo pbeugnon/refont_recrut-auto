@@ -1,6 +1,7 @@
 import { makeCandidates } from "../lib/candidates";
 import { composeDraft, draftText, newDraft } from "../lib/drafts";
 import { readReply } from "../lib/replies";
+import { speedwaySeeds } from "./seedSpeedway";
 import type { Campaign, Candidate, Intent } from "./types";
 import { CURRENT_USER } from "./user";
 
@@ -262,6 +263,7 @@ function productOwner(): Campaign {
   return campaignBase({
     id: "product-owner",
     title: "Product Owner senior",
+    ownerId: "nadia",
     status: "searching",
     fields: { seniority: "6 à 10 ans", location: "Nantes ou télétravail", skills: "méthodes agiles", sectors: "assurance" },
     createdAt: Date.now() - HOUR,
@@ -277,33 +279,6 @@ function productOwner(): Campaign {
   });
 }
 
-// ---------- A conversation started but not launched ----------
-function draftCampaign(): Campaign {
-  return campaignBase({
-    id: "sans-titre",
-    status: "scoping",
-    fields: { seniority: "5 ans minimum", location: "Bordeaux", contract: "CDI" },
-    messages: [
-      { id: "m1", role: "assistant", kind: "greeting", firstName: CURRENT_USER.firstName },
-      { id: "m2", role: "user", text: "Il me faut quelqu’un avec 5 ans minimum, à Bordeaux, en CDI." },
-      {
-        id: "m3",
-        role: "assistant",
-        kind: "reply",
-        recap: [
-          { key: "seniority", value: "5 ans minimum" },
-          { key: "location", value: "Bordeaux" },
-          { key: "contract", value: "CDI" },
-        ],
-        text: "Il me manque encore trois essentiels : les compétences, les langues et le diplôme. Quelles compétences sont indispensables pour ce poste ?",
-        status: "done",
-        replyTo: "m2",
-      },
-    ],
-    createdAt: Date.now() - 26 * HOUR,
-  });
-}
-
 export function seedCampaigns(): Campaign[] {
-  return [responsableData(), directeurFinancier(), productOwner(), controleurGestion(), draftCampaign()];
+  return [...speedwaySeeds(), responsableData(), directeurFinancier(), productOwner(), controleurGestion()];
 }

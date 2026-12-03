@@ -21,6 +21,10 @@ type Action =
   | { type: "needSetExperience"; campaignId: string; min: number; max: number }
   /** Speedway: any other change of the need made from a screen (01b, 01e, 03b…). */
   | { type: "needPatch"; campaignId: string; patch: Partial<Need> }
+  /** Speedway: any other change of a campaign (meeting state of 01c–01e, owner…). */
+  | { type: "campaignPatch"; campaignId: string; patch: Partial<Campaign> }
+  /** Speedway 00b: a campaign of the team opened from the base, added once (by id). */
+  | { type: "importCampaign"; campaign: Campaign }
   | { type: "closeCampaign"; campaignId: string }
   | { type: "reopenCampaign"; campaignId: string }
   | { type: "addCandidate"; campaignId: string; candidate: Candidate }
@@ -52,6 +56,8 @@ type Action =
   | { type: "reset" };
 
 const STORAGE_KEY = "recrutauto-poc:campaigns:v3";
+/** Seed campaigns that came with Speedway: added to campaigns stored before them. */
+const LATE_SEEDS = new Set(["mission-migration-cloud"]);
 
 function updateCampaign(state: Campaign[], id: string, fn: (c: Campaign) => Campaign): Campaign[] {
   return state.map((c) => (c.id === id ? fn(c) : c));
@@ -245,9 +251,9 @@ function reducer(state: Campaign[], action: Action): Campaign[] {
           additions: [],
           freshKeys: [],
           extractingKeys: [],
-          // REC-213: one greeting per campaign.
+          // REC-213: one greeting per campaign. Speedway: 01·0 is the greeting, the thread starts with the mission.
           messages: [
-            { id: `${action.id}-hello`, role: "assistant", kind: "greeting", firstName: CURRENT_USER.firstName },
+            ...(action.need ? [] : [{ id: `${action.id}-hello`, role: "assistant" as const, kind: "greeting" as const, firstName: CURRENT_USER.firstName }]),
             ...(action.intro
               ? [{ id: `${action.id}-intro`, role: "assistant" as const, kind: "reply" as const, recap: Object.entries(action.fields ?? {}).map(([key, value]) => ({ key: key as FieldKey, value: value as string })), text: action.intro, status: "done" as const, replyTo: "" }]
               : []),
@@ -269,6 +275,10 @@ function reducer(state: Campaign[], action: Action): Campaign[] {
       );
     case "needPatch":
       return updateCampaign(state, action.campaignId, (c) => ({ ...c, need: { ...(c.need ?? emptyNeed()), ...action.patch } }));
+    case "campaignPatch":
+      return updateCampaign(state, action.campaignId, (c) => ({ ...c, ...action.patch, id: c.id }));
+    case "importCampaign":
+      return state.some((c) => c.id === action.campaign.id) ? state : [...state, action.campaign];
     case "userMessage":
       return updateCampaign(state, action.campaignId, (c) => ({
         ...c,
@@ -432,7 +442,10 @@ function load(): Campaign[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return seedCampaigns();
-    const campaigns = JSON.parse(raw) as Campaign[];
+    const stored = JSON.parse(raw) as Campaign[];
+    // Seeds added after the browser stored its campaigns (Speedway) join them once.
+    const known = new Set(stored.map((c) => c.id));
+    const campaigns = [...stored, ...seedCampaigns().filter((c) => LATE_SEEDS.has(c.id) && !known.has(c.id))];
     // An exchange interrupted by a reload becomes a retryable error; a draft being written is kept as is.
     return campaigns.map((c) => ({
       ...c,

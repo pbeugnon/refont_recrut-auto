@@ -16,6 +16,8 @@ export const TEAM: TeamMember[] = [
   { id: "marc", firstName: "Marc", lastName: "Dupuis", title: "Business Manager", role: "business_manager" },
   { id: "claire", firstName: "Claire", lastName: "Lenoir", title: "Business Manager", role: "business_manager" },
   { id: "julie", firstName: "Julie", lastName: "Roche", title: "Business Manager", role: "business_manager" },
+  // Speedway 00b « Toute l’équipe »: the other recruiter of the agency (owner of Product Owner senior).
+  { id: "nadia", firstName: "Nadia", lastName: "Benoît", title: "Chargé·e de recrutement", role: "recruteur" },
 ];
 
 export function member(id: string): TeamMember {

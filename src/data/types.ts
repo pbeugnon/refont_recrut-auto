@@ -1,4 +1,5 @@
 import type { FieldKey, FieldValues } from "./fields";
+import type { MeetingRun } from "./meeting";
 import type { Need } from "./need";
 
 export type CampaignStatus = "scoping" | "searching" | "active" | "closed";
@@ -183,4 +184,8 @@ export interface Campaign {
   need?: Need;
   /** Who leads the campaign (00b « Toute l’équipe »): a team member id. Pierre when absent. */
   ownerId?: string;
+  /** Speedway 01c–01e: the scoping meeting this campaign was started from. */
+  meeting?: MeetingRun;
+  /** A campaign of the team opened from the Speedway base (00b): its id in data/speedway.db. */
+  baseId?: string;
 }

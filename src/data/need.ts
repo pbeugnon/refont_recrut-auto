@@ -58,6 +58,16 @@ export const FIT_LABEL: Record<Fit, string> = {
 
 export type TargetTag = "raised" | "planB" | "discouraged";
 
+/**
+ * What a target profile looks for in the Speedway base (POST /api/base/compter). A profile of the
+ * base matches when its current role or headline contains one of `roles` (accent- and case-blind)
+ * and, if `skills` is given, it has at least one of them.
+ */
+export interface TargetQuery {
+  roles: string[];
+  skills?: string[];
+}
+
 export interface TargetProfile {
   id: string;
   /** « PO Data », « Architecte cloud data »… */
@@ -78,6 +88,8 @@ export interface TargetProfile {
   minYears?: number;
   /** Typical years of experience of the profiles of this kind in the base (drives the counter of 01). */
   typicalYears?: [number, number];
+  /** How to count this profile in the base (src/lib/base/needCounts.ts); without it, `inBase` is shown as is. */
+  query?: TargetQuery;
   /** 01b card. */
   card?: {
     experience: string;
