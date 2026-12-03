@@ -10,6 +10,9 @@ import { stageOf, usePipeline, type PipelineState } from "../../data/pipeline";
 import { poolProfiles } from "../../data/pool";
 import { newId, useStore } from "../../data/store";
 import type { Candidate } from "../../data/types";
+import { useBaseFacets, useBaseSearch, useBaseStatus } from "../../lib/base/client";
+import { membershipText, relationText } from "../../lib/base/labels";
+import type { FacetOption, SearchRequest } from "../../lib/base/types";
 import { initials } from "../../lib/candidates";
 import {
   NO_FILTERS,
@@ -29,17 +32,35 @@ import {
   type Result,
   type Situation,
 } from "../../lib/transverse/search";
-import { dayMonthOrdinal, highlight, plural } from "../../lib/transverse/text";
+import { dayMonthOrdinal, formatNumber, highlight, plural } from "../../lib/transverse/text";
 
-// 15 · Base de profils. Every profile known to Speedway: the candidates of every campaign
-// and the profiles in no campaign (data/pool.ts). Natural-language search, understood criteria
-// as removable chips (like the portrait), filters on the fields of the brief only: never the
-// school (Diplôme sensible). `?q=` prefills the search; `?focus=1` focuses the input (⌘K).
+// 15 · Base de profils. Every profile known to Speedway: the candidates of every campaign of the
+// store, then the profiles of the Speedway base (data/speedway.db, 36 000 profiles, searched by
+// /api/base with this screen's own matching) or, without the base, the pool (data/pool.ts).
+// Natural-language search, understood criteria as removable chips (like the portrait), filters on
+// the fields of the brief only: never the school (Diplôme sensible). `?q=` prefills the search;
+// `?focus=1` focuses the input (⌘K).
 
 const EXAMPLES = ["head of data à Lyon qui connaît Snowflake", "contrôleur de gestion à Paris, consolidation IFRS", "product owner à Nantes, méthodes agiles"];
 
 /** Simulated reading time of the assistant before the criteria appear. */
 const READING_MS = 450;
+
+/** Profiles of the base shown at once, then « Afficher plus », up to what the API sends (500). */
+const PAGE = 60;
+const MAX_SHOWN = 500;
+
+/** Same order as `search`: relevance, then the most recently read. */
+function byRelevance(a: Result, b: Result): number {
+  return b.score - a.score || b.entry.readOn - a.entry.readOn || a.entry.candidate.name.localeCompare(b.entry.candidate.name, "fr");
+}
+
+/** Filter options of the base plus those of the campaigns of the store. */
+function mergeOptions(server: FacetOption[], local: Map<string, number>, keepOrder = false): FacetOption[] {
+  const out = server.map((o) => ({ ...o, count: o.count + (local.get(o.value) ?? 0) }));
+  for (const [value, count] of local) if (!out.some((o) => o.value === value)) out.push({ value, label: value, count });
+  return keepOrder ? out : out.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "fr"));
+}
 
 function Hl({ text, terms }: { text: string; terms: string[] }) {
   return (
@@ -155,7 +176,7 @@ function Preview({ result, onAdded }: { result: Result; onAdded: (campaignId: st
             {x.role} chez {x.company}
           </span>
           <span className="t-note muted">
-            {[x.location ?? "Lieu non renseigné", `${x.years} ans d’expérience`, `profil lu le ${dayMonthOrdinal(e.readOn)}`].join(" · ")}
+            {[x.location ?? "Lieu non renseigné", `${x.years} ${plural(x.years, "an")} d’expérience`, `profil lu le ${dayMonthOrdinal(e.readOn)}`].join(" · ")}
           </span>
         </div>
       </div>
@@ -200,7 +221,13 @@ function Preview({ result, onAdded }: { result: Result; onAdded: (campaignId: st
             · A Player {m.candidate.match} % · {stageText(pipeline, m)}
           </span>
         ))}
-        {situation !== "campaign" && <span>{SITUATION_LABEL[situation]}</span>}
+        {e.base?.memberships?.map((m) => (
+          <span key={m.campaignId}>
+            <span className="bp-box__campaign">{m.campaignName}</span> · {membershipText(m)}
+          </span>
+        ))}
+        {e.base?.relation && <span>{relationText(e.base.relation)}</span>}
+        {situation !== "campaign" && !e.base?.memberships?.length && <span>{SITUATION_LABEL[situation]}</span>}
       </div>
 
       {e.experiences.length > 0 && (
@@ -299,30 +326,69 @@ export function BaseProfils() {
     );
   }, [focus, setParams]);
 
-  const entries = useMemo(() => buildEntries(campaigns, poolProfiles()), [campaigns]);
-  const understood = useMemo(() => understand(applied), [applied]);
+  // « base »: the Speedway base answers; « demo »: no base, the pool of the demo; « loading »: asking.
+  const { status, vocabulary } = useBaseStatus();
+  const mode = status === undefined ? "loading" : status ? "base" : "demo";
+
+  const entries = useMemo(() => buildEntries(campaigns, mode === "demo" ? poolProfiles() : []), [campaigns, mode]);
+  // `vocabulary`: the skills of the base are understood once it has answered.
+  const understood = useMemo(() => understand(applied), [applied, vocabulary]);
   const criteria = useMemo(() => understood.filter((c) => !removed.includes(c.key)), [understood, removed]);
   // Nothing understood (a name, a company…): the words are looked for as typed.
   const freeText = understood.length === 0 ? applied : "";
-  const results = useMemo(() => search(entries, criteria, filters, freeText), [entries, criteria, filters, freeText]);
+  const localResults = useMemo(() => search(entries, criteria, filters, freeText), [entries, criteria, filters, freeText]);
+
+  // The base: the same search, run by the server on its 36 000 profiles, one page at a time.
+  const signature = JSON.stringify([criteria, filters, freeText]);
+  const [paging, setPaging] = useState({ signature, limit: PAGE });
+  const limit = paging.signature === signature ? paging.limit : PAGE;
+  const request = useMemo<SearchRequest | null>(
+    () => (mode === "base" ? { criteria, filters, freeText, limit, exclude: entries.map((e) => e.key) } : null),
+    [mode, criteria, filters, freeText, limit, entries],
+  );
+  const remote = useBaseSearch(request);
+  const results = useMemo(
+    () => (mode === "base" ? [...localResults, ...(remote.data?.results ?? [])].sort(byRelevance) : localResults),
+    [mode, localResults, remote.data],
+  );
+  const total = mode === "base" ? localResults.length + (remote.data?.total ?? 0) : results.length;
+  const hidden = mode === "base" && remote.data ? remote.data.total - remote.data.results.length : 0;
+  const busy = reading || remote.loading || mode === "loading";
+  // Until the base has answered once, the local count (campaigns of the store) would flash first.
+  const counting = mode === "loading" || (mode === "base" && !remote.data && !remote.error);
   const hasSearch = criteria.length > 0 || freeText.trim().length > 0;
   const filtersOn = Object.values(filters).some((v) => v.length > 0);
 
   const selected = results.find((r) => r.entry.key === selectedKey) ?? results[0];
 
-  // Filter options come from the base itself.
+  // Filter options come from the base itself (and from the campaigns of the store).
+  const facets = useBaseFacets(mode === "base");
   const options = useMemo(() => {
     const sorted = (m: Map<string, number>) =>
       [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr")).map(([value, count]) => ({ value, label: value, count }));
     const situations = countBy(entries, (e) => [situationOf(e)]);
+    const seniority = SENIORITY_BUCKETS.map((b) => ({ value: b.id, label: b.label, count: entries.filter((e) => b.test(e.candidate.years)).length }));
+    const languages = countBy(entries, (e) => e.languages.map((l) => l.name).filter((n) => n !== "Français"));
+    const sectors = countBy(entries, (e) => [e.sector]);
+    const companies = countBy(entries, (e) => [e.candidate.company]);
+    const server = mode === "base" ? facets.data : undefined;
+    if (server) {
+      return {
+        seniority: mergeOptions(server.seniority, new Map(seniority.map((o) => [o.value, o.count])), true),
+        languages: mergeOptions(server.languages, languages),
+        sectors: mergeOptions(server.sectors, sectors),
+        companies: mergeOptions(server.companies, companies),
+        situation: mergeOptions(server.situation, situations as Map<string, number>, true),
+      };
+    }
     return {
-      seniority: SENIORITY_BUCKETS.map((b) => ({ value: b.id, label: b.label, count: entries.filter((e) => b.test(e.candidate.years)).length })),
-      languages: sorted(countBy(entries, (e) => e.languages.map((l) => l.name).filter((n) => n !== "Français"))),
-      sectors: sorted(countBy(entries, (e) => [e.sector])),
-      companies: sorted(countBy(entries, (e) => [e.candidate.company])),
+      seniority,
+      languages: sorted(languages),
+      sectors: sorted(sectors),
+      companies: sorted(companies),
       situation: (["campaign", "aside", "never"] as Situation[]).map((s) => ({ value: s, label: SITUATION_LABEL[s], count: situations.get(s) ?? 0 })),
     };
-  }, [entries]);
+  }, [entries, mode, facets.data]);
 
   const submit = (ev: FormEvent) => {
     ev.preventDefault();
@@ -470,15 +536,13 @@ export function BaseProfils() {
                 )}
               </div>
               <span className="t-note muted" role="status">
-                <b className="ink">
-                  {results.length} {plural(results.length, "profil")}
-                </b>{" "}
+                <b className="ink">{counting ? "Comptage des profils…" : `${formatNumber(total)} ${plural(total, "profil")}`}</b>{" "}
                 · {hasSearch ? "triés par pertinence" : "lus récemment en premier"}
               </span>
             </div>
           </header>
 
-          <div className="bp-results" aria-busy={reading}>
+          <div className="bp-results" aria-busy={busy}>
             {!applied && !reading && (
               <div className="bp-empty">
                 <p className="t-phrase" style={{ margin: 0 }}>
@@ -496,6 +560,7 @@ export function BaseProfils() {
             )}
 
             {results.length > 0 ? (
+              <>
               <div
                 ref={list}
                 role="listbox"
@@ -543,15 +608,32 @@ export function BaseProfils() {
                       </span>
                       <span className="t-note muted bp-row__where">
                         {x.location ? r.hits.location ? <mark className="bp-hl">{x.location}</mark> : x.location : "Lieu non renseigné"} ·{" "}
-                        {r.hits.years ? <mark className="bp-hl">{x.years} ans</mark> : `${x.years} ans`}
+                        {r.hits.years ? <mark className="bp-hl">{x.years} {plural(x.years, "an")}</mark> : `${x.years} ${plural(x.years, "an")}`}
                       </span>
                       <span className={sit === "never" ? "t-note muted bp-row__never" : "bp-sit"}>{situationText(e)}</span>
                     </div>
                   );
                 })}
               </div>
+              {hidden > 0 && (
+                <div className="bp-more">
+                  {limit < MAX_SHOWN ? (
+                    <button type="button" className="row-btn" disabled={remote.loading} onClick={() => setPaging({ signature, limit: limit + PAGE })}>
+                      Afficher {Math.min(PAGE, hidden)} {plural(Math.min(PAGE, hidden), "profil")} de plus
+                    </button>
+                  ) : (
+                    <span className="t-note muted">
+                      {formatNumber(hidden)} autres profils : précisez la recherche ou ajoutez un filtre pour les voir.
+                    </span>
+                  )}
+                  <span className="t-note muted">
+                    {formatNumber(results.length)} sur {formatNumber(total)} affichés
+                  </span>
+                </div>
+              )}
+              </>
             ) : (
-              !reading &&
+              !busy &&
               (applied || filtersOn) && (
                 <div className="bp-none" role="status">
                   <p className="t-phrase" style={{ margin: 0 }}>

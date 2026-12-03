@@ -23,12 +23,23 @@ export function plural(n: number, one: string, many = `${one}s`): string {
   return n > 1 ? many : one;
 }
 
+const FOLDED = new Map<string, string>();
+
 /** Lower case without accents, same length as the input (indexes stay valid for highlighting). */
 export function fold(s: string): string {
+  // Plain ASCII folds to itself in lower case; short strings (roles, cities, skills) repeat a lot
+  // when the whole base is searched, so they are remembered.
+  if (/^[\x00-\x7f]*$/.test(s)) return s.toLowerCase();
+  const known = FOLDED.get(s);
+  if (known !== undefined) return known;
   let out = "";
   for (const ch of s) {
     const f = ch.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
     out += f.length === ch.length ? f : ch;
+  }
+  if (s.length <= 80) {
+    if (FOLDED.size > 20_000) FOLDED.clear();
+    FOLDED.set(s, out);
   }
   return out;
 }

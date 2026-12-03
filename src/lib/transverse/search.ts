@@ -1,6 +1,7 @@
 import { FIELD_BY_KEY, missingRequired, type FieldKey, type FieldValues } from "../../data/fields";
 import type { PoolProfile } from "../../data/pool";
 import type { Campaign, Candidate } from "../../data/types";
+import type { BaseInfo } from "../base/types";
 import { profileOf } from "../profiles";
 import { extractFields } from "../scoping/mockTransport";
 import { containsWord, fold, joinFr, wordIndex } from "./text";
@@ -27,10 +28,25 @@ const ALIASES: Record<string, string> = {
   node: "Node.js",
   "management d'equipe": "Management d’équipe",
 };
-const VOCAB: { term: string; skill: string }[] = [
+let VOCAB: { term: string; skill: string }[] = [
   ...SKILLS.map((s) => ({ term: fold(s), skill: s })),
   ...Object.entries(ALIASES).map(([term, skill]) => ({ term: fold(term), skill })),
 ].sort((a, b) => b.term.length - a.term.length);
+
+let vocabularyVersion = 0;
+
+/**
+ * Adds the skills of the base (/api/base) to the vocabulary, so that « Splunk » or « SAP FI » are
+ * understood as skills. Returns the version of the vocabulary, to recompute what depends on it.
+ */
+export function extendSkills(skills: string[]): number {
+  const known = new Set(VOCAB.map((v) => v.term));
+  const added = skills.filter((s) => s.length > 1 && !known.has(fold(s)));
+  if (!added.length) return vocabularyVersion;
+  VOCAB = [...VOCAB, ...added.map((s) => ({ term: fold(s), skill: s }))].sort((a, b) => b.term.length - a.term.length);
+  SKILLS_IN_TEXT.clear();
+  return ++vocabularyVersion;
+}
 
 interface Found {
   skill: string;
@@ -52,9 +68,19 @@ function findSkills(text: string): Found[] {
   return found.sort((a, b) => a.start - b.start);
 }
 
-/** Known skills mentioned in a text, in reading order (canonical spelling). */
+const SKILLS_IN_TEXT = new Map<string, string[]>();
+
+/** Known skills mentioned in a text, in reading order (canonical spelling). Do not mutate the result. */
 export function skillsInText(text: string): string[] {
-  return [...new Set(findSkills(text).map((f) => f.skill))];
+  // The same criterion is read against every profile of the base: remember it.
+  const known = SKILLS_IN_TEXT.get(text);
+  if (known) return known;
+  const skills = [...new Set(findSkills(text).map((f) => f.skill))];
+  if (text.length <= 200) {
+    if (SKILLS_IN_TEXT.size > 5_000) SKILLS_IN_TEXT.clear();
+    SKILLS_IN_TEXT.set(text, skills);
+  }
+  return skills;
 }
 
 // ---------- Sectors, cities, languages ----------
@@ -87,7 +113,14 @@ const SECTOR_STEMS: Record<string, string[]> = {
   Numérique: ["numerique", "digital", "tech"],
   Services: ["service"],
   "Transport et logistique": ["transport", "logisti"],
-  Conseil: ["conseil"],
+  Conseil: ["conseil", "esn"],
+  // Sectors of the base (/api/base).
+  Distribution: ["distribution", "retail", "commerce"],
+  Santé: ["sante", "pharma", "medical", "hopital"],
+  "Secteur public": ["public", "administration", "collectivite"],
+  Télécoms: ["telecom"],
+  Agroalimentaire: ["agroalimentaire", "agro"],
+  "BTP et immobilier": ["btp", "immobili", "construction"],
 };
 
 export function sectorOf(company: string): string {
@@ -160,9 +193,12 @@ function titleOf(query: string): string | undefined {
   return title;
 }
 
-/** Cuts what follows the skills in the same clause (« Snowflake et dbt, à Lyon » → « Snowflake et dbt »). */
+/** Cuts what follows the skills in the same clause (« Snowflake et dbt, à Lyon » → « Snowflake et dbt »,
+ *  « java junior » → « java »: the seniority is a criterion of its own). */
 function trimSkills(value: string): string {
-  const cut = value.search(/\s+(?:à|au|sur|basée?|dans|chez|pour|qui)\s|,\s*(?:à|basée?|dans|chez|en)\s/iu);
+  const cut = value.search(
+    /\s+(?:à|au|sur|basée?|dans|chez|pour|qui)\s|,\s*(?:à|basée?|dans|chez|en)\s|\s+(?:junior|senior|confirmée?|expérimentée?)(?=[\s,.;]|$)|\s+\d+\s*ans(?=[\s,.;]|$)/iu,
+  );
   return (cut > 0 ? value.slice(0, cut) : value).trim();
 }
 
@@ -186,7 +222,9 @@ export function understand(query: string): Criterion[] {
   values.sectors = found.sectors;
   if (!values.sectors) {
     // Lower case only, so that « Banque Saône » stays a company.
-    const m = q.match(/(?:^|[\s,])(bancaire|banques?|assurances?|mutuelles?|industrie(?:lle|l)?s?|fintechs?|énergie|conseil|distribution|numérique)(?=$|[\s,.;])/u);
+    const m = q.match(
+      /(?:^|[\s,])(bancaire|banques?|assurances?|mutuelles?|industrie(?:lle|l)?s?|fintechs?|énergie|conseil|distribution|numérique|santé|pharma|secteur public|télécoms?|agroalimentaire|btp|immobilier)(?=$|[\s,.;])/u,
+    );
     if (m) values.sectors = m[1];
   }
 
@@ -209,6 +247,8 @@ export interface BaseEntry {
   candidate: Candidate;
   memberships: Membership[];
   pool?: PoolProfile;
+  /** A profile of the Speedway base (data/speedway.db, served by /api/base). */
+  base?: BaseInfo;
   readOn: number;
   skills: string[];
   languages: { name: string; level: string }[];
@@ -216,23 +256,30 @@ export interface BaseEntry {
   experiences: { title: string; company: string; period: string }[];
 }
 
-export type Situation = "campaign" | "aside" | "never";
+export type Situation = "campaign" | "contacted" | "aside" | "never";
 
 export const SITUATION_LABEL: Record<Situation, string> = {
   campaign: "Dans une campagne",
+  contacted: "Déjà contacté·e",
   aside: "Mis·e de côté",
   never: "Jamais contacté·e",
 };
 
 export function situationOf(e: BaseEntry): Situation {
   if (e.memberships.length) return "campaign";
+  if (e.base) return e.base.situation;
   return e.pool?.situation === "aside" ? "aside" : "never";
 }
 
 export function situationText(e: BaseEntry): string {
-  const n = e.memberships.length;
+  const n = e.memberships.length + (e.base?.live ?? 0);
   if (n) return `${n} campagne${n > 1 ? "s" : ""}`;
   return SITUATION_LABEL[situationOf(e)];
+}
+
+/** One person across the campaigns, the pool and the base: name and current company. */
+export function entryKey(name: string, company: string): string {
+  return `${fold(name)}|${fold(company)}`;
 }
 
 const DATA_ROLE = /data|\bbi\b|analytics|analyst|scien|machine learning|platform/i;
@@ -244,7 +291,7 @@ function shortPeriod(period: string): string {
 }
 
 function identity(x: Candidate): string {
-  return `${fold(x.name)}|${fold(x.company)}`;
+  return entryKey(x.name, x.company);
 }
 
 function makeEntry(x: Candidate, memberships: Membership[], pool: PoolProfile | undefined, readOn: number): BaseEntry {

@@ -5,3 +5,6 @@ dist
 .env.*
 *.log
 !.env.example
+# Base fictive Speedway (npm run base)
+data/*.db
+data/*.db.tmp

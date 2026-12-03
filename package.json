@@ -4,9 +4,12 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node --no-warnings scripts/base/generer.ts --si-perimee || echo Base Speedway non generee, la base de profils reste en mode demo",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "prepreview": "node --no-warnings scripts/base/generer.ts --si-perimee || echo Base Speedway non generee, la base de profils reste en mode demo",
+    "preview": "vite preview",
+    "base": "node --no-warnings scripts/base/generer.ts"
   },
   "dependencies": {
     "react": "^18.3.1",

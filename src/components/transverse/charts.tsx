@@ -38,7 +38,7 @@ export interface Week {
 /** Messages sent per week, stacked: with a reply (dark) and without (light). Tooltip on hover or focus. */
 export function WeeklyBars({ weeks, max }: { weeks: Week[]; max: number }) {
   const [active, setActive] = useState<number>();
-  const rates = weeks.map((w) => Math.round((w.replies / w.sent) * 100));
+  const rates = weeks.map((w) => (w.sent ? Math.round((w.replies / w.sent) * 100) : 0));
   const summary = `Messages envoyés par semaine, de ${Math.min(...weeks.map((w) => w.sent))} à ${Math.max(...weeks.map((w) => w.sent))}, avec une part de réponses entre ${Math.min(...rates)} et ${Math.max(...rates)} pour cent`;
   let prevMonth = -1;
   const labels = weeks.map((w) => {

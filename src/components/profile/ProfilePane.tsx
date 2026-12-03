@@ -37,7 +37,7 @@ function correspondence(c: Campaign, x: Candidate, p: Profile): MatchRow[] {
       case "seniority": {
         const nums = value.match(/\d+/g)?.map(Number) ?? [];
         const ok = nums.length === 0 || (x.years >= nums[0] && (nums.length < 2 || x.years <= nums[1]));
-        rows.push({ label: label(f.key), says: `${x.years} ans sur la fonction, depuis ${2026 - x.years}`, verdict: ok ? "ok" : "partial" });
+        rows.push({ label: label(f.key), says: `${x.years} ${x.years > 1 ? "ans" : "an"} sur la fonction, depuis ${new Date().getFullYear() - x.years}`, verdict: ok ? "ok" : "partial" });
         break;
       }
       case "location":
@@ -99,9 +99,24 @@ function Tag({ name, asked }: { name: string; asked: boolean }) {
   return <span className={asked ? "pf-tag is-asked" : "pf-tag"}>{name}</span>;
 }
 
-/** Full profile (04, dossier, base de profils). Without a campaign, the correspondence block is hidden. */
-export function ProfilePane({ c, x, usesActivity = false, actions }: { c?: Campaign; x: Candidate; usesActivity?: boolean; actions?: ReactNode }) {
-  const p = profileOf(x);
+/**
+ * Full profile (04, dossier, base de profils). Without a campaign, the correspondence block is hidden.
+ * `profile`: the profile as the Speedway base knows it (/api/base); generated from the candidate otherwise.
+ */
+export function ProfilePane({
+  c,
+  x,
+  profile,
+  usesActivity = false,
+  actions,
+}: {
+  c?: Campaign;
+  x: Candidate;
+  profile?: Profile;
+  usesActivity?: boolean;
+  actions?: ReactNode;
+}) {
+  const p = profile ?? profileOf(x);
   const rows = c ? correspondence(c, x, p) : [];
   const evaluable = rows.filter((r) => r.verdict !== "na");
   const ok = evaluable.filter((r) => r.verdict === "ok").length;
@@ -210,8 +225,8 @@ export function ProfilePane({ c, x, usesActivity = false, actions }: { c?: Campa
 
         <div id="pf-xp" className="pf-sec">
           <h2 className="pf-h">Expérience</h2>
-          {p.experiences.map((e) => (
-            <div key={e.company} className="pf-xp">
+          {p.experiences.map((e, i) => (
+            <div key={`${i}-${e.company}`} className="pf-xp">
               <span className="pf-logo" aria-hidden="true">
                 {e.company
                   .split(/\s+/)
@@ -224,8 +239,8 @@ export function ProfilePane({ c, x, usesActivity = false, actions }: { c?: Campa
                   <b>{e.company}</b>
                   <span className="t-note muted">{e.summary}</span>
                 </div>
-                {e.roles.map((r) => (
-                  <div key={r.title} className="pf-role">
+                {e.roles.map((r, j) => (
+                  <div key={`${j}-${r.title}`} className="pf-role">
                     <b>{r.title}</b>
                     <span className="t-note muted">{r.period}</span>
                     {r.text && <p className="pf-p">{r.text}</p>}
@@ -245,7 +260,7 @@ export function ProfilePane({ c, x, usesActivity = false, actions }: { c?: Campa
         <div id="pf-skills" className="pf-sec">
           <h2 className="pf-h">Compétences et technologies</h2>
           <div className="pf-skills">
-            <span className="t-note muted">Demandées par le portrait</span>
+            <span className="t-note muted">{c ? "Demandées par le portrait" : "Principales"}</span>
             <div className="pf-tags">
               {p.skills.asked.map((s, i) => (
                 <Tag key={s.name} name={i === 0 ? `${s.name} · ${s.reco} recommandations` : `${s.name} · ${s.reco}`} asked={isAsked(s.name)} />
@@ -272,6 +287,7 @@ export function ProfilePane({ c, x, usesActivity = false, actions }: { c?: Campa
 
         <div id="pf-edu" className="pf-sec">
           <h2 className="pf-h">Formation</h2>
+          {p.education.length === 0 && <span className="t-note muted">Non renseignée sur le profil.</span>}
           {p.education.map((e) => (
             <div key={e.title} className="pf-xp">
               <span className="pf-logo" aria-hidden="true">
@@ -279,8 +295,8 @@ export function ProfilePane({ c, x, usesActivity = false, actions }: { c?: Campa
               </span>
               <div className="pf-xp__company">
                 <b>{e.title}</b>
-                <span>{e.school}</span>
-                <span className="t-note muted">{e.period}</span>
+                {e.school && <span>{e.school}</span>}
+                {e.period && <span className="t-note muted">{e.period}</span>}
               </div>
             </div>
           ))}
@@ -327,16 +343,18 @@ export function ProfilePane({ c, x, usesActivity = false, actions }: { c?: Campa
               </div>
             </div>
           )}
-          <div className="pf-more__col" style={{ paddingTop: 12 }}>
-            <h2 className="pf-h">Recommandations reçues · {p.recommendations.length}</h2>
-            {p.recommendations.map((r) => (
-              <blockquote key={r.quote} className="pf-quote">
-                « {r.quote} »
-                <br />
-                <span className="t-note muted">{r.author}</span>
-              </blockquote>
-            ))}
-          </div>
+          {p.recommendations.length > 0 && (
+            <div className="pf-more__col" style={{ paddingTop: 12 }}>
+              <h2 className="pf-h">Recommandations reçues · {p.recommendations.length}</h2>
+              {p.recommendations.map((r) => (
+                <blockquote key={r.quote} className="pf-quote">
+                  « {r.quote} »
+                  <br />
+                  <span className="t-note muted">{r.author}</span>
+                </blockquote>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>
