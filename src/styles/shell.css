@@ -33,17 +33,23 @@
   justify-content: space-between;
   padding: 0 var(--space-1);
 }
+/* Speedway logo: mark + lowercase wordmark (00 and every screen of the Speedway mockups). */
 .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   text-decoration: none;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 22px;
-  letter-spacing: -0.02em;
-  /* Same accent as the apostrophe of the former « recrut’auto » wordmark. */
-  color: var(--color-brick);
+  letter-spacing: -0.035em;
+  color: var(--color-ink);
 }
-.logo span {
-  color: var(--color-brick);
+.mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .icon-btn {
   width: 32px;

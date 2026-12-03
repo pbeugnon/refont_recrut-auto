@@ -1,4 +1,4 @@
-# Rubis POC — conventions de développement
+# Speedway POC — conventions de développement
 
 POC local (Vite + React 18 + TypeScript + React Router 6). Pas de git, pas de backend : tout ce qui
 viendrait d’un serveur (LLM, Outlook, Teams, LinkedIn, DocuSign) est **simulé** dans le front, avec des

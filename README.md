@@ -1,6 +1,6 @@
-# Rubis — POC de la refonte
+# Speedway — POC de la refonte
 
-POC front (Vite + React 18 + TypeScript + React Router 6) de la refonte de Rubis, l’outil de
+POC front (Vite + React 18 + TypeScript + React Router 6) de la refonte de Speedway, l’outil de
 recrutement interne de Diametral. Interface en français. Aucune donnée réelle : tout ce qui viendrait
 d’un serveur (LLM, LinkedIn, Outlook, Teams, DocuSign) est **simulé** dans le navigateur.
 

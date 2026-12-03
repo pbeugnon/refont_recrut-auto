@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { member, type TeamMember } from "./team";
 
-// Who is looking at Rubis. The recruiter by default; the demo can switch to the
+// Who is looking at Speedway. The recruiter by default; the demo can switch to the
 // Business Manager to show the interviewer (09b) and validator (12) views with limited rights (Q11).
 
 interface SessionValue {

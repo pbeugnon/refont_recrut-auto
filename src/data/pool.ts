@@ -2,7 +2,7 @@ import { makeCandidates, seeded, type CandidateContext } from "../lib/candidates
 import { dayAt, seedCampaigns } from "./seed";
 import type { Candidate } from "./types";
 
-// Profiles known to Rubis outside the campaigns (15 · Base de profils). Campaign
+// Profiles known to Speedway outside the campaigns (15 · Base de profils). Campaign
 // candidates are added by the page itself. Deterministic: same ids and names on every call,
 // so `/profils/:id` can find a profile again. No school is generated (Diplôme sensible).
 

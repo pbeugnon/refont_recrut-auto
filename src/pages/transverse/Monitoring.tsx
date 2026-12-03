@@ -164,7 +164,7 @@ export function Monitoring() {
 
   const exportCsv = () => {
     const lines = [
-      ["Rubis · Monitoring", p.label, `Données au ${formatDayMonth(now.getTime())}`],
+      ["Speedway · Monitoring", p.label, `Données au ${formatDayMonth(now.getTime())}`],
       [],
       ["Chiffre", "Valeur"],
       ["Campagnes actives", activeCampaigns],
@@ -183,7 +183,7 @@ export function Monitoring() {
     const csv = "﻿" + lines.map((l) => l.map(csvCell).join(";")).join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
-    const name = `recrutauto-monitoring-${p.id === "all" ? "depuis-le-debut" : `${p.days}-jours`}.csv`;
+    const name = `speedway-monitoring-${p.id === "all" ? "depuis-le-debut" : `${p.days}-jours`}.csv`;
     a.href = url;
     a.download = name;
     a.click();
@@ -199,7 +199,7 @@ export function Monitoring() {
             <div className="mo-head__text">
               <h1 className="t-title">Monitoring</h1>
               <span className="t-note muted">
-                Comment l’équipe utilise Rubis, et de quoi est faite la base. Données au {formatDayMonth(now.getTime())}, {now.getHours()} h.
+                Comment l’équipe utilise Speedway, et de quoi est faite la base. Données au {formatDayMonth(now.getTime())}, {now.getHours()} h.
               </span>
             </div>
             <div role="group" aria-label="Filtres" className="mo-filters">

@@ -212,7 +212,7 @@ export function SupportPanel({ onClose, initialSection }: { onClose: () => void;
             <HelpLink id={`${uid}-news`} open={section === "news"} onToggle={() => toggle("news")} title="Nouveautés" sub="Ce qui a changé récemment">
               <ul className="sp-news">
                 <li>
-                  <b>Base de profils</b> : retrouvez n’importe quel profil connu de Rubis, depuis n’importe quel écran avec ⌘K.
+                  <b>Base de profils</b> : retrouvez n’importe quel profil connu de Speedway, depuis n’importe quel écran avec ⌘K.
                 </li>
                 <li>
                   <b>Rendez-vous</b> : tous les entretiens à venir, les vôtres ou ceux de l’équipe.

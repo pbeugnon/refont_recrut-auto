@@ -13,6 +13,7 @@
   --mk-shadow-float: 0 8px 24px rgba(31, 26, 23, 0.18); /* toast */
   --mk-shadow-modal: 0 24px 64px rgba(31, 26, 23, 0.25);
   --mk-scrim: rgba(31, 26, 23, 0.45);
+  --mk-mark-chevron: #ffd2be; /* first chevron of the Speedway mark on its brick square */
   --motion-hover: 120ms;
   --motion-understood: 500ms;
 

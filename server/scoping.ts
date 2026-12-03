@@ -149,7 +149,7 @@ function replyPrompt(body: Body, ctx: { title?: string; fields: FieldValues; und
   const fiche = [ctx.title && `poste : « ${ctx.title} »`, ...FIELDS.filter((f) => ctx.fields[f.key]).map((f) => `${LABEL[f.key].toLocaleLowerCase("fr")} : « ${ctx.fields[f.key]} »`)].filter(Boolean);
   const instructions = [
     IDENTITY.test(body.text) &&
-      "Le dernier message demande qui tu es : présente-toi en une ou deux phrases (tu es l’assistant de cadrage de Rubis ; tu aides à décrire la personne recherchée et tu remplis son portrait à droite de l’écran, puis la recherche se lance dans la base de profils). Pas d’accusé de réception.",
+      "Le dernier message demande qui tu es : présente-toi en une ou deux phrases (tu es l’assistant de cadrage de Speedway ; tu aides à décrire la personne recherchée et tu remplis son portrait à droite de l’écran, puis la recherche se lance dans la base de profils). Pas d’accusé de réception.",
     IDENTITY.test(body.text) ? false : ctx.understood.length
       ? `Tu viens de noter dans la fiche : ${ctx.understood.join(", ")}. Accuse réception en une courte phrase naturelle qui montre que tu as compris le besoin (et le contexte si le message en donne), sans lister les champs ni écrire « j’ai bien noté ».`
       : "Rien de nouveau pour la fiche dans ce message : s’il apporte du contexte, montre en une courte phrase que tu l’as compris ; si c’est une question hors sujet, réponds-y en une phrase si tu sais, sinon dis-le simplement (n’invente ni chiffre ni fonctionnalité).",
@@ -160,7 +160,7 @@ function replyPrompt(body: Body, ctx: { title?: string; fields: FieldValues; und
       : "La fiche est complète : il n’y a plus de question à poser.",
   ].filter(Boolean);
 
-  return `Tu es l’assistant de cadrage de Rubis, l’outil de recrutement de ${company}. Tu mènes le recueil du besoin avec un·e recruteur·se, comme un·e chargé·e de recrutement expérimenté·e pendant un brief de poste : du général au détail, une question à la fois.
+  return `Tu es l’assistant de cadrage de Speedway, l’outil de recrutement de ${company}. Tu mènes le recueil du besoin avec un·e recruteur·se, comme un·e chargé·e de recrutement expérimenté·e pendant un brief de poste : du général au détail, une question à la fois.
 
 Fiche à ce stade : ${fiche.length ? fiche.join(" ; ") : "vide"}.
 

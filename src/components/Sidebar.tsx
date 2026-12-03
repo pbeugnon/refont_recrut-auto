@@ -9,6 +9,7 @@ import type { Campaign } from "../data/types";
 import { CURRENT_USER } from "../data/user";
 import { useSettings } from "../data/settings";
 import { IconBase, IconCalendar, IconCampaigns, IconChart, IconHelp, IconPlus, IconSearch, IconSettings, IconSidebar } from "./Icons";
+import { SpeedwayLogo } from "./Logo";
 import { displayTitle } from "./portrait/Portrait";
 
 export function useCreateCampaign() {
@@ -33,6 +34,11 @@ function recentSubtitle(c: Campaign): { text: string; assistant?: boolean } {
   return { text: `${f.aPlayers} A Players · ${f.replies} réponse${f.replies > 1 ? "s" : ""}` };
 }
 
+const IconHome = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M2.5 7.2 8 2.5l5.5 4.7V13a.8.8 0 0 1-.8.8H9.8V10H6.2v3.8H3.3a.8.8 0 0 1-.8-.8z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+  </svg>
+);
 const IconResume = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
     <circle cx="8" cy="8" r="6.2" />
@@ -83,8 +89,8 @@ export function Sidebar({ onNavigate, onHelp }: Props) {
   return (
     <nav aria-label="Navigation principale" className="sidebar" onClick={(e) => (e.target as HTMLElement).closest("a") && onNavigate?.()}>
       <div className="sidebar__brand">
-        <Link to={isRecruiter ? "/campagnes" : "/mes-entretiens"} className="logo">
-          Rubis
+        <Link to={isRecruiter ? "/accueil" : "/mes-entretiens"} className="logo" aria-label="Speedway, accueil">
+          <SpeedwayLogo />
         </Link>
         <button className="icon-btn" aria-label="Réduire la barre latérale" title="Réduire la barre latérale" aria-disabled="true">
           <IconSidebar />
@@ -120,6 +126,10 @@ export function Sidebar({ onNavigate, onHelp }: Props) {
               <span style={{ flex: 1 }}>Rechercher un profil</span>
               <kbd>⌘K</kbd>
             </Link>
+            <NavLink to="/accueil" className="nav-item">
+              <IconHome />
+              <span style={{ flex: 1 }}>Accueil</span>
+            </NavLink>
             <NavLink to="/profils" className="nav-item">
               <IconBase />
               <span style={{ flex: 1 }}>Base de profils</span>

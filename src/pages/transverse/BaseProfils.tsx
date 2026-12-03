@@ -31,7 +31,7 @@ import {
 } from "../../lib/transverse/search";
 import { dayMonthOrdinal, highlight, plural } from "../../lib/transverse/text";
 
-// 15 · Base de profils. Every profile known to Rubis: the candidates of every campaign
+// 15 · Base de profils. Every profile known to Speedway: the candidates of every campaign
 // and the profiles in no campaign (data/pool.ts). Natural-language search, understood criteria
 // as removable chips (like the portrait), filters on the fields of the brief only: never the
 // school (Diplôme sensible). `?q=` prefills the search; `?focus=1` focuses the input (⌘K).
@@ -191,7 +191,7 @@ function Preview({ result, onAdded }: { result: Result; onAdded: (campaignId: st
       </div>
 
       <div className="bp-box">
-        <span className="bp-box__label">DANS RUBIS</span>
+        <span className="bp-box__label">DANS SPEEDWAY</span>
         {e.memberships.map((m) => (
           <span key={`${m.campaign.id}-${m.candidate.id}`}>
             <Link to={`/campagnes/${m.campaign.id}/candidats`} className="bp-box__campaign">
@@ -395,7 +395,7 @@ export function BaseProfils() {
           <header className="bp-head">
             <div className="bp-head__title">
               <h1 className="t-title">Base de profils</h1>
-              <span className="t-note muted">Tous les profils connus de Rubis, toutes campagnes confondues</span>
+              <span className="t-note muted">Tous les profils connus de Speedway, toutes campagnes confondues</span>
             </div>
 
             <form role="search" className="bp-search" onSubmit={submit}>
