@@ -10,8 +10,12 @@ import { dayAt } from "./seed";
 
 export type MeetingStatus = "planned" | "live" | "paused" | "done";
 
-/** How the meeting is captured (01c): Speedway in the Teams call, the app on a phone on the table, or an imported recording. */
-export type MeetingMode = "teams" | "inPerson" | "import";
+/**
+ * How the meeting is captured (01c): Speedway in the Teams call, the app on a phone on the table, an
+ * imported recording, or « live »: a real meeting recorded by this computer's microphone and
+ * transcribed as it goes (the test of 06/12, src/pages/speedway/ReunionDirect.tsx).
+ */
+export type MeetingMode = "teams" | "inPerson" | "import" | "live";
 
 export interface MeetingRun {
   /** The agenda meeting being recorded. */
@@ -29,6 +33,64 @@ export interface MeetingRun {
   mode?: MeetingMode;
   /** 01c « Programmer l’enregistrement »: when Speedway joins the meeting. */
   scheduledAt?: number;
+  /** A real meeting recorded live (mode « live »): who is there, what was said, what was noted. */
+  live?: LiveMeeting;
+}
+
+// ---------- A real meeting, recorded live (test) ----------
+
+export interface LiveMeeting {
+  title: string;
+  client?: string;
+  /** Without the recruiter (« me »), who is always there. */
+  participants: MeetingPerson[];
+  /** What was said, as Whisper wrote it (REC-212); the audio itself is never kept. */
+  transcript: LiveLine[];
+  /** What Speedway retained so far (server/reunion.ts), from the lines before `upTo`. */
+  notes: LiveNotes;
+}
+
+export interface LiveLine {
+  /** Second of the recording where the sentence starts. */
+  at: number;
+  /** A participant id, « me », or « ? » when nobody was picked as speaking. */
+  who: string;
+  text: string;
+}
+
+export interface LiveNote {
+  key: string;
+  label: string;
+  value: string;
+  /** Second of the sentence it comes from (« Réécouter »). */
+  at: number;
+}
+
+export interface LiveNotes {
+  headline?: string;
+  facts: LiveNote[];
+  covers: TopicId[];
+  /** Contradictions or open points heard (« Point à clarifier »). */
+  clarify: { text: string; ask?: string; at: number[] }[];
+  /** Lines of the transcript already read for these notes. */
+  upTo: number;
+}
+
+/** The meeting of a run: the agenda one, or the one typed in 01c for a live recording. */
+export function meetingOf(run: MeetingRun | undefined): AgendaMeeting | undefined {
+  if (!run) return undefined;
+  if (run.live) {
+    return {
+      id: run.meetingId,
+      title: run.live.title,
+      campaignName: run.live.title,
+      client: run.live.client?.trim() ?? "",
+      start: run.startedAt ?? Date.now(),
+      channel: "Sur place",
+      participants: run.live.participants,
+    };
+  }
+  return agendaMeeting(run.meetingId);
 }
 
 // ---------- Agenda (Outlook, simulated) ----------

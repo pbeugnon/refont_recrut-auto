@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AppShell } from "../../components/AppShell";
 import { ClientCard } from "../../components/reunion/ClientCard";
+import { LiveForm, type LiveFormValue } from "../../components/reunion/LiveForm";
 import { GuideList } from "../../components/reunion/parts";
 import { useToast } from "../../components/Toast";
 import { agenda, DEMO_MEETING_ID, type AgendaMeeting } from "../../data/meeting";
@@ -27,6 +28,8 @@ import { meetingWhen, noteTakerSentence, runSentence, withLine } from "../../lib
 type Choice = string;
 const IN_PERSON: Choice = "inPerson";
 const IMPORT: Choice = "import";
+/** A real meeting, recorded live by this computer (test). */
+const LIVE: Choice = "live";
 
 interface Option {
   id: Choice;
@@ -60,11 +63,28 @@ export function ReunionPreparer() {
   const options: Option[] = [
     ...meetings.map((m) => {
       const run = startedFrom(m.id)?.meeting;
-      return { id: m.id, title: m.title, // Once a recording is planned, the card names the time it was planned at, like its status.
-        lines: [meetingWhen(run?.scheduledAt ? { ...m, start: run.scheduledAt } : m), withLine(m, org)].filter((x): x is string => !!x), status: run && runSentence(run) };
+      return {
+        id: m.id,
+        title: m.title, // Once a recording is planned, the card names the time it was planned at, like its status.
+        lines: [meetingWhen(run?.scheduledAt ? { ...m, start: run.scheduledAt } : m), withLine(m, org)].filter((x): x is string => !!x),
+        status: run && runSentence(run),
+      };
     }),
-    { id: IN_PERSON, title: "Réunion en présentiel", lines: ["Enregistrer avec l’app Speedway sur votre téléphone, posé sur la table"] },
-    { id: IMPORT, title: "Réunion déjà passée", lines: ["Importer un enregistrement (audio, vidéo) ou une transcription Teams"] },
+    {
+      id: IN_PERSON,
+      title: "Réunion en présentiel",
+      lines: ["Enregistrer avec l’app Speedway sur votre téléphone, posé sur la table"],
+    },
+    {
+      id: IMPORT,
+      title: "Réunion déjà passée",
+      lines: ["Importer un enregistrement (audio, vidéo) ou une transcription Teams"],
+    },
+    {
+      id: LIVE,
+      title: "Réunion en direct (test)",
+      lines: ["Enregistrée par le micro de cet ordinateur et transcrite au fil de l’eau, avec les noms des personnes présentes"],
+    },
   ];
 
   /** One campaign per click, however fast the clicks. */
@@ -99,6 +119,12 @@ export function ReunionPreparer() {
     const id = actions.startNow(subject, choice === IN_PERSON ? "inPerson" : "teams");
     navigate(`/campagnes/${id}/reunion`);
   });
+  const startLive = (value: LiveFormValue) => {
+    if (done.current) return;
+    done.current = true;
+    const id = actions.startLive(value);
+    navigate(`/campagnes/${id}/reunion`);
+  };
   const importPast = once(() => {
     const id = actions.importPast(subject);
     navigate(`/campagnes/${id}/reunion/fiche`);
@@ -109,7 +135,9 @@ export function ReunionPreparer() {
   const replayNote = `Démo : la réunion « ${demo.title} » est rejouée.`;
 
   let actionsRow;
-  if (choice === IMPORT) {
+  if (choice === LIVE) {
+    actionsRow = null;
+  } else if (choice === IMPORT) {
     actionsRow = (
       <>
         <button type="button" className="btn btn--primary" onClick={importPast}>
@@ -187,8 +215,8 @@ export function ReunionPreparer() {
                 Concentrez-vous sur le client. Speedway écoute et prend les notes.
               </h1>
               <p className="rc-lead">
-                La réunion est enregistrée et transcrite. Pendant l’échange, la fiche du besoin se remplit et je vous signale ce qui n’a pas encore été
-                abordé. À la fin, vous repartez avec une fiche prête à valider.
+                La réunion est enregistrée et transcrite. Pendant l’échange, la fiche du besoin se remplit et je vous signale ce qui n’a pas encore été abordé.
+                À la fin, vous repartez avec une fiche prête à valider.
               </p>
             </div>
 
@@ -227,19 +255,23 @@ export function ReunionPreparer() {
               })}
             </fieldset>
 
-            <section className="rc-card rc-consent" aria-labelledby="rc-consent-t">
-              <h2 id="rc-consent-t" className="rc-h2">
-                Consentement des participants
-              </h2>
-              <span className="rc-read">Les participants externes reçoivent ce message la veille, et Speedway l’annonce en début de réunion :</span>
-              <blockquote className="rc-consent__quote">
-                « Pour préparer au mieux votre recrutement, {org} enregistre et transcrit cette réunion avec Speedway. L’enregistrement sert uniquement à
-                rédiger la fiche de besoin et n’est jamais partagé hors de {org}. Vous pouvez refuser à tout moment. »
-              </blockquote>
-              <span className="rc-note">Si un participant refuse, rien n’est enregistré : la fiche se remplit alors à partir de vos notes.</span>
-            </section>
+            {choice === LIVE && <LiveForm org={org} onStart={startLive} />}
 
-            <div className="rc-prep__actions">{actionsRow}</div>
+            {choice !== LIVE && (
+              <section className="rc-card rc-consent" aria-labelledby="rc-consent-t">
+                <h2 id="rc-consent-t" className="rc-h2">
+                  Consentement des participants
+                </h2>
+                <span className="rc-read">Les participants externes reçoivent ce message la veille, et Speedway l’annonce en début de réunion :</span>
+                <blockquote className="rc-consent__quote">
+                  « Pour préparer au mieux votre recrutement, {org} enregistre et transcrit cette réunion avec Speedway. L’enregistrement sert uniquement à
+                  rédiger la fiche de besoin et n’est jamais partagé hors de {org}. Vous pouvez refuser à tout moment. »
+                </blockquote>
+                <span className="rc-note">Si un participant refuse, rien n’est enregistré : la fiche se remplit alors à partir de vos notes.</span>
+              </section>
+            )}
+
+            {actionsRow && <div className="rc-prep__actions">{actionsRow}</div>}
           </section>
 
           <aside className="rc-prep__aside">
@@ -250,7 +282,7 @@ export function ReunionPreparer() {
               <span className="rc-note">Les 8 sujets qui font un bon cadrage. Pendant la réunion, je vous signale ceux qui manquent.</span>
               <GuideList topics={plainTopics()} />
             </section>
-            <ClientCard key={subject.client} client={subject.client} known={subject.known} />
+            {choice !== LIVE && <ClientCard key={subject.client} client={subject.client} known={subject.known} />}
           </aside>
         </div>
       </main>

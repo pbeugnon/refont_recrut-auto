@@ -14,6 +14,7 @@ import { liveState, plainTopics, type LiveTopic } from "../../lib/reunion/live";
 import { CONFLICT, DEMO_DURATION, scriptFor, type SpeakerId } from "../../lib/reunion/script";
 import { atWhen, consentSentence, firstNameOf, noteTakerSentence } from "../../lib/reunion/text";
 import { DEMO_RATE, FAST_RATE, useRecordingClock } from "../../lib/reunion/useRecordingClock";
+import { ReunionDirect } from "./ReunionDirect";
 
 // Speedway 01d · Réunion de cadrage, pendant l’enregistrement.
 // Reference: .reference/speedway/dc/12-01d-Reunion-de-cadrage-pendant-enregistrement.dc.html
@@ -41,7 +42,10 @@ export function ReunionLive() {
   if (!campaign) return <Navigate to="/campagnes" replace />;
   if (!campaign.meeting || campaign.status !== "scoping") return <Navigate to={campaignPath(campaign)} replace />;
   if (campaign.meeting.status === "done") return <Navigate to={`/campagnes/${campaign.id}/reunion/fiche`} replace />;
-  return <Recording key={campaign.id} campaign={campaign} run={campaign.meeting} />;
+  const run = campaign.meeting;
+  // A real meeting recorded live (01c « Réunion en direct ») has its own screen: microphone and transcript.
+  if (run.live) return <ReunionDirect key={campaign.id} campaign={campaign} run={{ ...run, live: run.live }} />;
+  return <Recording key={campaign.id} campaign={campaign} run={run} />;
 }
 
 function myName(): string {

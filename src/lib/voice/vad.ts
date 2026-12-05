@@ -84,6 +84,10 @@ export interface Vad {
 
 export function createVad(options: VadOptions = {}): Vad {
   const o = { ...VAD_DEFAULTS, ...options };
+  // The "no pitch" rule must stay longer than the end-of-turn silence: a sentence ending on an unvoiced
+  // sound (« … poste », « … s ») stops being pitched before it stops being loud, so with a long hangover
+  // (meetings: 1 500 ms) the noise rule fired first and threw the whole sentence away (06/12).
+  const noPitchMs = Math.max(o.noPitchMs, o.hangoverMs + 500);
   const histLen = Math.round(o.floorWindowMs / o.frameMs);
   const winFrames = Math.round(o.onsetWindowMs / o.frameMs);
   const levels: number[] = [];
@@ -166,7 +170,7 @@ export function createVad(options: VadOptions = {}): Vad {
         pitchedMs += o.frameMs;
         lastPitchedAt = t;
       }
-      if (t - lastPitchedAt >= o.noPitchMs && silenceMs < o.hangoverMs) {
+      if (t - lastPitchedAt >= noPitchMs && silenceMs < o.hangoverMs) {
         inTurn = false;
         return { type: "noise", at: t, startAt, pitchedMs };
       }

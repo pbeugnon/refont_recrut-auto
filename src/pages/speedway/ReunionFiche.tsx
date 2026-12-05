@@ -7,7 +7,7 @@ import { BudgetBar } from "../../components/reunion/BudgetBar";
 import { ConsultantDialog, TranscriptDialog } from "../../components/reunion/dialogs";
 import { IconPlay, IconWarning } from "../../components/reunion/icons";
 import { Facts, ReplayButton, type FactRow } from "../../components/reunion/parts";
-import { agendaMeeting, meetingMinutes, type MeetingRun } from "../../data/meeting";
+import { meetingMinutes, meetingOf, type MeetingRun } from "../../data/meeting";
 import { FIT_LABEL, type Need, type NeedLine } from "../../data/need";
 import { useCampaign } from "../../data/store";
 import type { Campaign } from "../../data/types";
@@ -18,6 +18,8 @@ import type { BaseConsultant } from "../../lib/base/types";
 import { formatDayLong } from "../../lib/dates";
 import { renderMarks } from "../../lib/marks";
 import { useMeetingActions } from "../../lib/reunion/actions";
+import { briefOf, emptyNotes } from "../../lib/reunion/liveNotes";
+import { inAbout, readRest } from "../../lib/reunion/notesClient";
 import { SHOWN_CONSULTANTS, closeMatches, consultantsRequest, consultantsSentence, startMonth } from "../../lib/reunion/consultants";
 import { DEMO_CONSULTANTS, ficheLines } from "../../lib/reunion/need";
 import { scriptFor } from "../../lib/reunion/script";
@@ -59,8 +61,11 @@ function rowsOf(lines: NeedLine[]): FactRow[] {
 function Fiche({ campaign, run }: { campaign: Campaign; run: MeetingRun }) {
   const actions = useMeetingActions();
   const toast = useToast();
-  const meeting = useMemo(() => agendaMeeting(run.meetingId), [run.meetingId]);
-  const script = useMemo(() => scriptFor(run.meetingId) ?? [], [run.meetingId]);
+  const meeting = useMemo(() => meetingOf(run), [run]);
+  // A live meeting (01c « Réunion en direct ») has its own transcript; the demo meeting, its script.
+  const script = useMemo(() => run.live?.transcript ?? scriptFor(run.meetingId) ?? [], [run.live?.transcript, run.meetingId]);
+  /** 01 with what the meeting said, as the first message to the assistant (a live meeting). */
+  const toAssistant = run.live ? { first: briefOf(run.live) } : undefined;
   const need = campaign.need;
   const empty = !need || need.lines.length === 0;
   const [writing, setWriting] = useState(() => run.endedAt !== undefined && Date.now() - run.endedAt < 2500);
@@ -93,6 +98,31 @@ function Fiche({ campaign, run }: { campaign: Campaign; run: MeetingRun }) {
   const kicker = `Cadrage terminé · ${day} · ${meetingMinutes(run)} min`;
   const openAt = (at?: number) => setDialog({ kind: "transcript", at });
 
+  // A live meeting whose notes were refused during it (free Groq tier): the sentences not read yet are
+  // read now; with an empty fiche, the whole transcript again.
+  const [rereading, setRereading] = useState<{ busy: boolean; message?: string }>({ busy: false });
+  const unread = run.live ? run.live.transcript.length - run.live.notes.upTo : 0;
+  const reread = async () => {
+    const live = run.live;
+    if (!live || rereading.busy) return;
+    setRereading({ busy: true });
+    const out = await readRest(empty ? { ...live, notes: emptyNotes() } : live);
+    actions.rereadLive(latest.current, out.live);
+    const done = out.live.notes.upTo >= out.live.transcript.length;
+    const got = out.live.notes.facts.length > 0 || !!out.live.notes.headline;
+    if (done && got && !empty) toast({ text: "Fiche complétée avec la fin de la réunion." });
+    setRereading({
+      busy: false,
+      message: out.quota
+        ? `Limite de l’offre gratuite de Groq encore atteinte : réessayez ${inAbout(out.quota)}.`
+        : out.failed
+          ? "La lecture n’a pas abouti : réessayez dans un instant."
+          : done && !got
+            ? "Je n’ai rien trouvé de précis pour la fiche dans la transcription."
+            : undefined,
+    });
+  };
+
   const header = (
     <>
       <nav aria-label="Fil d’Ariane" className="breadcrumb">
@@ -107,7 +137,7 @@ function Fiche({ campaign, run }: { campaign: Campaign; run: MeetingRun }) {
   );
 
   let body: ReactNode;
-  if (writing || (empty && script.length > 0)) {
+  if (writing || (empty && script.length > 0 && !run.live)) {
     body = (
       <div className="rc-fiche" aria-busy="true">
         <div className="rc-fiche__titles">
@@ -145,9 +175,30 @@ function Fiche({ campaign, run }: { campaign: Campaign; run: MeetingRun }) {
           <span className="rc-kicker">{kicker}</span>
           <h1 className="rc-title rc-title--fiche">Voici ce que j’ai retenu de la réunion</h1>
         </div>
-        <p className="rc-read">Rien n’a été retenu de cette réunion : la transcription est vide.</p>
-        <div>
-          <Link to={`/campagnes/${campaign.id}/cadrage`} className="btn btn--primary">
+        <p className="rc-read">
+          {script.length > 0
+            ? run.live
+              ? "La fiche n’a pas pu être remplie pendant la réunion. Je peux la remplir maintenant à partir de la transcription, ou l’assistant peut repartir de ce qui a été dit."
+              : "Je n’ai rien pu retenir pour la fiche à partir de la transcription. L’assistant peut repartir de ce qui a été dit."
+            : "Rien n’a été retenu de cette réunion : la transcription est vide."}
+        </p>
+        {rereading.message && (
+          <p className="rc-note" role="status">
+            {rereading.message}
+          </p>
+        )}
+        <div className="rc-fiche__tools">
+          {run.live && script.length > 0 && (
+            <button type="button" className="btn btn--secondary" onClick={() => void reread()} aria-disabled={rereading.busy || undefined}>
+              {rereading.busy ? "Je lis la transcription…" : "Remplir la fiche à partir de la transcription"}
+            </button>
+          )}
+          {script.length > 0 && (
+            <button type="button" className="rc-qr" onClick={() => openAt()}>
+              Lire la transcription
+            </button>
+          )}
+          <Link to={`/campagnes/${campaign.id}/cadrage`} state={script.length > 0 ? toAssistant : undefined} className="btn btn--primary">
             Décrire le besoin avec l’assistant
           </Link>
         </div>
@@ -169,13 +220,32 @@ function Fiche({ campaign, run }: { campaign: Campaign; run: MeetingRun }) {
               <button type="button" className="rc-qr" onClick={() => openAt()}>
                 Lire la transcription
               </button>
-              <button type="button" className="rc-qr" onClick={() => openAt(script[0]?.at)}>
-                <IconPlay size={10} />
-                Réécouter
-              </button>
+              {/* A live meeting kept no sound: its transcript is the only way back. */}
+              {!run.live && (
+                <button type="button" className="rc-qr" onClick={() => openAt(script[0]?.at)}>
+                  <IconPlay size={10} />
+                  Réécouter
+                </button>
+              )}
             </span>
           )}
         </div>
+
+        {unread > 0 && (
+          <div className="rc-fiche__unread">
+            <p className="rc-note">
+              La fin de la réunion n’a pas encore été lue pour la fiche : {unread} phrase{unread > 1 ? "s" : ""} (limite de l’offre gratuite de Groq atteinte pendant la réunion).
+            </p>
+            <button type="button" className="btn btn--secondary btn--small" onClick={() => void reread()} aria-disabled={rereading.busy || undefined}>
+              {rereading.busy ? "Je lis la fin de la réunion…" : "Compléter la fiche"}
+            </button>
+            {rereading.message && (
+              <p className="rc-note" role="status">
+                {rereading.message}
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="rc-fiche__grid">
           <div className="rc-fiche__main">
@@ -243,8 +313,10 @@ function Fiche({ campaign, run }: { campaign: Campaign; run: MeetingRun }) {
           </div>
 
           <aside className="rc-fiche__aside" aria-label="Suite du cadrage">
+            {need.targets.length === 0 && <AssistantCard campaign={campaign} state={toAssistant} />}
             <ProfilesCard campaign={campaign} need={need} />
-            <InternalCard onOpen={(consultant) => setDialog({ kind: "consultant", consultant })} />
+            {/* Its consultants are those of the scripted data meeting: not a match for a live one. */}
+            {!run.live && <InternalCard onOpen={(consultant) => setDialog({ kind: "consultant", consultant })} />}
             <NextCard campaign={campaign} run={run} need={need} sentRef={sentRef} onSend={() => send()} />
           </aside>
         </div>
@@ -299,6 +371,24 @@ function ProfilesCard({ campaign, need }: { campaign: Campaign; need: Need }) {
       </ul>
       <Link to={`/campagnes/${campaign.id}/cadrage`} className="rc-link">
         Affiner les profils avec l’assistant
+      </Link>
+    </section>
+  );
+}
+
+// ---------- A live meeting: the profiles come from the assistant ----------
+
+function AssistantCard({ campaign, state }: { campaign: Campaign; state?: { first: string } }) {
+  return (
+    <section className="rc-card" aria-labelledby="rc-as-t">
+      <h2 id="rc-as-t" className="rc-h2">
+        Les profils à chercher
+      </h2>
+      <span className="rc-read">
+        L’assistant part de ce qui a été dit en réunion : il challenge le besoin, propose les profils capables de tenir la mission, puis qualifie les critères avec vous.
+      </span>
+      <Link to={`/campagnes/${campaign.id}/cadrage`} state={state} className="btn btn--primary rc-btn-block">
+        Continuer le cadrage avec l’assistant
       </Link>
     </section>
   );
@@ -369,7 +459,7 @@ interface NextCardProps {
 }
 
 function NextCard({ campaign, run, need, sentRef, onSend }: NextCardProps) {
-  const validator = validatorOf(agendaMeeting(run.meetingId));
+  const validator = validatorOf(meetingOf(run));
   const first = validator ? firstNameOf(validator.name) : undefined;
   const n = need.toClarify.length;
   const answer = n === 0 ? "" : n === 1 ? ", et répondre au point à clarifier" : `, et répondre aux ${n} points à clarifier`;
@@ -397,9 +487,11 @@ function NextCard({ campaign, run, need, sentRef, onSend }: NextCardProps) {
           <span className="rc-note">{note}</span>
         </>
       )}
-      <Link to={`/campagnes/${campaign.id}/lancement`} className="btn btn--secondary rc-btn-block">
-        Lancer la recherche sans attendre
-      </Link>
+      {need.targets.length > 0 && (
+        <Link to={`/campagnes/${campaign.id}/lancement`} className="btn btn--secondary rc-btn-block">
+          Lancer la recherche sans attendre
+        </Link>
+      )}
     </section>
   );
 }

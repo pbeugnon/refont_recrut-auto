@@ -1177,3 +1177,187 @@
     grid-column: auto;
   }
 }
+
+/* ---------- Réunion en direct (test, 06/12): 01c form, 01d microphone ---------- */
+
+.rc-liveform {
+  gap: 14px;
+}
+.rc-liveform__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.rc-liveform__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.rc-liveform__label {
+  font-weight: 600;
+  font-size: var(--text-note);
+}
+.rc-liveform__people {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.rc-liveform__people legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+.rc-liveform__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rc-liveform__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+.rc-liveform__check,
+.rc-liveform__consent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.rc-liveform__check input,
+.rc-liveform__consent input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--color-ink);
+}
+.rc-liveform__add {
+  align-self: flex-start;
+}
+.rc-liveform__error {
+  margin: 0;
+  color: var(--color-error);
+  font-weight: 600;
+}
+.rc-liveform__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+@media (max-width: 900px) {
+  .rc-liveform__pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rc-liveform__row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* 01d live: who speaks is picked by the recruiter (Whisper does not tell voices apart). */
+.rc-direct__who {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rc-direct__who .rc-tiles {
+  height: 92px;
+}
+.rc-direct__who .rc-tile:first-child {
+  grid-column: auto;
+}
+.rc-tile__btn {
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.rc-tile__btn:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.rc-tile__btn .rc-tile__label .rc-note {
+  color: inherit;
+}
+.rc-direct__ear {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-note);
+  font-weight: 600;
+}
+.rc-direct__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-line-2);
+}
+.rc-direct__ear.is-listening .rc-direct__dot {
+  background: var(--color-ink);
+}
+.rc-direct__ear.is-speech .rc-direct__dot,
+.rc-direct__ear.is-writing .rc-direct__dot {
+  background: var(--rc-rec);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rc-direct__ear.is-speech .rc-direct__dot {
+    animation: rc-direct-pulse 1s ease-in-out infinite;
+  }
+}
+@keyframes rc-direct-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.rc-direct__problem {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-element);
+  background: var(--color-peach);
+  font-size: var(--text-note);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 01e, a live meeting whose end was not read for the fiche (free Groq tier) */
+.rc-fiche__unread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-block: 12px 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+}
+.rc-fiche__unread > .rc-note:first-child {
+  flex: 1 1 320px;
+  margin: 0;
+}
+.rc-fiche__unread .btn {
+  min-height: 44px;
+}
+
+/* « Ajouter une personne », « Retirer »: 44 px targets, like the rest of the form. */
+.rc-liveform .btn--small {
+  height: 44px;
+}

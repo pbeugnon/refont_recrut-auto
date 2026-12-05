@@ -292,6 +292,13 @@ const SAY_TIMEOUT_MS = 9_000;
  */
 const restingUntil = new Map<string, number>();
 
+/** Seconds before the first of these models may answer again (0: one of them is ready). */
+export function restingFor(models: string[]): number {
+  const now = Date.now();
+  const waits = models.filter(Boolean).map((m) => Math.max(0, (restingUntil.get(m) ?? 0) - now));
+  return waits.length ? Math.ceil(Math.min(...waits) / 1000) : 0;
+}
+
 /** Seconds from a Groq duration (« 7.66s », « 2m59.56s », « 1h2m3s ») or a plain number. */
 function seconds(v: string | null): number | undefined {
   if (!v) return undefined;
@@ -305,7 +312,7 @@ function seconds(v: string | null): number | undefined {
  * One call, on the first model that has quota left: a 429 moves to the next model at once rather
  * than waiting, and that model rests until Groq lets it answer again.
  */
-async function groqOnce(env: GroqEnv, models: string[], messages: { role: string; content: string }[], o: { json: boolean; temperature: number; signal: AbortSignal; max?: number }): Promise<{ content: string; model: string }> {
+export async function groqOnce(env: GroqEnv, models: string[], messages: { role: string; content: string }[], o: { json: boolean; temperature: number; signal: AbortSignal; max?: number }): Promise<{ content: string; model: string }> {
   let last: Error | undefined;
   for (const model of [...new Set(models.filter(Boolean))]) {
     const rest = (restingUntil.get(model) ?? 0) - Date.now();

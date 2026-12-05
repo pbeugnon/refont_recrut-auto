@@ -1,7 +1,9 @@
 import { useMemo } from "react";
-import { agendaMeeting, type AgendaMeeting, type MeetingMode, type MeetingRun } from "../../data/meeting";
+import { agendaMeeting, type AgendaMeeting, type MeetingMode, type LiveMeeting, type MeetingPerson, type MeetingRun } from "../../data/meeting";
+import { emptyNeed } from "../../data/need";
 import { newId, useStore } from "../../data/store";
 import type { Campaign } from "../../data/types";
+import { emptyNotes, needOfLive } from "./liveNotes";
 import { meetingNeed, startNeed } from "./need";
 import { DEMO_DURATION, scriptFor } from "./script";
 
@@ -41,6 +43,21 @@ function meetingActions(dispatch: ReturnType<typeof useStore>["dispatch"]) {
     return create(meeting, { status: "done", elapsed: DEMO_DURATION, startedAt, consentAt: startedAt, endedAt: now, mode: "import" }, true);
   };
 
+  /**
+   * 01c « Réunion en direct (test) »: a real meeting, recorded by this computer, with the people typed
+   * in 01c. The recruiter confirmed the consent of everyone before starting.
+   */
+  const startLive = (form: { title: string; client?: string; participants: MeetingPerson[] }): string => {
+    const id = newId("c");
+    const now = Date.now();
+    const meetingId = `direct-${id}`;
+    const client = form.client?.trim() || undefined;
+    dispatch({ type: "create", id, title: form.title, need: { ...emptyNeed("meeting"), name: form.title, ...(client ? { client } : {}), meetingId } });
+    const run: MeetingRun = { meetingId, status: "live", elapsed: 0, startedAt: now, consentAt: now, mode: "live", live: { title: form.title, ...(client ? { client } : {}), participants: form.participants, transcript: [], notes: emptyNotes() } };
+    dispatch({ type: "campaignPatch", campaignId: id, patch: { meeting: run } });
+    return id;
+  };
+
   /** Changes the recording of a campaign (the rest of `meeting` is kept). */
   const patchMeeting = (campaign: Campaign, patch: Partial<MeetingRun>) => {
     if (!campaign.meeting) return;
@@ -55,6 +72,12 @@ function meetingActions(dispatch: ReturnType<typeof useStore>["dispatch"]) {
 
   /** Writes the need the recorded meeting gives (the whole script); false when the demo has no script for it. */
   const fillNeed = (campaign: Campaign): boolean => {
+    const live = campaign.meeting?.live;
+    if (live) {
+      if (live.notes.facts.length === 0 && !live.notes.headline) return false;
+      dispatch({ type: "needPatch", campaignId: campaign.id, patch: needOfLive(live) });
+      return true;
+    }
     const meeting = agendaMeeting(campaign.meeting?.meetingId);
     if (!meeting || !scriptFor(meeting.id)) return false;
     dispatch({ type: "needPatch", campaignId: campaign.id, patch: meetingNeed(meeting) });
@@ -65,11 +88,26 @@ function meetingActions(dispatch: ReturnType<typeof useStore>["dispatch"]) {
   const finish = (campaign: Campaign) => {
     if (!campaign.meeting) return;
     fillNeed(campaign);
-    patchMeeting(campaign, { status: "done", elapsed: DEMO_DURATION, endedAt: Date.now() });
+    // A live meeting lasted what it lasted; the demo meeting counts as its 42 minutes.
+    patchMeeting(campaign, { status: "done", elapsed: campaign.meeting.live ? campaign.meeting.elapsed : DEMO_DURATION, endedAt: Date.now() });
+  };
+
+  /** 01d, a live meeting: « Terminer » with its last notes, which the store may not hold yet. */
+  const finishLive = (campaign: Campaign, live: LiveMeeting, elapsed: number) => {
+    if (!campaign.meeting) return;
+    if (live.notes.facts.length > 0 || live.notes.headline) dispatch({ type: "needPatch", campaignId: campaign.id, patch: needOfLive(live) });
+    dispatch({ type: "campaignPatch", campaignId: campaign.id, patch: { meeting: { ...campaign.meeting, live, status: "done", elapsed: Math.floor(elapsed), endedAt: Date.now() } } });
+  };
+
+  /** 01e, a live meeting read again after the fact (the notes were refused during it). */
+  const rereadLive = (campaign: Campaign, live: LiveMeeting) => {
+    if (!campaign.meeting) return;
+    if (live.notes.facts.length > 0 || live.notes.headline) dispatch({ type: "needPatch", campaignId: campaign.id, patch: needOfLive(live) });
+    patchMeeting(campaign, { live });
   };
 
   /** 01e « Envoyer la fiche à … pour validation ». */
   const sendForValidation = (campaign: Campaign) => patchMeeting(campaign, { sentForValidationAt: Date.now() });
 
-  return { schedule, startNow, importPast, patchMeeting, begin, fillNeed, finish, sendForValidation };
+  return { schedule, startNow, startLive, finishLive, rereadLive, importPast, patchMeeting, begin, fillNeed, finish, sendForValidation };
 }

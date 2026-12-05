@@ -93,6 +93,7 @@ export function GuideList({ topics, live = false }: { topics: LiveTopic[]; live?
 /** « Hélène Vasseur », « Vous ». */
 export function speakerName(meeting: AgendaMeeting | undefined, who: string): string {
   if (who === "me") return "Vous";
+  if (who === "?") return "Participant";
   return meeting?.participants.find((p) => p.id === who)?.name ?? who;
 }
 

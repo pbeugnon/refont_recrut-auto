@@ -7,8 +7,8 @@ import { DEMO_MEETING_ID, type TopicId } from "../../data/meeting";
 // contradiction is still open, « processus » was never addressed and « envie » stayed vague: the
 // three points of 01e « À clarifier avec le client ».
 
-/** Speaker of a sentence: a participant of the agenda (data/meeting.ts) or the recruiter. */
-export type SpeakerId = "hv" | "tr" | "md" | "me";
+/** Speaker of a sentence: a participant of the meeting (data/meeting.ts), « me » (the recruiter), or « ? » (a live meeting, nobody picked). */
+export type SpeakerId = string;
 
 /** A row of the fiche that fills during the meeting (01d « La fiche du besoin se remplit »). */
 export interface LiveFactInput {

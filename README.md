@@ -68,6 +68,10 @@ captures). Rien de tout cela n’est versionné.
   Rhodanienne → « Démarrer maintenant » (01d, « Accélérer la démo » fait défiler la réunion) →
   « Terminer et préparer la fiche » (01e) → « Affiner les profils avec l’assistant » ou « Lancer la
   recherche ».
+- **Réunion en direct (test)** : 01c → « Réunion en direct (test) » → nom de la réunion, client, les
+  personnes présentes, consentement → « Démarrer l’enregistrement » (01d, micro de l’ordinateur,
+  Chrome ou Edge) → touchez la tuile de qui parle → « Terminer et préparer la fiche » (01e) →
+  « Continuer le cadrage avec l’assistant » (01, le compte rendu de la réunion en premier message).
 - **Responsable data** : la campagne des maquettes. Sarah Morel a son entretien 1 dans ~25 min
   (préparer → démarrer → terminer → compte rendu), Yanis attend la décision de Marc, Karim n’a pas
   choisi son créneau, Inès Benali vient de répondre (→ proposer des créneaux), Hugo est mis de côté.
@@ -82,7 +86,7 @@ captures). Rien de tout cela n’est versionné.
 ## Structure
 
 ```
-server/            serveur de dev Vite : /api/scoping (Groq), /api/voix (Whisper) et /api/base (base SQLite, server/base/)
+server/            serveur de dev Vite : /api/scoping (Groq), /api/voix (Whisper), /api/reunion (notes d’une réunion en direct) et /api/base (base SQLite, server/base/)
 scripts/base/      générateur de la base fictive (npm run base)
 src/
   data/            stores (campagnes, pipeline après la porte 1, session, préférences), seeds, types
@@ -241,6 +245,32 @@ Avec une clé Groq, il écoute par **Whisper** (`whisper-large-v3`) :
 
 Mesuré le 05/12 sur des voix synthétiques : un tour part ~0,8-1,1 s après la fin de la phrase,
 la transcription prend ~250 ms. `GROQ_WHISPER_MODEL` change le modèle.
+
+### Réunion de cadrage en direct (test)
+
+En 01c, « Réunion en direct (test) » enregistre une vraie réunion avec le micro de l’ordinateur
+(Chrome ou Edge ; le volet navigateur de Claude garde le micro fermé) :
+
+- **avant** (`LiveForm.tsx`) : le nom de la réunion, le client, les personnes présentes (nom, rôle,
+  côté client ou non) et la case de consentement, sans laquelle rien ne démarre. Les noms servent
+  d’amorce à Whisper et nomment qui parle ;
+- **pendant** (`ReunionDirect.tsx`) : chaque phrase est coupée par la même détection de fin de parole
+  que le vocal, avec 1,5 s de silence (une réunion n’est pas un dialogue), puis écrite par Whisper.
+  Whisper ne distingue pas les voix : le recruteur **touche la tuile de qui parle** et les phrases
+  suivantes portent son nom (« Participant » sinon). Toutes les 4 phrases ou 45 s,
+  `POST /api/reunion/notes` (`server/reunion.ts`) lit les nouvelles phrases : rubriques de la fiche,
+  sujets du guide abordés, points à clarifier. Une valeur n’est gardée que si ses mots ont été dits
+  (`saidIn`, `src/lib/reunion/liveNotes.ts`). L’audio n’est jamais conservé, seule la transcription ;
+- **après** (01e) : la fiche, la transcription, et « Continuer le cadrage avec l’assistant », qui
+  ouvre 01 avec le compte rendu de la réunion comme premier message (`briefOf`).
+
+Offre gratuite de Groq : si les deux modèles sont au repos, la transcription continue, la fiche
+attend le temps donné par Groq (message dans la page), et 01e propose « Compléter la fiche » (ou
+« Remplir la fiche à partir de la transcription ») pour lire ce qui ne l’a pas été. Whisper : 20
+requêtes par minute, une par phrase.
+
+Test sans fenêtre du 06/12 : faux micro joué par un WAV de 8 phrases (voix SAPI), 8 phrases sur 8
+transcrites et attribuées à la bonne personne, fiche et guide remplis, puis 01e et 01.
 
 L’ancien chat de création appelait Groq via le serveur de dev Vite (`server/scoping.ts`, route
 `POST /api/scoping`) : la clé reste dans `.env` et n’arrive jamais au navigateur.
