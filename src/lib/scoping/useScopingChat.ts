@@ -15,10 +15,11 @@ import type { ScopingEvent } from "./protocol";
  */
 const running = new Map<string, AbortController>();
 
-export function useScopingChat(campaign: Campaign | undefined) {
+export function useScopingChat(campaign: Campaign | undefined, options?: { voice?: boolean }) {
   const { dispatch } = useStore();
   const campaignRef = useRef(campaign);
   campaignRef.current = campaign;
+  const voice = !!options?.voice;
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -35,7 +36,7 @@ export function useScopingChat(campaign: Campaign | undefined) {
       let ended = false;
       try {
         const stream = groqTransport.send(
-          { text, fields: c.fields, title: c.title, history: c.messages, focus: focus ?? c.focusKeys, need: c.need },
+          { text, fields: c.fields, title: c.title, history: c.messages, focus: focus ?? c.focusKeys, need: c.need, voice },
           controller.signal,
         );
         for await (const event of stream) {
@@ -61,7 +62,7 @@ export function useScopingChat(campaign: Campaign | undefined) {
         }
       }
     },
-    [dispatch],
+    [dispatch, voice],
   );
 
   const send = useCallback(

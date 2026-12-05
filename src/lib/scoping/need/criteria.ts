@@ -14,7 +14,8 @@
 import { experienceLabel, type Criteria, type Criterion, type CriterionState, type Need } from "../../../data/need";
 import { FIELD_BY_KEY, REQUIRED_FIELDS, type FieldKey } from "../../../data/fields";
 import { cityIn, conditionsOf, languagesOf, mergeWords, techOf, yearsOf } from "./extract";
-import { cap, clean, isFiller, isQuestion, isUnknown, joinFr, norm } from "./text";
+import { cap, clean, isFiller, isQuestion, isUnknown, joinFr, norm, numberWord } from "./text";
+import type { MessageReading, PendingQuestion } from "./converse";
 import type { Plan } from "./types";
 
 /** The order of the required fields (« contrat d’abord », as a recruiter scopes). */
@@ -28,6 +29,9 @@ const MAX_CONFIRM = 3;
 
 const ANY = "Peu importe";
 const TO_CHECK = "À vérifier avec le client";
+/** A common point that is a quality or a situation, not a skill to search on. */
+const NOT_SKILL = /·|^(a déjà|avoir|être|opérationnel|disponible|savoir|présence|capable|autonome|connaît|connaissance du client)/iu;
+
 /** A common point that is a language: it goes to « Langues », never to the skills (as in fieldsFromNeed). */
 const LANGUAGE = /^(anglais|allemand|espagnol|italien|n[ée]erlandais|fran[çc]ais|portugais|chinois|arabe)\b/i;
 
@@ -130,21 +134,25 @@ function item(key: FieldKey, value: string, state: CriterionState): Criterion {
 }
 
 /** The grid at the start of the qualification: what the need and the conversation already say. */
-export function seedCriteria(need: Need, said: string[]): Criterion[] {
+export function seedCriteria(need: Need, said: string[], readings: (MessageReading | undefined)[] = []): Criterion[] {
   const out: Criterion[] = [];
   const w = mergeWords(said);
   // What the conversation said about the required fields only: the first message names the client,
-  // and « chez un client, une banque » is not a company to aim at.
-  const found = said.reduce<Found>((acc, t) => {
-    const f = criteriaOf(t);
-    return { ...acc, ...Object.fromEntries(REQUIRED_ORDER.filter((k) => f[k]).map((k) => [k, f[k]])) };
+  // and « chez un client, une banque » is not a company to aim at. A model's reading of a message
+  // (the place where the person works, not the client's city) wins over the patterns.
+  const found = said.reduce<Found>((acc, t, i) => {
+    const f: Found = { ...criteriaOf(t), ...(readings[i]?.criteria ?? {}) };
+    return { ...acc, ...Object.fromEntries(REQUIRED_ORDER.filter((k) => f[k]).map((k) => [k, cap(k === "location" ? f[k]!.replace(/^à\s+/iu, "") : f[k]!)])) };
   }, {});
   const all = said.join(" ");
 
   // Contract: said, or a mission deduced from its duration / its name.
   const contract = lineValue(need, "contrat", "contract");
   const duration = lineValue(need, "duree", "dureeLieu");
-  if (contract) out.push(item("contract", contract.value, contract.said ? "said" : "deduced"));
+  // A model read the contract in the words of the recruiter (« Freelance, 3 mois »): kept whole.
+  const readContract = readings.some((r) => r?.criteria?.contract) ? found.contract : undefined;
+  if (readContract) out.push(item("contract", readContract, "said"));
+  else if (contract) out.push(item("contract", contract.value, contract.said ? "said" : "deduced"));
   else if (found.contract) out.push(item("contract", found.contract, "said"));
   else if (duration || /\bmission\b/i.test(`${need.name ?? ""} ${all}`))
     out.push(item("contract", duration ? `Mission en freelance ou portage, ${duration.value.toLocaleLowerCase("fr")}` : "Mission en freelance ou portage", "deduced"));
@@ -153,12 +161,13 @@ export function seedCriteria(need: Need, said: string[]): Criterion[] {
   if (found.location) out.push(item("location", found.location, "said"));
   else if (place && (cityIn(`à ${place.value}`) || /remote|t[ée]l[ée]travail|site/i.test(place.value))) out.push(item("location", place.value, place.said ? "said" : "deduced"));
 
-  if (found.seniority && w.years) out.push(item("seniority", found.seniority, "said"));
+  if (found.seniority && (w.years || readings.some((r) => r?.criteria?.seniority))) out.push(item("seniority", found.seniority, "said"));
   else if (need.experience) out.push(item("seniority", cap(experienceLabel(need.experience)!), need.experience.byAssistant ? "deduced" : "said"));
 
   const tech = need.lines.filter((l) => l.key.startsWith("tech:") && l.provenance === "said").map((l) => l.label);
-  const required = need.common.filter((c) => !c.kind).map((c) => c.text).filter((t) => t.length <= 40 && !/^secteur\s/i.test(t) && !LANGUAGE.test(t));
-  if (tech.length) out.push(item("skills", joinFr([...new Set([...tech, ...required.slice(0, 2)])]), tech.length >= 2 ? "said" : "deduced"));
+  const required = need.common.filter((c) => !c.kind).map((c) => c.text).filter((t) => t.length <= 40 && !/^secteur\s/i.test(t) && !LANGUAGE.test(t) && !NOT_SKILL.test(t));
+  if (found.skills && readings.some((r) => r?.criteria?.skills)) out.push(item("skills", found.skills, "said"));
+  else if (tech.length) out.push(item("skills", joinFr([...new Set([...tech, ...required.slice(0, 2)])]), tech.length >= 2 ? "said" : "deduced"));
   else if (required.length) out.push(item("skills", joinFr(required.slice(0, 4)), "deduced"));
 
   const languages = lineValue(need, "langues", "languages");
@@ -173,6 +182,18 @@ export function seedCriteria(need: Need, said: string[]): Criterion[] {
   const sector = w.client?.sector ?? need.common.find((c) => /^secteur\s/i.test(c.text))?.text.replace(/^secteur\s+/i, "").replace(/\s*·.*$/, "");
   if (sector) out.push(item("sectors", `${cap(sector)}, apprécié`, "deduced"));
   out.push(item("excludedCompanies", DEFAULT_EXCLUDED, "deduced"));
+  // A field the recruiter said they did not know, after any value for it: to check with the client.
+  const lastSaid = new Map<FieldKey, "value" | "unknown">();
+  for (const r of readings) {
+    for (const k of Object.keys(r?.criteria ?? {}) as FieldKey[]) lastSaid.set(k, "value");
+    for (const k of r?.unknown ?? []) lastSaid.set(k, "unknown");
+  }
+  for (const [k, last] of lastSaid) {
+    if (last !== "unknown" || !REQUIRED_ORDER.includes(k)) continue;
+    const at = out.findIndex((c) => c.key === k);
+    if (at >= 0) out.splice(at, 1, item(k, TO_CHECK, "toCheck"));
+    else out.push(item(k, TO_CHECK, "toCheck"));
+  }
   return out;
 }
 
@@ -215,16 +236,26 @@ function choicesFor(key: FieldKey, need: Need): string[] {
     case "skills": {
       // What the need already names: one click keeps it as the indispensable skill.
       const tech = need.lines.filter((l) => l.key.startsWith("tech:")).map((l) => l.label);
-      const common = need.common.filter((c) => !c.kind && c.text.length <= 32 && !/^secteur\s/i.test(c.text) && !LANGUAGE.test(c.text)).map((c) => c.text);
+      const common = need.common.filter((c) => !c.kind && c.text.length <= 32 && !/^secteur\s/i.test(c.text) && !LANGUAGE.test(c.text) && !NOT_SKILL.test(c.text)).map((c) => c.text);
       return [...new Set([...tech, ...common])].slice(0, 3);
     }
     case "languages":
       return ["Français seulement", "Anglais professionnel", "Anglais courant indispensable"];
     case "degree":
-      return ["Diplôme d’expertise comptable (DEC)", "DSCG au minimum", "Pas d’exigence"];
+      // Levels, never schools; the accounting titles only where the law asks for them.
+      return /compta|audit|commissaire|dscg|\bdec\b/i.test(jobWords(need))
+        ? ["Diplôme d’expertise comptable (DEC)", "DSCG au minimum", "Pas d’exigence"]
+        : ["Bac+5", "Bac+3", "Pas d’exigence"];
     default:
       return [];
   }
+}
+
+/** Jobs where ESN and consulting firms are a usual origin. */
+const TECH_JOB = /\b(data|cloud|devops|d[ée]velopp|logiciel|saas|informatique|digital|num[ée]rique|si\b|sap|erp|cyber|s[ée]curit[ée] informatique|architecte|product|scrum|agile|migration|it\b|tech|conseil|consultant|ing[ée]nieur (?:logiciel|syst[èe]me|r[ée]seau))/iu;
+
+function jobWords(need: Need): string {
+  return [need.headline, need.name, ...need.lines.map((l) => l.value), ...need.targets.filter((t) => t.checked).map((t) => t.title)].join(" ");
 }
 
 function askFor(key: FieldKey): string {
@@ -244,7 +275,7 @@ function askFor(key: FieldKey): string {
 
 /** Words that start a value and are not names: lowered inside a sentence (« Paris », « Snowflake » are kept). */
 const COMMON_START =
-  /^(Mission|Anglais|Allemand|Espagnol|Italien|Néerlandais|Français|Pas|Peu|Plus|Moins|Hybride|Full|Sur|Télétravail|Freelance|Portage|Diplôme|Master|Licence|Ingénieur|Junior|Senior|Sénior|Confirmé|Confirmée|Expert|Experte|Grand|Grands|Grande|Au|Minimum|Secteur|Banque|Assurance|Rien|Un|Une|Le|La|Les|Des|Deux|Trois|Quatre|Cinq|Entre|De|Environ|Idéalement|Plutôt|Chez|Éviter|Le client|Profil|Pilotage)\b/u;
+  /^(Mission|Anglais|Allemand|Espagnol|Italien|Néerlandais|Français|Pas|Peu|Plus|Moins|Hybride|Full|Sur|Télétravail|Freelance|Portage|Diplôme|Master|Licence|Ingénieur|Junior|Senior|Sénior|Confirmé|Confirmée|Expert|Experte|Grand|Grands|Grande|Au|Minimum|Secteur|Banque|Assurance|Rien|Un|Une|Le|La|Les|Des|Deux|Trois|Quatre|Cinq|Entre|De|Environ|Idéalement|Plutôt|Chez|Éviter|Le client|Profil|Pilotage|Multi|Relations|Droit|Accompagnement|Gestion|Bac|École|Ecole|Gros|Grosse|Grosses|Petite|Petites|Propreté|Restauration|Backlog|Rédaction|Bonne|Culture|Expérience|Coûts|Couts|Français seulement|Dont|Déjà|Sur site|Avec)\b/u;
 
 /** A value inside a sentence: its first letter lowered unless it starts a name. */
 export function inSentence(value: string): string {
@@ -252,6 +283,13 @@ export function inSentence(value: string): string {
 }
 
 /** « **contrat** : mission en freelance ou portage, 6 mois ». */
+/** One deduction put to the recruiter, as one would say it. */
+function proposed(c: Criterion): string {
+  if (c.key === "degree" && /^pas d/i.test(c.value)) return "Pour le diplôme, je ne mettrais pas d’exigence : ici, c’est le parcours qui compte.";
+  if (c.key === "seniority") return `Je pars sur **${inSentence(c.value)}**${/exp[ée]rience/i.test(c.value) ? "" : " d’expérience"}.`;
+  return `Pour ${FIELD_BY_KEY[c.key].label.toLocaleLowerCase("fr")}, je pars sur **${inSentence(c.value)}**.`;
+}
+
 function stated(c: Criterion): string {
   return `**${FIELD_BY_KEY[c.key].label.toLocaleLowerCase("fr")}** : ${inSentence(c.value)}`;
 }
@@ -281,7 +319,7 @@ export function nextQuestion(items: Criterion[], asked: string[], need: Need): Q
     const one = group.length === 1;
     return {
       pending: group.map((g) => g.key),
-      lead: one ? `Je pars sur ${stated(group[0])}.` : `Je pars sur : ${group.map(stated).join(" · ")}.`,
+      lead: one ? proposed(group[0]) : `Je pars sur : ${group.map(stated).join(" ; ")}.`,
       ask: one ? "C’est bien ça ?" : "C’est bien ça, ou je corrige quelque chose ?",
       choices: ["Oui, c’est ça", ...(group[0].key === "seniority" ? ["Plus senior", "Plus junior"] : group[0].key === "contract" ? ["Plutôt un CDI"] : [])],
       why: WHY[group[0].key],
@@ -295,7 +333,7 @@ export function nextQuestion(items: Criterion[], asked: string[], need: Need): Q
     return {
       pending: ["currentCompanies", "excludedCompanies", ...(sector?.state === "deduced" ? (["sectors"] as FieldKey[]) : [])],
       group: "companies",
-      lead: `L’essentiel est là. Pour cibler l’approche, je n’approche personne chez **${excluded.replace(/, ([^,]+)$/, " ni chez $1")}**.${sectorLine}`,
+      lead: `L’essentiel est là. Côté approche, ${excluded === DEFAULT_EXCLUDED ? "je laisse de côté les personnes en poste chez nous, **Diametral**, et chez **Amaris Group**, notre concurrent direct" : `je laisse de côté les personnes en poste chez **${excluded.replace(/, ([^,]+)$/, " et chez $1")}**`}.${sectorLine}`,
       ask: "Des entreprises à viser, ou d’autres à éviter ?",
       choices: ["Rien à ajouter", clientName(need) ? `Éviter aussi ${clientName(need)}` : "Éviter aussi le client", "Peu importe"],
       why: WHY.excludedCompanies,
@@ -305,8 +343,9 @@ export function nextQuestion(items: Criterion[], asked: string[], need: Need): Q
     return {
       pending: ["companyTypes", "careerProgression"],
       group: "profile",
-      ask: "Dernière précision, facultative : plutôt un parcours en grand groupe, en ESN ou en start-up, ou peu importe ?",
-      choices: ["Peu importe", "Grand groupe", "ESN ou cabinet de conseil"],
+      ...(TECH_JOB.test(jobWords(need))
+        ? { ask: "Dernière précision, facultative : plutôt un parcours en grand groupe, en ESN ou en start-up, ou peu importe ?", choices: ["Peu importe", "Grand groupe", "ESN ou cabinet de conseil"] }
+        : { ask: "Dernière précision, facultative : plutôt un parcours en grand groupe ou en PME, ou peu importe ?", choices: ["Peu importe", "Grand groupe", "PME ou ETI"] }),
       why: WHY.companyTypes,
     };
   }
@@ -335,7 +374,8 @@ interface Read {
 }
 
 /** Reads the recruiter's answer to the pending question (and anything else it says). */
-export function readAnswer(criteria: Criteria, text: string, client?: string): Read {
+export function readAnswer(criteria: Criteria, text: string, client?: string, reading?: MessageReading): Read {
+  if (reading) return readGiven(criteria, text, reading, client);
   let items = criteria.items;
   const understood: Criterion[] = [];
   const set = (key: FieldKey, value: string, state: CriterionState) => {
@@ -354,7 +394,7 @@ export function readAnswer(criteria: Criteria, text: string, client?: string): R
       else set(k, v, "said");
     }
     // « Éviter aussi le client »: its name when the need knows it.
-    if (/eviter (aussi )?le client|pas (de candidats? )?chez le client|exclure le client|sauf le client/.test(n)) {
+    if (/evit\w* (aussi |egalement )?(le client|la boite cliente|leur boite|chez le client)|pas (de candidats? )?chez le client|exclu\w* le client|sauf le client/.test(n)) {
       const before = items.find((c) => c.key === "excludedCompanies")?.value ?? DEFAULT_EXCLUDED;
       const name = client ?? "le client";
       if (!norm(before).includes(norm(name))) set("excludedCompanies", `${before}, ${name}`, "said");
@@ -435,7 +475,136 @@ export function readAnswer(criteria: Criteria, text: string, client?: string): R
   return { items, understood };
 }
 
+/**
+ * The same, from what a model read in the message (converse.ts): the values it copied, what is left
+ * open or unknown, the yes or no to a confirmation. Never a pattern: « CDI non, freelance » is
+ * « freelance ».
+ */
+/** The place in a location value (« Sur site près de Lyon », « Lyon »), without its rhythm. */
+function placeIn(value: string): string | undefined {
+  const city = cityIn(value) ?? cityIn(`à ${value.trim()}`);
+  if (!city) return undefined;
+  const site = value.match(/(sur site|en présentiel|chez le client)[^,;]*/iu)?.[0];
+  return site && site.includes(city) ? cap(site.trim()) : city;
+}
+
+function readGiven(criteria: Criteria, text: string, reading: MessageReading, client?: string): Read {
+  let items = criteria.items;
+  const understood: Criterion[] = [];
+  const set = (key: FieldKey, value: string, state: CriterionState) => {
+    const c = { key, value, state };
+    items = upsert(items, c);
+    const at = understood.findIndex((u) => u.key === key);
+    if (at < 0) understood.push(c);
+    else understood.splice(at, 1, c);
+  };
+  const pending = criteria.pending;
+  const found = reading.criteria ?? {};
+  const n = norm(text);
+  const confirming = pending.length > 0 && !criteria.pendingGroup && pending.every((k) => criteria.items.find((c) => c.key === k)?.state === "deduced");
+  const empty = !Object.keys(found).length && !reading.any?.length && !reading.unknown?.length;
+  // What the model may let slip: « je demande au client » is unknown, a bare « non » to an open
+  // question on one criterion leaves it open.
+  const unknown = reading.unknown ?? (empty && isUnknown(text) ? pending.slice(0, confirming ? pending.length : 1) : []);
+  const any = reading.any ?? (empty && !confirming && !isUnknown(text) && /^(non|nan|rien|aucun|aucune|pas (vraiment|specialement|particulierement|forcement)|rien de (special|particulier)|pas d'exigence)\b/.test(n) && pending.length ? [pending[0]] : []);
+  const said = Object.keys(found).length + any.length + unknown.length;
+  const confirm = confirming;
+
+  for (const [k, raw] of Object.entries(found) as [FieldKey, string][]) {
+    const before = items.find((c) => c.key === k);
+    // « pas chez Capgemini »: the names only, the words around them say which field.
+    const named = k === "excludedCompanies" ? raw.replace(/\b(?:le client|la boîte cliente)(?: lui-m[êe]me| elle-m[êe]me)?/iu, client ?? "le client") : raw;
+    const v = k === "excludedCompanies" || k === "currentCompanies" ? named.replace(/^(?:pas (?:de candidats? )?(?:chez|de)|jamais chez|surtout pas chez|sauf|hors|[ée]viter|exclure|plut[ôo]t chez|id[ée]alement chez|chez|venant de|de chez)\s+/i, "").replace(/\s+(?:ni|et|ou)\s+/g, ", ").replace(/\s+aussi$/i, "") : k === "location" ? raw.replace(/^à\s+/iu, "") : raw;
+    if (k === "excludedCompanies" && before && !norm(before.value).includes(norm(v))) set(k, `${before.value}, ${v}`, "said");
+    // « Freelance » after « Mission, 6 mois »: the duration said before stays.
+    else if (k === "contract" && before && !/\d/.test(v) && /\d+\s*(mois|ans?|semaines?)/i.test(before.value)) set(k, `${cap(v)}, ${before.value.match(/\d+\s*(?:mois|ans?|semaines?)/i)![0]}`, "said");
+    else if (k === "location" && before && before.state !== "any" && before.state !== "toCheck" && !placeIn(v) && placeIn(before.value) && !/remote|distance/i.test(v))
+      set(k, `${placeIn(before.value)}, ${v}`, "said");
+    else set(k, cap(v), "said");
+  }
+  if (/evit\w* (aussi |egalement )?(le client|la boite cliente|leur boite|chez le client)|pas (de candidats? )?chez le client|exclu\w* le client|sauf le client/.test(norm(text)) && !found.excludedCompanies) {
+    const before = items.find((c) => c.key === "excludedCompanies")?.value ?? DEFAULT_EXCLUDED;
+    const name = client ?? "le client";
+    if (!norm(before).includes(norm(name))) set("excludedCompanies", `${before}, ${name}`, "said");
+  }
+  for (const k of any) set(k, k === "degree" ? "Pas d’exigence" : ANY, k === "degree" ? "said" : "any");
+  for (const k of unknown) set(k, TO_CHECK, "toCheck");
+
+  if (criteria.pendingGroup) {
+    // The optional group: what the recruiter let stand is confirmed or « peu importe », silently.
+    const spoken = understood.length;
+    for (const k of pending) {
+      const c = items.find((x) => x.key === k);
+      if (c?.state === "deduced") set(k, c.value, "said");
+      else if (!c) set(k, ANY, "any");
+    }
+    understood.splice(spoken);
+    return { items, understood };
+  }
+  if (confirm) {
+    if (reading.confirms === false && !said) {
+      // « Non » without saying what: the deductions are asked one by one.
+      return { items: items.filter((c) => !pending.includes(c.key)), understood };
+    }
+    if (reading.confirms === undefined && !said) return { items, understood, reask: reading.asks ? "why" : "again" };
+    // Confirmed, or corrected where said: with a « oui », what the correction lets stand is confirmed;
+    // a correction alone confirms nothing else (the other deductions are put again, one by one).
+    const spoken = understood.length;
+    const agreed = reading.confirms === true || (reading.confirms === undefined && !said);
+    if (agreed) for (const k of pending) if (!found[k] && !any.includes(k) && !unknown.includes(k)) set(k, criteria.items.find((c) => c.key === k)!.value, "said");
+    understood.splice(spoken);
+    return { items, understood };
+  }
+  // One field asked: answered, or the message said something else and the question waits.
+  if (!said) return { items, understood, reask: reading.asks || isQuestion(text) ? "why" : "again" };
+  return { items, understood };
+}
+
+/** The question the qualification is waiting on, for the reading of the next message. */
+export function criteriaPending(need: Need): PendingQuestion {
+  const criteria = need.criteria!;
+  const pending = criteria.pending;
+  const at = (k: FieldKey) => criteria.items.find((c) => c.key === k);
+  if (criteria.pendingGroup) {
+    const q = nextQuestion(criteria.items, criteria.asked.slice(0, -1), need);
+    return { kind: "group", ask: q?.ask, choices: q?.choices ?? [], fields: pending, why: WHY[pending[1] ?? pending[0]] };
+  }
+  if (pending.length && pending.every((k) => at(k)?.state === "deduced")) {
+    return { kind: "confirm", choices: ["Oui, c’est ça"], fields: pending, deduced: pending.map((k) => ({ key: k, value: at(k)!.value })), why: WHY[pending[0]] };
+  }
+  const key = pending[0];
+  if (!key) return { kind: "done", choices: [] };
+  return { kind: "criteria", ask: askFor(key), choices: choicesFor(key, need), fields: [key], why: WHY[key] };
+}
+
 // ---------- Plans ----------
+
+/** What a value is, said before it when several are acknowledged together. */
+const ACK_LABEL: Record<FieldKey, string> = {
+  contract: "contrat",
+  location: "lieu",
+  seniority: "expérience",
+  skills: "compétences",
+  languages: "langues",
+  degree: "diplôme",
+  currentCompanies: "entreprises visées",
+  excludedCompanies: "entreprises exclues",
+  sectors: "secteur",
+  companyTypes: "entreprises d’origine",
+  careerProgression: "parcours",
+};
+
+/** The values understood in one exchange: « **6 mois en freelance** », or « contrat **…** et langues **…** ». */
+function ackOf(items: Criterion[]): string {
+  if (items.length === 1) return `**${sentenceOf(items[0])}**`;
+  return joinFr(
+    items.map((c) =>
+      c.state === "toCheck" || c.state === "any" || c.key === "excludedCompanies" || c.key === "currentCompanies"
+        ? `**${sentenceOf(c)}**`
+        : `${ACK_LABEL[c.key]} **${sentenceOf(c)}**`,
+    ),
+  );
+}
 
 function sentenceOf(c: Criterion): string {
   if (c.state === "toCheck") return `${FIELD_BY_KEY[c.key].label.toLocaleLowerCase("fr")} à vérifier avec le client`;
@@ -491,22 +660,24 @@ function donePlan(criteria: Criteria, lead: string, validate: string): Plan {
  * After the need is complete (engine.ts « final », or a need taken over and confirmed): the grid is
  * seeded and the first criterion asked. `lead` is what the reply says before (the acknowledgement).
  */
-export function startCriteria(need: Need, said: string[], lead: string, validate: string): Plan {
-  const criteria: Criteria = { items: seedCriteria(need, said), pending: [], asked: [], exchanges: 0 };
+export function startCriteria(need: Need, said: string[], lead: string, validate: string, readings: (MessageReading | undefined)[] = []): Plan {
+  const criteria: Criteria = { items: seedCriteria(need, said, readings), pending: [], asked: [], exchanges: 0 };
   const q = nextQuestion(criteria.items, criteria.asked, need);
   if (!q) return donePlan(criteria, lead, validate);
   const { known } = requiredState(criteria.items);
   const deduced = criteria.items.filter((c) => c.state === "deduced" && REQUIRED_ORDER.includes(c.key)).length;
-  const saidPart = known ? `${known === 1 ? "un est déjà dit" : `${known} sont déjà dits`}` : "";
-  const deducedPart = deduced ? `j’en ai déduit ${deduced === 1 ? "un" : deduced} du besoin, je vous les fais confirmer` : "";
-  const intro = `Reste à poser les **critères de recherche**${saidPart || deducedPart ? ` : ${[saidPart, deducedPart].filter(Boolean).join(", ")}.` : ", en quelques questions."}`;
+  const saidPart = known ? `vous m’en avez déjà donné ${known === 1 ? "un" : numberWord(known).toLocaleLowerCase("fr")}` : "";
+  // « je vous fais valider » only when the first question puts deductions to the recruiter.
+  const confirming = q.pending.every((k) => criteria.items.find((c) => c.key === k)?.state === "deduced");
+  const deducedPart = deduced && confirming ? "je vous fais valider ce que j’en déduis du besoin" : "";
+  const intro = `Passons aux **critères de recherche**${saidPart || deducedPart ? ` : ${[saidPart, deducedPart].filter(Boolean).join(", ")}.` : ", en quelques questions."}`;
   return questionPlan(q, criteria, `${lead}\n\n${intro}`, "criteria");
 }
 
 /** One exchange of the qualification. `validate`: the closing line (« Vous pouvez valider… »). */
-export function planCriteria(need: Need, text: string, validate: string): Plan {
+export function planCriteria(need: Need, text: string, validate: string, reading?: MessageReading): Plan {
   const criteria = need.criteria!;
-  const read = readAnswer(criteria, text, clientName(need));
+  const read = readAnswer(criteria, text, clientName(need), reading);
   if (read.reask) {
     // The same question again, once: the entries it added to `asked` are taken back, then re-added.
     const back = criteria.pendingGroup ? 1 : criteria.pending.length;
@@ -514,19 +685,21 @@ export function planCriteria(need: Need, text: string, validate: string): Plan {
     const pending = criteria.pending[0];
     const why = pending ? WHY[pending] : "";
     if (q && times(criteria.asked, criteria.pendingGroup ?? pending ?? "") < 2) {
-      const lead = read.reask === "why" ? why : "Je n’ai pas de réponse à noter.";
+      const lead = read.reask === "why" ? why : "Je n’ai pas bien saisi votre réponse.";
       return questionPlan(q, criteria, lead, "reask");
     }
   }
   const items = read.items;
   const understood = read.understood.filter((c) => c.state !== "any" || !criteria.pendingGroup);
+  // The templates vary from one exchange to the next, as one would speak (the model rewords them when it can).
+  const turn = criteria.exchanges % 3;
   const ack = understood.length
-    ? `C’est noté : **${joinFr(understood.map(sentenceOf))}**.`
+    ? [`Noté : ${ackOf(understood)}.`, `Je retiens ${ackOf(understood)}.`, `Entendu pour ${ackOf(understood)}.`][turn]
     : read.reask
-      ? "D’accord, je passe à la suite."
-      : YES.test(norm(text)) && criteria.pending.length && !criteria.pendingGroup
-        ? "Parfait, c’est confirmé."
-        : "C’est noté.";
+      ? "Je laisse ce point ouvert pour l’instant."
+      : (reading ? reading.confirms : YES.test(norm(text))) && criteria.pending.length && !criteria.pendingGroup
+        ? ["Merci, je garde ça.", "Je garde ça tel quel.", "Validé de mon côté."][turn]
+        : ["Merci.", "Je vois.", "Entendu."][turn];
   const next: Criteria = { ...criteria, items };
   if (next.exchanges >= MAX_EXCHANGES) return donePlan(next, ack, validate);
   const q = nextQuestion(items, next.asked, need);

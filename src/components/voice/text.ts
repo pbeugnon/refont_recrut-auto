@@ -132,6 +132,15 @@ export function withoutEcho(chunks: HeardChunk[], skip: number): HeardChunk[] {
 
 const MAX_UTTERANCE = 180;
 
+/** The feminine of an inclusive form (« Développeur·se » → « développeuse », « Chef·fe » → « cheffe »). */
+function feminine(root: string, end: string): string {
+  const r = root.toLocaleLowerCase("fr");
+  if (end === "se" && r.endsWith("eur")) return `${r.slice(0, -1)}se`;
+  if (end === "rice" && r.endsWith("teur")) return `${r.slice(0, -3)}rice`;
+  if (end === "ve" && r.endsWith("f")) return `${r.slice(0, -1)}ve`;
+  return `${r}${end}`;
+}
+
 /**
  * A reply cut into utterances for the speech synthesis: marks removed, sentence by sentence (a
  * pause can resume at the sentence it stopped, and Chrome cuts utterances longer than ~15 s).
@@ -139,7 +148,8 @@ const MAX_UTTERANCE = 180;
 export function speechChunks(text: string): string[] {
   const spoken = plainText(text)
     .replace(/(\d)ᵉ/gu, "$1e")
-    .replace(/(\p{L})·(\p{L})/gu, "$1$2")
+    // « Développeur·se » is said « développeur ou développeuse », never « développeurse ».
+    .replace(/(\p{L}+)·(\p{L}+)(?:·s)?/gu, (_m, root: string, end: string) => `${root} ou ${feminine(root, end)}`)
     .replace(/\s·\s/gu, ", ")
     .replace(/~\s?(?=\d)/gu, "environ ")
     .replace(/\s+/gu, " ")

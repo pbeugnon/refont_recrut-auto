@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { FIELDS, missingRequired, type FieldKey, type FieldValues } from "../src/data/fields";
 import { challengePrompt, challengeUser, parseChallengeRequest, validateChallenge } from "../src/lib/scoping/need/groqChallenge";
+import { parseReading, sayVerdict, readPrompt, sayPrompt, type Exchange, type ReadRequest, type SayRequest } from "../src/lib/scoping/need/converse";
 
 // POST /api/scoping — the scoping assistant (01) backed by Groq, served by the Vite dev server so
 // that the key stays on the machine (.env, never sent to the browser). Streams the same events as
@@ -44,6 +45,8 @@ export interface GroqEnv {
   model: string;
   /** Reads the messages. */
   extractModel: string;
+  /** Tried when a model has used its quota of the minute (each model has its own on Groq). */
+  spareModel?: string;
 }
 
 const LABEL = Object.fromEntries(FIELDS.map((f) => [f.key, f.label])) as Record<FieldKey, string>;
@@ -274,6 +277,153 @@ async function needChallenge(env: GroqEnv, body: unknown, res: ServerResponse): 
   }
 }
 
+// ---------- Speedway 01 · the conversation: reading a message, saying a reply (need/converse.ts) ----------
+
+/** The browser waits this long, then the planner reads or speaks alone. */
+const READ_TIMEOUT_MS = 6_000;
+const SAY_TIMEOUT_MS = 9_000;
+
+/**
+ * One call, on the first model that has quota left: the free tier gives each model a few thousand
+ * tokens a minute, so a 429 moves to the next model at once rather than waiting.
+ */
+async function groqOnce(env: GroqEnv, models: string[], messages: { role: string; content: string }[], o: { json: boolean; temperature: number; signal: AbortSignal }): Promise<{ content: string; model: string }> {
+  let last: Error | undefined;
+  for (const model of [...new Set(models.filter(Boolean))]) {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.apiKey}`, "Content-Type": "application/json" },
+      signal: o.signal,
+      body: JSON.stringify({
+        model,
+        temperature: o.temperature,
+        ...(o.json ? { response_format: { type: "json_object" } } : {}),
+        ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
+        ...(model.startsWith("qwen/") ? { reasoning_effort: "none" } : {}),
+        max_completion_tokens: 1200,
+        messages,
+      }),
+    });
+    if (res.status === 429) {
+      last = new Error(`quota ${model}`);
+      console.warn(`[scoping] quota Groq atteint (${model}), modèle suivant`);
+      continue;
+    }
+    if (!res.ok) {
+      const body = (await res.text()).slice(0, 200);
+      // A JSON the model failed to close is a slip of that model: the next one may do better.
+      if (res.status === 400 && /json_validate_failed/.test(body)) {
+        last = new Error(`JSON invalide (${model})`);
+        console.warn(`[scoping] JSON invalide (${model}), modèle suivant`);
+        continue;
+      }
+      throw new Error(`Groq ${res.status} (${model}): ${body}`);
+    }
+    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    return { content: (data.choices?.[0]?.message?.content ?? "").replace(/<think>[\s\S]*?<\/think>/g, "").trim(), model };
+  }
+  throw last ?? new Error("aucun modèle");
+}
+
+function exchanges(v: unknown): Exchange[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter((t): t is Exchange => !!t && typeof t === "object" && (t.role === "user" || t.role === "assistant") && typeof t.text === "string")
+    .slice(-8)
+    .map((t) => ({ role: t.role, text: t.text.slice(0, 1200) }));
+}
+
+function asked(history: Exchange[]): { role: string; content: string }[] {
+  return history.map((t) => ({ role: t.role, content: t.text }));
+}
+
+async function answerJson(res: ServerResponse, status: number, body: object): Promise<void> {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  res.end(JSON.stringify(body));
+}
+
+async function withTimeout(res: ServerResponse, ms: number, run: (signal: AbortSignal) => Promise<void>, what: string): Promise<void> {
+  const controller = new AbortController();
+  res.on("close", () => controller.abort());
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, ms);
+  try {
+    await run(controller.signal);
+  } catch (e) {
+    if (controller.signal.aborted && !timedOut) return;
+    console.error(`[scoping] ${what} :`, timedOut ? "délai dépassé" : (e as Error).message);
+    if (!res.headersSent) await answerJson(res, timedOut ? 504 : /quota/.test((e as Error).message) ? 429 : 502, { error: what });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function needRead(env: GroqEnv, body: Record<string, unknown>, res: ServerResponse): Promise<void> {
+  const pending = body.pending as ReadRequest["pending"] | undefined;
+  if (typeof body.text !== "string" || !body.text.trim() || !pending || typeof pending !== "object" || !Array.isArray(pending.choices)) {
+    await answerJson(res, 400, { error: "lecture invalide" });
+    return;
+  }
+  const request: ReadRequest = {
+    text: body.text.slice(0, 4000),
+    history: exchanges(body.history).slice(-4),
+    pending,
+    sheet: Array.isArray(body.sheet) ? (body.sheet as unknown[]).filter((x): x is string => typeof x === "string").slice(0, 12) : [],
+  };
+  await withTimeout(
+    res,
+    READ_TIMEOUT_MS,
+    async (signal) => {
+      const t0 = Date.now();
+      const { content, model } = await groqOnce(env, [env.model, env.spareModel ?? "", env.extractModel], [{ role: "system", content: readPrompt(request) }, ...asked(request.history), { role: "user", content: request.text }], { json: true, temperature: 0, signal });
+      const reading = parseReading(JSON.parse(content || "{}"), request);
+      console.info(`[scoping] lecture ${Date.now() - t0} ms (${model}) : ${JSON.stringify(reading)}`);
+      if (!reading) await answerJson(res, 502, { error: "lecture hors cadre" });
+      else await answerJson(res, 200, { reading });
+    },
+    "lecture",
+  );
+}
+
+async function needSay(env: GroqEnv, body: Record<string, unknown>, res: ServerResponse): Promise<void> {
+  if (typeof body.text !== "string" || typeof body.canon !== "string" || !body.canon.trim()) {
+    await answerJson(res, 400, { error: "réponse invalide" });
+    return;
+  }
+  const strings = (v: unknown, n: number) => (Array.isArray(v) ? (v as unknown[]).filter((x): x is string => typeof x === "string").slice(0, n) : []);
+  const request: SayRequest = {
+    text: body.text.slice(0, 4000),
+    // The last three exchanges: enough to vary the wording, and the quota of the minute is small.
+    history: exchanges(body.history).slice(-6),
+    canon: body.canon.slice(0, 3000),
+    ...(typeof body.question === "string" ? { question: body.question } : {}),
+    profiles: strings(body.profiles, 6).map((t) => t.slice(0, 80)),
+    choices: strings(body.choices, 4),
+    noted: strings(body.noted, 12),
+    ...(typeof body.asks === "string" ? { asks: body.asks.slice(0, 300) } : {}),
+    ...(typeof body.why === "string" ? { why: body.why.slice(0, 400) } : {}),
+    stage: typeof body.stage === "string" ? body.stage : "",
+    voice: body.voice === true,
+    ...(typeof body.client === "string" ? { client: body.client } : {}),
+  };
+  await withTimeout(
+    res,
+    SAY_TIMEOUT_MS,
+    async (signal) => {
+      const t0 = Date.now();
+      const { content, model } = await groqOnce(env, [env.model, env.spareModel ?? ""], [{ role: "system", content: sayPrompt(request) }, ...asked(request.history), { role: "user", content: request.text }], { json: false, temperature: 0.7, signal });
+      const { text: reply, reason } = sayVerdict(content, request);
+      console.info(`[scoping] réponse ${Date.now() - t0} ms (${model})${reply ? "" : ` ÉCARTÉE (${reason}) : ${content.slice(0, 300)}`}`);
+      if (!reply) await answerJson(res, 502, { error: "réponse hors cadre" });
+      else await answerJson(res, 200, { reply });
+    },
+    "réponse",
+  );
+}
+
 // ---------- Handler ----------
 
 function readBody(req: IncomingMessage): Promise<Body> {
@@ -322,6 +472,14 @@ export function scopingHandler(env: GroqEnv) {
     }
     if (body.mode === "need") {
       await needChallenge(env, body, res);
+      return;
+    }
+    if (body.mode === "read") {
+      await needRead(env, body as unknown as Record<string, unknown>, res);
+      return;
+    }
+    if (body.mode === "say") {
+      await needSay(env, body as unknown as Record<string, unknown>, res);
       return;
     }
 

@@ -1,7 +1,12 @@
 import { getSettings } from "../../data/settings";
 import { mockTransport, needReply, planNeed, type MockRequest } from "./mockTransport";
+import { FIELD_BY_KEY } from "../../data/fields";
+import type { Need } from "../../data/need";
+import type { Exchange, MessageReading, PendingQuestion } from "./need/converse";
+import { pendingOf } from "./need/engine";
 import { challengeRequest, validateChallenge, type GroqChallenge, type GroqKind } from "./need/groqChallenge";
-import { playPlan, sleep } from "./need/stream";
+import { planEvents, replyText, sleep } from "./need/stream";
+import { stripMarks } from "./need/text";
 import type { Plan } from "./need/types";
 import type { ScopingEvent, ScopingRequest, ScopingTransport } from "./protocol";
 
@@ -17,11 +22,16 @@ import type { ScopingEvent, ScopingRequest, ScopingTransport } from "./protocol"
 // challenge is played instead.
 
 let groqAvailable: boolean | undefined;
+/** Read again after an await: another exchange may have learnt that the server has no key. */
+const offline = () => groqAvailable === false;
 /** Lost on reload: the server then reads the history instead. */
 const askedTopics = new Map<string, string[]>();
 
 /** Groq may take this long before the local challenge is played instead. */
 const CHALLENGE_WAIT_MS = 9000;
+/** The reading of a message (« Je lis votre message ») and the wording of the reply: then the planner alone. */
+const READ_WAIT_MS = 5000;
+const SAY_WAIT_MS = 8000;
 
 /** Turns the thread into the short history the model reads. */
 function historyOf(request: MockRequest): { role: "user" | "assistant"; text: string }[] {
@@ -110,16 +120,139 @@ async function askChallenge(request: ScopingRequest, plan: Plan, kind: GroqKind,
   }
 }
 
+// ---------- Speedway 01: the conversation (need/converse.ts) ----------
+
+/** The thread as the models read it: the recruiter's words and the replies as shown. */
+function exchangesOf(request: ScopingRequest): Exchange[] {
+  const out: Exchange[] = [];
+  for (const m of request.history) {
+    if (m.role === "user") out.push({ role: "user", text: m.text.replace(/\s*#erreur\b/giu, "") });
+    else if (m.role === "assistant" && m.kind === "reply" && m.status === "done" && m.text) out.push({ role: "assistant", text: stripMarks(m.text) });
+  }
+  // The message being answered is sent apart.
+  const last = out[out.length - 1];
+  if (last?.role === "user" && last.text.trim() === request.text.trim()) out.pop();
+  return out;
+}
+
+/** The answer was one click on a button of the last reply: nothing to read. */
+function clicked(request: ScopingRequest): boolean {
+  const last = [...request.history].reverse().find((m) => m.role === "assistant" && m.kind === "reply" && m.status === "done");
+  return !!last && last.role === "assistant" && last.kind === "reply" && !!last.choices?.some((c) => c.trim() === request.text.trim());
+}
+
+function criteriaSheet(need: Need | undefined): string[] {
+  return (need?.criteria?.items ?? []).map((c) => `${FIELD_BY_KEY[c.key].label} : ${c.value}${c.state === "deduced" ? " (déduit, à confirmer)" : ""}`);
+}
+
+async function postJson<T>(body: object, ms: number, signal: AbortSignal): Promise<T | undefined> {
+  const giveUp = new AbortController();
+  const stop = () => giveUp.abort();
+  signal.addEventListener("abort", stop, { once: true });
+  const timer = setTimeout(stop, ms);
+  try {
+    const res = await fetch("/api/scoping", { method: "POST", headers: { "Content-Type": "application/json" }, signal: giveUp.signal, body: JSON.stringify(body) });
+    if (!res.ok) {
+      if (res.status === 503 || res.status === 404 || res.status === 405) groqAvailable = false;
+      return undefined;
+    }
+    groqAvailable = true;
+    return (await res.json()) as T;
+  } catch {
+    if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", stop);
+  }
+}
+
+/** How the message reads, or undefined (the planner then reads it with its patterns). */
+async function readMessage(request: ScopingRequest, signal: AbortSignal): Promise<{ reading?: MessageReading; pending: PendingQuestion }> {
+  const pending = pendingOf({ text: request.text, history: request.history, need: request.need });
+  const body = { mode: "read", text: request.text.replace(/\s*#erreur\b/giu, ""), history: exchangesOf(request), pending, sheet: criteriaSheet(request.need) };
+  const data = await postJson<{ reading?: MessageReading }>(body, READ_WAIT_MS, signal);
+  if (!data?.reading) console.warn("[scoping] lecture indisponible, le planificateur lit seul.");
+  return { reading: data?.reading, pending };
+}
+
+/** What this exchange writes in the sheet, in words, for the reply to acknowledge it. */
+function notedOf(request: ScopingRequest, plan: Plan): string[] {
+  const lines = plan.lines.filter((l) => l.provenance === "said" || l.provenance === "deduced").map((l) => `${l.label} : ${l.value}`);
+  const before = new Map((request.need?.criteria?.items ?? []).map((c) => [c.key, `${c.value}|${c.state}`]));
+  const after = plan.patch?.criteria?.items ?? [];
+  const criteria = after
+    .filter((c) => before.get(c.key) !== `${c.value}|${c.state}`)
+    .map((c) => `${FIELD_BY_KEY[c.key].label} : ${c.state === "any" ? "peu importe" : c.state === "toCheck" ? "à vérifier avec le client" : c.value}${c.state === "deduced" ? " (déduit, à faire confirmer)" : ""}`);
+  return [...lines, ...criteria].slice(0, 10);
+}
+
+/** The planner's reply said as a recruiter would, or undefined (its own words are played). */
+async function sayReply(request: ScopingRequest, plan: Plan, reading: MessageReading | undefined, pending: PendingQuestion | undefined, signal: AbortSignal): Promise<string | undefined> {
+  const canon = replyText(plan);
+  const body = {
+    mode: "say",
+    text: request.text.replace(/\s*#erreur\b/giu, ""),
+    history: exchangesOf(request),
+    canon,
+    ...(plan.question ? { question: plan.question } : {}),
+    choices: plan.choices ?? [],
+    noted: notedOf(request, plan),
+    ...(reading?.asks ? { asks: reading.asks } : {}),
+    ...(pending?.why ? { why: pending.why } : {}),
+    stage: plan.challenge ? "challenge" : plan.stage,
+    voice: request.voice ?? request.need?.origin === "voice",
+    profiles: (plan.targets ?? request.need?.targets ?? []).filter((t) => t.checked).map((t) => t.title),
+  };
+  const data = await postJson<{ reply?: string }>(body, SAY_WAIT_MS, signal);
+  if (!data?.reply) console.warn("[scoping] reformulation indisponible, réponse du planificateur.");
+  return data?.reply;
+}
+
+/** The need, the challenge card, the reply (reworded when it could be), the buttons. */
+async function* playConversation(plan: Plan, said: Promise<string | undefined>, signal: AbortSignal): AsyncGenerator<ScopingEvent> {
+  const events = planEvents(plan);
+  // The sheet fills while the reply is being written.
+  for (const event of events) {
+    if (event.type === "text.delta" || event.type === "choices" || event.type === "done") continue;
+    yield event;
+    await sleep(event.type === "need.line" ? 260 : event.type === "challenge" ? 0 : 160, signal);
+  }
+  const reworded = await said;
+  const text = reworded ?? replyText(plan);
+  for (const token of text.match(/\S+\s*|\s+/g) ?? []) {
+    yield { type: "text.delta", text: token };
+    await sleep(22 + Math.random() * 30, signal);
+  }
+  if (plan.choices?.length) yield { type: "choices", choices: plan.choices };
+  yield { type: "done", ...(plan.topic ? { topic: plan.topic } : {}), ...(reworded ? { canon: replyText(plan) } : {}) };
+}
+
 async function* needExchange(request: ScopingRequest, signal: AbortSignal): AsyncGenerator<ScopingEvent> {
-  const plan = planNeed(request);
-  const kind = groqAvailable === false || /#erreur/i.test(request.text) ? undefined : groqKind(plan);
-  if (!kind) {
-    yield* needReply(request, signal, plan);
+  const demo = /#erreur/i.test(request.text);
+  if (groqAvailable === false || demo) {
+    yield* needReply(request, signal, planNeed(request));
     return;
   }
-  // Groq writes while « Je lis votre message » shows (0.6 s at least).
-  const [challenge] = await Promise.all([askChallenge(request, plan, kind, signal), sleep(600, signal)]);
-  yield* playPlan(challenge ? planNeed(request, challenge) : plan, signal);
+  // « Je lis votre message »: the model reads it (a click on a button needs no reading).
+  const started = Date.now();
+  const { reading, pending } = clicked(request) ? { reading: undefined, pending: undefined } : await readMessage(request, signal);
+  // No key on this machine (the reading said so): the planner alone, as without a server.
+  if (offline()) {
+    yield* needReply(request, signal, planNeed(request));
+    return;
+  }
+  if (reading) yield { type: "reading", reading };
+  let plan = planNeed(request, undefined, reading);
+  const kind = groqKind(plan);
+  if (kind) {
+    const challenge = await askChallenge(request, plan, kind, signal);
+    if (challenge) plan = planNeed(request, challenge, reading);
+  }
+  const said = sayReply(request, plan, reading, pending, signal);
+  const waited = Date.now() - started;
+  if (waited < 600) await sleep(600 - waited, signal);
+  yield* playConversation(plan, said, signal);
 }
 
 export const groqTransport: ScopingTransport & {

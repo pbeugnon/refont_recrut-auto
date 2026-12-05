@@ -6,6 +6,8 @@ import type { Words } from "./extract";
 
 /** Everything the assistant knows when it answers. */
 export interface Ctx extends Words {
+  /** How a model read each message of `said` (need/converse.ts), when it did. */
+  readings?: (import("./converse").MessageReading | undefined)[];
   /** The recruiter's new message, as typed. */
   text: string;
   /** Every message of the recruiter in this conversation, the new one last. */

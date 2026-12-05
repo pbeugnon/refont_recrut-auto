@@ -1,6 +1,7 @@
 import type { FieldKey, FieldValues } from "../../data/fields";
 import type { ExperienceRange, Need, NeedLine, TargetProfile } from "../../data/need";
 import type { Message } from "../../data/types";
+import type { MessageReading } from "./need/converse";
 
 /**
  * Events streamed by the scoping assistant during one exchange.
@@ -31,8 +32,16 @@ export type ScopingEvent =
   | { type: "challenge" }
   /** One-click answers offered under the reply. */
   | { type: "choices"; choices: string[] }
+  /** How the recruiter's message was read (Speedway 01, need/converse.ts): kept on that message. */
+  | { type: "reading"; reading: MessageReading }
   | { type: "text.delta"; text: string }
-  | { type: "done"; /** Topic the reply asked about (Groq only): the next exchange does not ask it again. */ topic?: string }
+  | {
+      type: "done";
+      /** Topic the reply asked about (Groq only): the next exchange does not ask it again. */
+      topic?: string;
+      /** The planner's reply when the one written was reworded: what the planner reads back. */
+      canon?: string;
+    }
   | { type: "error"; message: string };
 
 export interface ScopingRequest {
@@ -44,6 +53,8 @@ export interface ScopingRequest {
   history: Message[];
   /** Speedway: the need understood so far (01). */
   need?: Need;
+  /** The reply will be said aloud (the voice version of 01): shorter, nothing to read. */
+  voice?: boolean;
 }
 
 /**

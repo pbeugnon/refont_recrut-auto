@@ -135,8 +135,13 @@ function applyScopingEvent(c: Campaign, replyId: string, event: ScopingEvent): C
       return updateReply(c, replyId, (m) => ({ ...m, choices: event.choices }));
     case "text.delta":
       return updateReply(c, replyId, (m) => ({ ...m, text: m.text + event.text, status: "streaming" }));
+    case "reading": {
+      const reply = c.messages.find((m) => m.id === replyId && m.role === "assistant" && m.kind === "reply");
+      const userId = reply && reply.role === "assistant" && reply.kind === "reply" ? reply.replyTo : undefined;
+      return { ...c, messages: c.messages.map((m) => (m.id === userId && m.role === "user" ? { ...m, reading: event.reading } : m)) };
+    }
     case "done":
-      return updateReply({ ...c, extractingKeys: [] }, replyId, (m) => ({ ...m, status: "done" }));
+      return updateReply({ ...c, extractingKeys: [] }, replyId, (m) => ({ ...m, status: "done", ...(event.canon ? { canon: event.canon } : {}) }));
     case "error":
       // The portrait is never emptied by an error; the message stays in the thread.
       return updateReply({ ...c, extractingKeys: [] }, replyId, (m) => ({ ...m, status: "error" }));

@@ -130,7 +130,7 @@ function VoiceConversation({ campaign }: { campaign: Campaign }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { dispatch } = useStore();
-  const { send, retry, busy } = useScopingChat(campaign);
+  const { send, retry, busy } = useScopingChat(campaign, { voice: true });
   const { synth, speaking } = useSpeechSynthesis();
   const writtenPath = `/campagnes/${campaign.id}/cadrage`;
 

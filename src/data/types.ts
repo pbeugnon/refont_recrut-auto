@@ -1,3 +1,4 @@
+import type { MessageReading } from "../lib/scoping/need/converse";
 import type { FieldKey, FieldValues } from "./fields";
 import type { MeetingRun } from "./meeting";
 import type { Need } from "./need";
@@ -36,7 +37,13 @@ export interface RefineEffect {
 }
 
 export type Message =
-  | { id: string; role: "user"; text: string }
+  | {
+      id: string;
+      role: "user";
+      text: string;
+      /** How the assistant read it (Speedway 01, need/converse.ts): what the planner takes instead of the raw words. */
+      reading?: MessageReading;
+    }
   | { id: string; role: "assistant"; kind: "greeting"; firstName?: string }
   | {
       id: string;
@@ -53,6 +60,8 @@ export type Message =
       challenge?: boolean;
       /** Answers in one click, shown under the latest reply (Speedway 01: « réponses en un clic »). */
       choices?: string[];
+      /** The reply as the planner wrote it, when the one shown was reworded (need/converse.ts): what the planner reads back. */
+      canon?: string;
     }
   | {
       id: string;

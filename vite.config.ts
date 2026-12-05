@@ -11,6 +11,7 @@ function groqApi(env: Record<string, string>): Plugin {
     apiKey: env.GROQ_API_KEY,
     model: env.GROQ_MODEL || "openai/gpt-oss-120b",
     extractModel: env.GROQ_EXTRACT_MODEL || "openai/gpt-oss-20b",
+    spareModel: env.GROQ_SPARE_MODEL || "qwen/qwen3.8-27b",
   });
   // The voice version of 01 hears through Whisper on Groq (server/voix.ts); the audio is not kept.
   const voix = voixHandler({ apiKey: env.GROQ_API_KEY, model: env.GROQ_WHISPER_MODEL || "whisper-large-v3" });

@@ -1,5 +1,6 @@
 import { FIELD_BY_KEY, FIELDS, missingRequired, type FieldKey, type FieldValues } from "../../data/fields";
 import { planExchange } from "./need/engine";
+import type { MessageReading } from "./need/converse";
 import type { GroqChallenge } from "./need/groqChallenge";
 import { playPlan, sleep as pause } from "./need/stream";
 import type { Plan } from "./need/types";
@@ -165,12 +166,13 @@ function withoutTrigger(text: string): string {
 }
 
 /** The next exchange of the need (Speedway 01), planned locally; with the challenge Groq wrote, when there is one. */
-export function planNeed(request: ScopingRequest, groq?: GroqChallenge): Plan {
+export function planNeed(request: ScopingRequest, groq?: GroqChallenge, reading?: MessageReading): Plan {
   return planExchange({
     text: withoutTrigger(request.text),
     history: request.history.map((m) => (m.role === "user" ? { ...m, text: withoutTrigger(m.text) } : m)),
     need: request.need,
     ...(groq ? { groq } : {}),
+    ...(reading ? { reading } : {}),
   });
 }
 

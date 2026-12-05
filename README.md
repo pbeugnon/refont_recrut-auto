@@ -137,6 +137,43 @@ profils cibles dans la base. Pour une mission hors de ce catalogue, il demande �
 (`POST /api/scoping`, `{ mode: "need" }`), une réponse JSON vérifiée côté serveur puis côté
 navigateur ; au moindre échec ou après 9 s, il joue son challenge local. Sans clé Groq, tout reste local.
 
+### La conversation : lire, puis dire (`need/converse.ts`)
+
+Le moteur décide **quoi** faire (ordre des questions, fiche, profils, critères) ; un modèle de langage
+s’occupe de **comprendre** et de **parler**, à l’écrit comme à l’oral :
+
+1. **Lire** (`{ mode: "read" }`, pendant « Je lis votre message ») : quelle réponse proposée le message
+   veut dire (« bof, pas vraiment claire » → « Non, elle est à construire » ; une réponse qui décrit une
+   autre mission fait changer de piste), les critères qu’il donne, copiés mot pour mot (« CDI non,
+   freelance » → freelance), ce qui est laissé ouvert ou inconnu, la question posée à l’assistant.
+   Au premier message, il dit aussi le **domaine** (un brief RH bavard n’est plus pris pour un poste de
+   DAF) et si c’est une fiche de poste recopiée ou un récit ; plus tard, « non, c’est un poste RH »
+   fait repartir sur la bonne piste (« Pardon, mauvaise piste de ma part : je reprends »). Il relève la
+   **date de démarrage** et le **budget** dits en passant (lignes « Démarrage », « Budget »). Une
+   objection n’est jamais lue comme « Je ne sais pas » ; « ok » seul ne laisse rien ouvert.
+   Vérifié côté serveur (valeurs retrouvées dans le message et plausibles pour leur champ, réponses
+   parmi celles proposées) puis gardé sur le message (`reading`) : le moteur le relit à chaque tour, et
+   les critères dits **avant** la qualification sont repris dans la grille (pas la ville du client).
+2. **Dire** (`{ mode: "say" }`, pendant que la fiche se remplit) : la réponse du moteur réécrite comme
+   un·e chargé·e de recrutement — réagir à ce qui vient d’être dit, répondre à un « pourquoi ? » ou à
+   une objection (« pourquoi 4 profils ? » : le profil demandé est dans la liste, on décoche les autres),
+   puis poser la question du moteur, une seule. Une réponse déjà donnée est **proposée**, pas redemandée
+   (« Flutter » avant « native ou multiplateforme ? » : « je pencherais pour Flutter, un clic suffit »).
+   Pour la carte de challenge écrite, seule la phrase d’ouverture est écrite, le texte du moteur suit ; à
+   l’oral, tout le challenge est dit en trois phrases. Rejetée si elle perd un chiffre ou un nombre de
+   profils, change de question ou en pose deux, invente une validation, déduit un genre, liste ou
+   récapitule ; une formule d’ouverture (« D’accord, … ») est simplement retirée. La raison du rejet est
+   journalisée (`[scoping] réponse … ÉCARTÉE (raison)`), et la réponse du moteur est alors jouée. La
+   réponse du moteur reste sur le message (`canon`) : c’est elle que le moteur relit.
+
+Modèles : `GROQ_MODEL` (gpt-oss-120b) d’abord, puis `GROQ_SPARE_MODEL` (qwen3.8-27b), puis
+`GROQ_EXTRACT_MODEL` (gpt-oss-20b, pour lire seulement). Chaque modèle a son quota par minute sur Groq :
+un refus (429) ou un JSON mal formé passe au suivant sans attendre ; si tous refusent, ou après 5 s
+(lire) et 8 s (dire), le moteur lit et parle seul. Un clic sur une réponse proposée n’a pas besoin
+d’être lu. ⚠️ Offre gratuite de Groq : ~8 000 jetons par minute et par modèle, un échange en prend
+~3 500 (lire + dire) : au-delà de deux ou trois échanges par minute, les réponses retombent sur celles
+du moteur. Pour une démonstration, passer le compte Groq au palier « Developer ».
+
 ### Qualification des critères (option B)
 
 Une fois la mission comprise et les profils cibles classés, le même moteur qualifie les **11 critères

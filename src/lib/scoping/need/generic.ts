@@ -280,25 +280,33 @@ function genericTargets(ctx: Ctx, kind: GenericKind): TargetSpec[] {
 /** « la personne travaillera-t-elle seule, ou avec une équipe en place ? » */
 function aloneQuestion(kind: GenericKind): QuestionSpec<DecideEffect> {
   const seniorId = `g-${kind}-senior`;
+  // To lead a team, the team is there by definition: what changes the order is whether it exists yet.
+  const lead = kind === "encadrer";
   return {
     id: `generic.${kind}.decide`,
-    ask: "la personne travaillera-t-elle seule, ou avec une équipe déjà en place ?",
-    why: "Seule, il faudra de l’autonomie et du recul ; avec une équipe, surtout quelqu’un d’opérationnel vite : cela change l’ordre des profils.",
+    ask: lead ? "l’équipe à encadrer est-elle déjà en place, ou à constituer ?" : "la personne travaillera-t-elle seule, ou avec une équipe déjà en place ?",
+    why: lead
+      ? "Une équipe à constituer demande quelqu’un qui a déjà recruté et monté une équipe ; une équipe en place, surtout quelqu’un d’opérationnel vite : cela change l’ordre des profils."
+      : "Seule, il faudra de l’autonomie et du recul ; avec une équipe, surtout quelqu’un d’opérationnel vite : cela change l’ordre des profils.",
     answers: [
       {
         id: "alone",
-        label: "Seule",
-        match: /^(seule?|en autonomie|autonome|toute? seule?)\b|\b(pas d'equipe|aucune equipe|personne autour|sans equipe|en solo|seule?)\b/,
+        label: lead ? "À constituer" : "Seule",
+        match: lead
+          ? /\b(a constituer|a construire|a monter|a creer|a recruter|pas encore d'equipe|pas encore en place|from scratch|de zero)\b/
+          : /^(seule?|en autonomie|autonome|toute? seule?)\b|\b(pas d'equipe|aucune equipe|personne autour|sans equipe|en solo|seule?)\b/,
         effect: {
-          reply: "Alors je remonte le profil le plus **senior** en tête : seule, la personne devra décider sans appui.",
-          ops: [{ id: seniorId, to: 1, fit: 4, tag: { kind: "raised", text: "remonté · travaillera seule" } }],
-          lines: [line("equipe", "Équipe en place", "Aucune, la personne travaillera seule", "said")],
+          reply: lead
+            ? "Alors je remonte le profil le plus **senior** en tête : monter une équipe, c’est d’abord savoir recruter."
+            : "Alors je remonte le profil le plus **senior** en tête : seule, la personne devra décider sans appui.",
+          ops: [{ id: seniorId, to: 1, fit: 4, tag: { kind: "raised", text: lead ? "remonté · équipe à constituer" : "remonté · travaillera seule" } }],
+          lines: [line("equipe", "Équipe en place", lead ? "À constituer" : "Aucune, la personne travaillera seule", "said")],
           can: "capables de travailler en autonomie",
         },
       },
       {
         id: "team",
-        label: "Avec une équipe en place",
+        label: lead ? "Déjà en place" : "Avec une équipe en place",
         match: new RegExp(`${NOT}.*(equipe|collegues|avec|en place|entoure|binome|groupe)`),
         effect: {
           reply: "Alors je garde cet ordre : avec une équipe en place, il faut surtout quelqu’un d’opérationnel vite.",

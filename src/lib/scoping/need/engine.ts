@@ -12,7 +12,8 @@
 import { emptyNeed, experienceLabel, FIT_LABEL, rankOrdinal, type CommonPoint, type ExperienceRange, type Need, type TargetProfile } from "../../../data/need";
 import type { Message } from "../../../data/types";
 import { baseId, detectDomain, DOMAINS, trackById, trackOfTargets } from "./catalogue";
-import { criteriaActive, planCriteria, startCriteria } from "./criteria";
+import { criteriaActive, criteriaPending, planCriteria, startCriteria } from "./criteria";
+import { FREE_ANSWER, NO_ANSWER, UNKNOWN_ANSWER, type MessageReading, type PendingQuestion } from "./converse";
 import { asks, conditionsLine, conditionsToClarify, line, target } from "./domains/shared";
 import { cityIn, client as clientOfValue, mergeLanguages, mergeWords, techOf, wordsOf, type ClientInfo, type Requested } from "./extract";
 import { generic, rolesOfWords, titleOf, titleOutsideBase } from "./generic";
@@ -42,6 +43,8 @@ export interface ExchangeInput {
   need?: Need;
   /** The challenge Groq wrote for a mission outside the catalogue (groqChallenge.ts), already checked. */
   groq?: GroqChallenge;
+  /** How the new message was read (converse.ts): taken instead of the patterns. */
+  reading?: MessageReading;
 }
 
 const ALL_DOMAINS: DomainSpec[] = [...DOMAINS, generic];
@@ -54,7 +57,9 @@ const UNKNOWN_HINT = "Si vous ne savez pas, répondez « Je ne sais pas » : je 
 
 interface Turn {
   user: string;
-  /** The assistant's finished reply to it. */
+  /** How it was read (converse.ts), when a model read it. */
+  reading?: MessageReading;
+  /** The assistant's finished reply to it, as the planner wrote it. */
   reply?: string;
 }
 
@@ -64,12 +69,12 @@ function turnsOf(history: Message[], text: string): Turn[] {
   const byId = new Map<string, Turn>();
   for (const m of history) {
     if (m.role === "user") {
-      const turn: Turn = { user: m.text };
+      const turn: Turn = { user: m.text, ...(m.reading ? { reading: m.reading } : {}) };
       turns.push(turn);
       byId.set(m.id, turn);
     } else if (m.role === "assistant" && m.kind === "reply" && m.status === "done" && m.text.trim()) {
       const turn = byId.get(m.replyTo) ?? turns[turns.length - 1];
-      if (turn && !turn.reply) turn.reply = m.text;
+      if (turn && !turn.reply) turn.reply = m.canon ?? m.text;
     }
   }
   const last = turns[turns.length - 1];
@@ -207,7 +212,9 @@ type MissionResult =
   | { kind: "switch"; domain: DomainSpec }
   | { kind: "track"; domain: DomainSpec; track: TrackSpec; how: "choice" | "free" | "unknown"; typed: boolean };
 
-function resolveMission(domain: DomainSpec, text: string, asked: number): MissionResult {
+function resolveMission(domain: DomainSpec, text: string, asked: number, reading?: MessageReading): MissionResult {
+  const read = readMission(domain, text, asked, reading);
+  if (read) return read;
   if (domain === generic) {
     const other = detectDomain([text]);
     if (other) {
@@ -225,6 +232,22 @@ function resolveMission(domain: DomainSpec, text: string, asked: number): Missio
     return mayAskAgain(text, asked) ? { kind: "reask" } : { kind: "track", domain, track: fallbackTrack(domain), how: "unknown", typed: false };
   }
   return { kind: "track", domain, track: fallbackTrack(domain), how: "free", typed: true };
+}
+
+/** The mission as a model read it: an offered answer (of this domain or another), free words, or none. */
+function readMission(domain: DomainSpec, text: string, asked: number, reading?: MessageReading): MissionResult | undefined {
+  const answer = reading?.answer;
+  if (!answer) return undefined;
+  if (answer === UNKNOWN_ANSWER) return { kind: "track", domain, track: fallbackTrack(domain), how: "unknown", typed: false };
+  if (answer === NO_ANSWER) return mayAskAgain(text, asked) ? { kind: "reask" } : { kind: "track", domain, track: fallbackTrack(domain), how: "unknown", typed: false };
+  if (answer === FREE_ANSWER) return { kind: "track", domain, track: fallbackTrack(domain), how: "free", typed: true };
+  for (const d of [domain, ...ALL_DOMAINS.filter((x) => x !== domain)]) {
+    const choice = d.mission.choices.find((c) => norm(c.label) === norm(answer));
+    const track = choice && trackById(d, choice.track);
+    // Typed in the recruiter's own words: they are the mission as said (« Objet »).
+    if (track) return { kind: "track", domain: d, track, how: "choice", typed: norm(text) !== norm(answer) && text.trim().split(/\s+/).length >= 3 };
+  }
+  return undefined;
 }
 
 /** A greeting gets the question once more, a question (« pourquoi ? ») twice; then it is « Je ne sais pas ». */
@@ -252,7 +275,55 @@ function pickAnswer<E>(q: QuestionSpec<E>, text: string): AnswerSpec<E> | undefi
   return found;
 }
 
-function resolveAnswer<E>(q: QuestionSpec<E>, text: string, asked: number): AnswerResult<E> {
+/** Words of a text, for a whole-word search. */
+function wordLine(text: string): string {
+  return ` ${norm(text).replace(/[^a-z0-9]+/g, " ").trim()} `;
+}
+
+/**
+ * An answer of the question the recruiter already gave in their own words (« Flutter » before
+ * « native ou multiplateforme ? »): it is proposed, not asked blind. A label of a few letters, a yes or
+ * a no, « Personne » are never taken from the conversation.
+ */
+function givenAnswer<E>(q: QuestionSpec<E>, ctx: Ctx): AnswerSpec<E> | undefined {
+  const said = wordLine(ctx.said.join(" "));
+  const found = q.answers.filter((a) => {
+    const label = norm(a.label);
+    return !a.unknown && label.length >= 4 && !/^(oui|non|je |personne|un |une |aucun|plutot|d'|toute?s? |pas )/.test(label) && (said.includes(wordLine(a.label)) || techOf(a.label).some((t) => techOf(ctx.said.join(" ")).includes(t)));
+  });
+  return found.length === 1 ? found[0] : undefined;
+}
+
+/** « Oui » to a question whose answer was proposed from the conversation: that answer. */
+function withGiven<E>(q: QuestionSpec<E>, text: string, ctx: Ctx, reading?: MessageReading): MessageReading | undefined {
+  if (reading?.answer && reading.answer !== NO_ANSWER && reading.answer !== FREE_ANSWER) return reading;
+  if (!/^(oui|ouais|exact|exactement|c'est (bien )?ca|yes|ok|tout a fait|absolument|je confirme|confirme|voila)\b/.test(norm(text.trim()))) return reading;
+  const given = givenAnswer(q, ctx);
+  return given ? { ...reading, answer: given.label } : reading;
+}
+
+/** The choices of a question, the answer already given first; and the sentence that proposes it. */
+function proposedChoices<E>(q: QuestionSpec<E>, ctx: Ctx): { choices: string[]; hint?: string } {
+  const given = givenAnswer(q, ctx);
+  if (!given) return { choices: labels(q) };
+  return {
+    choices: [given.label, ...q.answers.filter((a) => a !== given).map((a) => a.label)].slice(0, 3),
+    hint: `D’après ce que vous m’avez dit, je pencherais pour **${given.label}** : un clic suffit pour le confirmer.`,
+  };
+}
+
+function resolveAnswer<E>(q: QuestionSpec<E>, text: string, asked: number, reading?: MessageReading): AnswerResult<E> {
+  const answer = reading?.answer;
+  if (answer) {
+    const unknown = q.answers.find((a) => a.unknown);
+    const offered = answer === UNKNOWN_ANSWER ? unknown : q.answers.find((a) => norm(a.label) === norm(answer));
+    if (offered) return { kind: "answer", id: offered.id, effect: offered.effect, how: offered.unknown ? "unknown" : "choice" };
+    if (answer === FREE_ANSWER) return { kind: "answer", id: "free", effect: q.free(text), how: "free" };
+    if (answer === NO_ANSWER) {
+      if (mayAskAgain(text, asked) || !unknown) return { kind: "reask" };
+      return { kind: "answer", id: unknown.id, effect: unknown.effect, how: "unknown" };
+    }
+  }
   const picked = pickAnswer(q, text);
   if (picked) return { kind: "answer", id: picked.id, effect: picked.effect, how: picked.unknown ? "unknown" : "choice" };
   if (isFiller(text) || isQuestion(text)) {
@@ -270,7 +341,7 @@ function replay(turns: Turn[], need: Need): State {
   for (const turn of turns) {
     said.push(turn.user);
     const ctx = ctxOf(said, need, s.missionAnswer);
-    s = absorb(s, turn.user, ctx);
+    s = absorb(s, turn.user, ctx, turn.reading);
     if (!turn.reply) continue;
     const topic = topicOf(turn.reply, ctx, s);
     s = { ...s, asked: sameTopic(s.pending, topic) ? s.asked + 1 : 1, pending: topic, replies: s.replies + 1 };
@@ -290,19 +361,20 @@ function asAsked(ctx: Ctx): Ctx {
 }
 
 /** A message of the recruiter answers the pending question (or not: it is asked again). */
-function absorb(s: State, text: string, ctx: Ctx): State {
+function absorb(s: State, text: string, ctx: Ctx, reading?: MessageReading): State {
   const p = s.pending;
   if (!p) return s;
   if (p.kind === "mission" || (p.kind === "other" && p.asked && !s.track && ctx.need.targets.length === 0)) {
     const domain = p.kind === "mission" ? p.domain : (s.domain ?? detectDomain(ctx.said) ?? generic);
-    const r = resolveMission(domain, text, s.asked);
-    if (r.kind === "reask" || infoOnly(r, text, s.asked)) return s;
+    const r = resolveMission(domain, text, s.asked, reading);
+    if (r.kind === "reask" || infoOnly(r, text, s.asked, reading)) return s;
     if (r.kind === "switch") return { ...s, domain: r.domain };
     return { ...s, domain: r.domain, track: r.track, missionAnswer: r.typed ? text : undefined };
   }
   if (p.kind === "decide") {
-    const r = resolveAnswer(p.track.decide(asAsked(ctx)), text, s.asked);
-    return r.kind === "reask" || infoOnly(r, text, s.asked) ? s : { ...s, decided: { id: r.id, effect: r.effect } };
+    const q = p.track.decide(asAsked(ctx));
+    const r = resolveAnswer(q, text, s.asked, withGiven(q, text, asAsked(ctx), reading));
+    return r.kind === "reask" || infoOnly(r, text, s.asked, reading) ? s : { ...s, decided: { id: r.id, effect: r.effect } };
   }
   // The last answer completes the need: the reply that follows says so (« Vous pouvez valider »).
   return s;
@@ -318,7 +390,9 @@ function informative(text: string): boolean {
  * A typed message that answers none of the choices but brings information: the sheet takes it and
  * the question is asked again, once (« Leur entrepôt… » after a click on « L’entrepôt de données »).
  */
-function infoOnly(r: MissionResult | AnswerResult<unknown>, text: string, asked: number): boolean {
+function infoOnly(r: MissionResult | AnswerResult<unknown>, text: string, asked: number, reading?: MessageReading): boolean {
+  // A model read the answer as an answer in the recruiter's own words: it is one.
+  if (reading?.answer === FREE_ANSWER) return false;
   if (asked >= 2 || !informative(text)) return false;
   if (r.kind === "track") return r.how === "free" && r.domain !== generic;
   return r.kind === "answer" && r.how === "free";
@@ -619,7 +693,7 @@ function validateLine(targets: TargetProfile[]): string {
   const titles = joinFr(checked.map((t) => t.title));
   return checked.length === 1
     ? `Vous pouvez valider le **profil cible** : ${titles}.`
-    : `Vous pouvez valider les **${checked.length} profils cibles** : ${titles}.`;
+    : `Vous pouvez valider les **${checked.length} profils cibles** : ${titles}. Décochez dans la fiche ceux qui ne vous parlent pas.`;
 }
 
 function labels<E>(q: QuestionSpec<E>): string[] {
@@ -760,7 +834,8 @@ function planChallenge(ctx: Ctx, domain: DomainSpec, track: TrackSpec, o: Challe
       : o.how === "free"
         ? `C’est noté. Je pars de la piste la plus proche : **${lowerFirst(track.objet(ctx))}**, à confirmer.`
         : undefined;
-  const lead = [o.prefix, hypothesis, challengeLead(ctx, domain, track, specs, counted, groq?.why)]
+  const proposed = proposedChoices(decide, ctx);
+  const lead = [o.prefix, hypothesis, challengeLead(ctx, domain, track, specs, counted, groq?.why), proposed.hint]
     .filter(Boolean)
     .join(" ");
   const name = need.name ? undefined : (track.name?.(ctx) ?? domain.name(ctx));
@@ -782,7 +857,7 @@ function planChallenge(ctx: Ctx, domain: DomainSpec, track: TrackSpec, o: Challe
     lead,
     questionLead: DECIDE_LEAD,
     question: decide.ask,
-    choices: labels(decide),
+    choices: proposed.choices,
     topic: decide.id,
     confident: o.confident,
   };
@@ -799,6 +874,7 @@ function planRerank(ctx: Ctx, domain: DomainSpec, track: TrackSpec, decided: { i
   const before = currentTargets(ctx, track);
   const targets = withRanks(applyOps(before, effect.ops));
   const last = track.last(ctx);
+  const proposed = proposedChoices(last, ctx);
   const lines = freshLines(need, [...(effect.lines ?? []), ...newsLines(ctx, text), last.line]);
   const toClarify = toClarifyOf(need, effect.toClarify);
   return {
@@ -813,10 +889,10 @@ function planRerank(ctx: Ctx, domain: DomainSpec, track: TrackSpec, decided: { i
       common: commonOf(ctx, track),
       ...(toClarify ? { toClarify } : {}),
     },
-    lead: effect.reply,
+    lead: [effect.reply, proposed.hint].filter(Boolean).join(" "),
     questionLead: LAST_LEAD,
     question: last.ask,
-    choices: labels(last),
+    choices: proposed.choices,
     topic: last.id,
     confident: domain !== generic,
   };
@@ -883,7 +959,7 @@ function needAfter(need: Need, plan: Plan): Need {
  */
 function withCriteria(plan: Plan, ctx: Ctx, targets: TargetProfile[]): Plan {
   if (!targets.some((t) => t.checked)) return { ...plan, lead: `${plan.lead} ${validateLine(targets)}`.trim() };
-  const started = startCriteria(needAfter(ctx.need, plan), ctx.said, plan.lead, validateLine(targets));
+  const started = startCriteria(needAfter(ctx.need, plan), ctx.said, plan.lead, validateLine(targets), ctx.readings);
   return {
     ...plan,
     patch: { ...plan.patch, ...started.patch },
@@ -952,8 +1028,8 @@ function planInfo(ctx: Ctx, domain: DomainSpec, track: TrackSpec | undefined, q:
   };
 }
 
-function planReask<E>(q: QuestionSpec<E>, text: string, decide: boolean, confident: boolean): Plan {
-  const lead = isQuestion(text)
+function planReask<E>(q: QuestionSpec<E>, text: string, decide: boolean, confident: boolean, reading?: MessageReading): Plan {
+  const lead = isQuestion(text) || reading?.asks
     ? (q.why ?? "Votre réponse change l’ordre des profils.")
     : decide
       ? "Je reprends ma question : elle décide de l’ordre des profils."
@@ -1172,13 +1248,27 @@ function words(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
 }
 
-function planFirst(ctx: Ctx, text: string): Plan {
+/** The domain a reading names (its id), when the planner knows it. */
+function domainOfReading(reading?: MessageReading): DomainSpec | undefined {
+  const id = reading?.domain;
+  return id ? ALL_DOMAINS.find((d) => d.id === id) : undefined;
+}
+
+/** The mission choice a reading names, in the given domain. */
+function readChoice(domain: DomainSpec, reading?: MessageReading): MissionChoice | undefined {
+  const a = reading?.answer;
+  return a ? domain.mission.choices.find((c) => norm(c.label) === norm(a)) : undefined;
+}
+
+function planFirst(ctx: Ctx, text: string, reading?: MessageReading): Plan {
   const need = ctx.need;
-  if (need.origin === "jobPosting" || looksLikePosting(text)) {
-    const domain = detectDomain([text]);
+  // A model read the message: it says whether it is a posting pasted as is (a long, chatty brief is not).
+  const posting = need.origin === "jobPosting" || (reading?.posting !== undefined ? reading.posting && looksLikePosting(text) : looksLikePosting(text));
+  if (posting) {
+    const domain = domainOfReading(reading) ?? detectDomain([text]);
     const extra = postingLines(ctx, text);
     const tasks = postingTasks(text);
-    const choice = choiceIn(domain ?? generic, text);
+    const choice = readChoice(domain ?? generic, reading) ?? choiceIn(domain ?? generic, text);
     // The posting says the mission (« Mission : piloter la refonte… »): straight to the challenge.
     const said = postingMission(text);
     const track = choice ? trackById(domain ?? generic, choice.track) : said ? fallbackTrack(domain ?? generic) : undefined;
@@ -1192,10 +1282,12 @@ function planFirst(ctx: Ctx, text: string): Plan {
     const count = n === 1 ? "un élément" : `${numberWord(n).toLocaleLowerCase("fr")} éléments`;
     return { ...plan, lead: `J’ai lu la fiche de poste et j’en ai tiré **${count}**, à droite. ${plan.lead}` };
   }
-  const domain = detectDomain([text]);
+  const domain = domainOfReading(reading) ?? detectDomain([text]);
   const prefix = [greeting(text), conditionsAck(text)].filter(Boolean).join(" ") || undefined;
-  if (domain && words(text) >= 20) {
-    const choice = choiceIn(domain, text);
+  // The mission said at once (read by a model, or a long message that names it): straight to the challenge.
+  const read = domain && readChoice(domain, reading);
+  if (domain && (read || words(text) >= 20)) {
+    const choice = read ?? choiceIn(domain, text);
     const track = choice && trackById(domain, choice.track);
     if (track) return planChallenge(ctx, domain, track, { how: "choice", prefix, confident: true });
   }
@@ -1238,17 +1330,37 @@ function greeting(text: string): string | undefined {
 /** The next exchange of the scoping conversation of 01. */
 export function planExchange(input: ExchangeInput): Plan {
   const need = input.need ?? emptyNeed();
+  const r = input.reading;
+  const planned = planTurn(input);
+  // A contract the patterns saw in passing (« le DAF fait l’intérim RH ») is dropped when the model,
+  // which read the whole message, found none.
+  const first = !input.history.some((m) => m.role === "assistant" && m.kind === "reply");
+  const plan =
+    first && r && !r.criteria?.contract && planned.lines.some((l) => l.key === "contrat" && !need.lines.some((n) => n.key === "contrat"))
+      ? { ...planned, lines: planned.lines.filter((l) => l.key !== "contrat") }
+      : planned;
+  // The start date and the budget, read by a model when the code's patterns miss them (« le 5 janvier »).
+  const extra = freshLines(need, [
+    r?.start && !plan.lines.some((l) => l.key === "demarrage") ? line("demarrage", "Démarrage", r.start, "said", "conditions") : undefined,
+    r?.budget && !plan.lines.some((l) => l.key === "budget") ? line("budget", "Budget", r.budget, "said", "conditions") : undefined,
+  ]);
+  return extra.length ? { ...plan, lines: [...plan.lines, ...extra] } : plan;
+}
+
+function planTurn(input: ExchangeInput): Plan {
+  const need = input.need ?? emptyNeed();
   const text = input.text;
   const turns = turnsOf(input.history, text);
   const said = [...turns.map((t) => t.user), text];
+  const reading = input.reading;
   const s = replay(turns, need);
-  const ctx = ctxOf(said, need, s.missionAnswer);
+  const ctx: Ctx = { ...ctxOf(said, need, s.missionAnswer), readings: [...turns.map((t) => t.reading), reading] };
   const p = s.pending;
 
   // The search criteria are being qualified (criteria.ts): the message answers them.
   if (criteriaActive(need)) {
     // The conditions said meanwhile (« 6 mois à Lyon ») are also written in the mission, as before.
-    const plan = planCriteria(need, text, validateLine(need.targets));
+    const plan = planCriteria(need, text, validateLine(need.targets), reading);
     return { ...plan, lines: [...plan.lines, ...freshLines(need, conditionLines(need, text))] };
   }
 
@@ -1261,14 +1373,25 @@ export function planExchange(input: ExchangeInput): Plan {
     return withCriteria({ ...confirmed, lead }, ctx, confirmed.targets ?? need.targets);
   }
   if (!p && need.origin === "reuse" && need.lines.some((l) => l.provenance === "said")) return planReuse(ctx, text);
-  if (!p) return planFirst(ctx, text);
+  if (!p) return planFirst(ctx, text, reading);
+
+  // The recruiter says the track is wrong (« non, c’est un poste RH ») : the mission of the right domain, again.
+  const moved = domainOfReading(reading);
+  const current = p.kind === "mission" || p.kind === "decide" || p.kind === "last" ? p.domain : s.domain;
+  if (moved && moved !== current && moved !== generic && !readChoice(current ?? generic, reading)) {
+    const choice = readChoice(moved, reading);
+    const track = choice && trackById(moved, choice.track);
+    const restart = "Pardon, mauvaise piste de ma part : je reprends.";
+    if (track) return { ...planChallenge(ctx, moved, track, { how: "choice", prefix: restart, confident: true }) };
+    return { ...planMission(ctx, moved, { prefix: restart, confident: true }), targets: [] };
+  }
 
   if (p.kind === "mission" || (p.kind === "other" && p.asked && !s.track && need.targets.length === 0)) {
     const domain = p.kind === "mission" ? p.domain : (s.domain ?? detectDomain(said) ?? generic);
-    const r = resolveMission(domain, text, s.asked);
-    if (r.kind === "reask") return planMission(ctx, domain, { reask: isQuestion(text) ? "why" : "again", confident: domain !== generic });
+    const r = resolveMission(domain, text, s.asked, reading);
+    if (r.kind === "reask") return planMission(ctx, domain, { reask: isQuestion(text) || reading?.asks ? "why" : "again", confident: domain !== generic });
     if (r.kind === "switch") return planMission(ctx, r.domain, { prefix: "C’est noté.", confident: true });
-    if (infoOnly(r, text, s.asked)) {
+    if (infoOnly(r, text, s.asked, reading)) {
       const m = domain.mission;
       return planInfo(ctx, domain, undefined, { kind: "mission", ask: m.ask, choices: m.choices.map((c) => c.label), topic: `${domain.id}.mission` }, undefined, text);
     }
@@ -1278,19 +1401,19 @@ export function planExchange(input: ExchangeInput): Plan {
 
   if (p.kind === "decide") {
     const q = p.track.decide(asAsked(ctx));
-    const r = resolveAnswer(q, text, s.asked);
-    if (r.kind === "reask") return planReask(q, text, true, p.domain !== generic);
-    if (infoOnly(r, text, s.asked)) return planInfo(ctx, p.domain, p.track, { kind: "decide", ask: q.ask, choices: labels(q), topic: q.id }, undefined, text);
+    const r = resolveAnswer(q, text, s.asked, withGiven(q, text, asAsked(ctx), reading));
+    if (r.kind === "reask") return planReask(q, text, true, p.domain !== generic, reading);
+    if (infoOnly(r, text, s.asked, reading)) return planInfo(ctx, p.domain, p.track, { kind: "decide", ask: q.ask, choices: labels(q), topic: q.id }, undefined, text);
     return planRerank(ctx, p.domain, p.track, r, text);
   }
 
   if (p.kind === "last") {
     const then = asAsked(ctx);
     const q = p.track.last(then);
-    const r = resolveAnswer(q, text, s.asked);
-    if (r.kind === "reask") return planReask(q, text, false, p.domain !== generic);
+    const r = resolveAnswer(q, text, s.asked, withGiven(q, text, then, reading));
+    if (r.kind === "reask") return planReask(q, text, false, p.domain !== generic, reading);
     const decided = s.decided;
-    if (infoOnly(r, text, s.asked)) return planInfo(ctx, p.domain, p.track, { kind: "last", ask: q.ask, choices: labels(q), topic: q.id }, decided, text);
+    if (infoOnly(r, text, s.asked, reading)) return planInfo(ctx, p.domain, p.track, { kind: "last", ask: q.ask, choices: labels(q), topic: q.id }, decided, text);
     return planFinal(ctx, p.domain, p.track, q, decided, r, text);
   }
 
@@ -1301,6 +1424,49 @@ export function planExchange(input: ExchangeInput): Plan {
   }
   const adjusted = planAdjust(ctx, text, "refine");
   return { ...adjusted, confident: p.kind === "final" && adjusted.confident };
+}
+
+/** What each domain is about, for the reading of an answer that describes another mission. */
+const DOMAIN_ABOUT: Record<string, string> = {
+  migration: "piloter ou mener une migration vers le cloud (données, applications, infrastructure)",
+  dataLead: "prendre la tête d’une équipe data (lead, head of data)",
+  daf: "structurer la fonction finance (DAF, RAF, clôtures, consolidation)",
+  controle: "du contrôle de gestion (contrôleur de gestion, coûts, budget)",
+  hr: "les ressources humaines (RRH, HRBP, relations sociales)",
+  sales: "développer les ventes (commercial, business developer, account manager)",
+  delivery: "renforcer ou faire livrer une équipe de développement logiciel (développeurs web ou mobile, chef de projet, scrum master)",
+  product: "porter la vision d’un produit numérique (product manager, product owner ; pas un développeur)",
+  generic: "une mission hors de ces domaines",
+};
+
+/**
+ * What the last finished reply asked, for the reading of the new message (converse.ts): the question,
+ * every answer the planner knows for it, and why it is asked.
+ */
+export function pendingOf(input: ExchangeInput): PendingQuestion {
+  const need = input.need ?? emptyNeed();
+  if (criteriaActive(need)) return criteriaPending(need);
+  const turns = turnsOf(input.history, input.text);
+  const s = replay(turns, need);
+  const p = s.pending;
+  const domains = ALL_DOMAINS.filter((d) => d !== generic).map((d) => ({ id: d.id, about: DOMAIN_ABOUT[d.id] ?? d.id }));
+  if (!p) {
+    if (need.targets.length > 0) return { kind: "done", choices: [] };
+    // The first message: its domain, and its mission when it says one (the labels of every domain).
+    return { kind: "first", choices: [...new Set(ALL_DOMAINS.flatMap((d) => d.mission.choices.map((c) => c.label)))], domains };
+  }
+  const said = [...turns.map((t) => t.user), input.text];
+  const ctx = asAsked(ctxOf(said, need, s.missionAnswer));
+  if (p.kind === "mission" || (p.kind === "other" && p.asked && !s.track && need.targets.length === 0)) {
+    const domain = p.kind === "mission" ? p.domain : (s.domain ?? detectDomain(said) ?? generic);
+    const others = ALL_DOMAINS.filter((d) => d !== domain).flatMap((d) => d.mission.choices.map((c) => ({ label: c.label, about: `${DOMAIN_ABOUT[d.id] ?? d.id}, « ${d.mission.ask} »` })));
+    return { kind: "mission", ask: domain.mission.ask, choices: domain.mission.choices.map((c) => c.label), others, domains, domain: domain.id };
+  }
+  if (p.kind === "decide" || p.kind === "last") {
+    const q = p.kind === "decide" ? p.track.decide(ctx) : p.track.last(ctx);
+    return { kind: p.kind, ask: q.ask, choices: q.answers.filter((a) => !a.unknown).map((a) => a.label), domains, domain: p.domain.id, ...(q.why ? { why: q.why } : {}) };
+  }
+  return { kind: "done", choices: [] };
 }
 
 /** The track a need follows (for the Groq prompt and the tests): its domain and track ids. */
