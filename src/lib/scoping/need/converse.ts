@@ -41,6 +41,11 @@ export interface MessageReading {
   /** The start date and the budget (TJM, salary), word for word: no criterion holds them. */
   start?: string;
   budget?: string;
+  /**
+   * At the end of the brief, the point the recruiter raises, as a question to ask at their next briefs
+   * (« Le permis B est-il nécessaire ? ») and its short name in the sheet (« Permis B »).
+   */
+  point?: { question: string; label: string };
 }
 
 export const FREE_ANSWER = "libre";
@@ -49,7 +54,9 @@ export const UNKNOWN_ANSWER = "Je ne sais pas";
 
 /** What the last reply asked, for the reading. */
 export interface PendingQuestion {
-  kind: "first" | "mission" | "decide" | "last" | "criteria" | "confirm" | "group" | "done";
+  kind: "first" | "mission" | "decide" | "last" | "criteria" | "confirm" | "group" | "closing" | "done";
+  /** The end of the brief (criteria.ts): one of the recruiter's own questions, « autre chose ? », « lequel ? », « je l'ajoute ? ». */
+  step?: "own" | "more" | "which" | "keep";
   ask?: string;
   /** Every answer the planner knows for it (the first three are the buttons). */
   choices: string[];
@@ -125,6 +132,12 @@ function pendingText(p: PendingQuestion): string {
       return `Rien encore : c’est le premier message, la description du besoin.${p.choices.length ? ` Si le message dit déjà clairement la mission, choisis-la dans "answer" parmi : ${p.choices.map((c) => `« ${c} »`).join(", ")}.` : ""}`;
     case "done":
       return "Plus de question en cours : le besoin est complet, la personne peut le valider ou changer quelque chose.";
+    case "closing": {
+      const offered = p.choices.map((c) => `« ${c} »`).join(", ");
+      if (p.step === "own") return `Une question que la personne a elle-même ajoutée à ses cadrages : « ${p.ask} ». La réponse est libre : "answer" vaut "${FREE_ANSWER}" si le message y répond, ou l’une de : ${offered}.`;
+      if (p.step === "keep") return `L’assistant propose d’ajouter cette question aux prochains cadrages de la personne : « ${p.ask} ». Réponses : ${offered}.`;
+      return `Fin du cadrage : « ${p.ask} »${offered ? ` Réponses proposées : ${offered}.` : ""} Si le message soulève un point (une exigence, une question à se poser sur ce besoin, une information), remplis "point" ; un critère de recherche (langue, lieu, contrat…) va dans "criteria", pas dans "point" ; une question sur l’outil lui-même va dans "asks".`;
+    }
     case "confirm":
       return `L’assistant a proposé ces déductions et demandé de les confirmer : ${(p.deduced ?? []).map((d) => `${label(d.key)} = « ${d.value} »`).join(" ; ")}. Remplis "confirms" (true si la personne valide, false si elle conteste) et, si elle donne une autre valeur, mets-la dans "criteria" (« 5 à 12 c’est large, au moins 7 ans » → seniority « au moins 7 ans »).`;
     case "group":
@@ -139,7 +152,8 @@ Si la réponse décrit plutôt une autre mission, choisis-la parmi celles-ci (r�
 
 export function readPrompt(r: ReadRequest): string {
   const p = r.pending;
-  const choosing = p.kind === "mission" || p.kind === "decide" || p.kind === "last" || p.kind === "first";
+  const choosing = p.kind === "mission" || p.kind === "decide" || p.kind === "last" || p.kind === "first" || p.kind === "closing";
+  const raising = p.kind === "closing" && (p.step === "more" || p.step === "which");
   const domains = p.domains?.length
     ? `\nDomaines connus de l’assistant : ${p.domains.map((d) => `${d.id} = ${d.about}`).join(" ; ")}.${p.domain ? ` L’assistant suit aujourd’hui le domaine ${p.domain}.` : ""}`
     : "";
@@ -163,7 +177,12 @@ Réponds en JSON :
   "confirms": true | false | null,
   "asks": "la question que la personne pose elle-même à l’assistant dans CE message, en quelques mots" | null,
   "start": "la date ou le délai de démarrage, copié mot pour mot" | null,
-  "budget": "le budget, TJM ou salaire, copié mot pour mot (ou la réserve sur le budget)" | null
+  "budget": "le budget, TJM ou salaire, copié mot pour mot (ou la réserve sur le budget)" | null${
+    raising
+      ? `,
+  "point": { "question": "le point soulevé, tourné en question courte et générale à poser à chaque cadrage, pour n’importe quel poste (« il faut le permis B, ils bougent sur les chantiers » → « Le permis B est-il nécessaire ? »)", "label": "son nom en 1 à 3 mots (« Permis B »)" } | null`
+      : ""
+  }
 }
 
 Règles :
@@ -265,6 +284,14 @@ export function parseReading(raw: unknown, r: ReadRequest): MessageReading | und
   const questioning = r.text.includes("?") || /^(pourquoi|comment|c'est quoi|qu'est-ce|est-ce|quel|quelle|tu peux|vous pouvez|ca veut dire)\b/.test(norm(r.text.trim()));
   const echoed = !!r.pending.ask && !!asks && (norm(asks).includes(norm(r.pending.ask).slice(0, 30)) || norm(r.pending.ask).includes(norm(asks)));
   if (asks && asks.length <= 300 && questioning && !echoed) out.asks = asks;
+  // The point raised at the end of the brief: a short question and a short name, never on « non » or « ok ».
+  const point = o.point as { question?: unknown; label?: unknown } | null | undefined;
+  if (r.pending.kind === "closing" && (r.pending.step === "more" || r.pending.step === "which") && point && typeof point === "object" && !filler) {
+    const question = typeof point.question === "string" ? point.question.replace(/\s+/g, " ").trim() : "";
+    const label = typeof point.label === "string" ? point.label.replace(/[«»".]/g, "").replace(/\s+/g, " ").trim() : "";
+    if (question.length >= 8 && question.length <= 160 && label && label.length <= 28 && !/^(non|rien|c'est tout)\b/.test(norm(r.text)))
+      out.point = { question: /\?$/.test(question) ? question : `${question.replace(/[.!]+$/, "")} ?`, label: label.charAt(0).toLocaleUpperCase("fr") + label.slice(1) };
+  }
   return out;
 }
 
@@ -279,6 +306,8 @@ const STAGE_HINT: Record<string, string> = {
   reask: "La personne n’a pas répondu à ta question : réagis à ce qu’elle a dit, puis repose la question autrement, sans dire « je reprends ma question ».",
   confirm: "Tu fais confirmer le besoin repris.",
   refine: "Le besoin est complet : tu prends en compte ce qui change.",
+  closing:
+    "Tu termines le cadrage, brièvement. Tu poses les questions que la personne a ajoutées à ses cadrages, puis tu lui demandes s’il reste un point à aborder ; un point soulevé est ajouté à la fiche, et tu lui proposes de le garder comme question pour ses prochains cadrages, avec la formulation du planificateur entre guillemets, telle quelle. Ne dis pas que la personne a déjà accepté.",
 };
 
 /** The challenge card keeps the planner's words (they were written with care): only its first sentence is said. */
@@ -415,7 +444,9 @@ export function sayVerdict(reply: string, r: SayRequest): { text?: string; reaso
   text = text.replace(/\s*,\s*(?:c[’']est|bien) not[ée](?=\s*[.!])/gi, "").replace(/(^|[.!?]\s+)(?:c[’']est|bien) not[ée]\s*[.!](?=\s|$)/gi, "$1").trim();
   if (/(c[’']est|bien) not[ée]/i.test(stripMarks(text))) return no("« c’est noté » au milieu");
   // Nothing was written in the sheet this time: the reply does not say it was.
-  if (!r.noted.length && /\b(sont|est|j'ai|je l'ai|bien) (bien )?(not[ée]e?s?|ajout[ée]e?s?)\b/i.test(norm(stripMarks(text)))) return no("dit noté sans l’être");
+  // (Unless the planner says so itself: « C’est ajouté » to your questions, not to the sheet.)
+  const notedWords = /\b(sont|est|j'ai|je l'ai|bien) (bien )?(not[ée]e?s?|ajout[ée]e?s?)\b/i;
+  if (!r.noted.length && notedWords.test(norm(stripMarks(text))) && !notedWords.test(norm(stripMarks(r.canon)))) return no("dit noté sans l’être");
   // « Vous avez raison » answers a correction only (« non », « attendez », « je n’ai jamais dit »).
   if (!/\b(non|pas|jamais|erreur|tromp|attend|stop|faux|mal compris)/i.test(norm(r.text)))
     text = text.replace(/(^|[.!?]\s+)vous avez raison\s*[,:;.!]\s*(\p{L})/giu, (_m, before: string, c: string) => before + c.toLocaleUpperCase("fr"));
@@ -448,7 +479,10 @@ export function sayVerdict(reply: string, r: SayRequest): { text?: string; reaso
   }
   if (r.question) {
     if (!text.includes("?")) return no("question perdue");
-    if ((plain.match(/\?/g) ?? []).length > 1 + (r.asks ? 1 : 0)) return no("plusieurs questions");
+    // A question quoted by the planner (« Le permis B est-il nécessaire ? ») is no question of the reply.
+    const quoted = (r.canon.match(/«[^»]*\?[^»]*»/g) ?? []).length;
+    if ((plain.match(/\?/g) ?? []).length > 1 + quoted + (r.asks ? 1 : 0)) return no("plusieurs questions");
+    for (const q of r.canon.match(/«\s*([^»]*\?)\s*»/g) ?? []) if (!norm(plain).includes(norm(q.replace(/[«»]/g, "").trim()))) return no("formulation à garder perdue");
     // The question of the planner, not another one (an earlier question asked again).
     const mark = text.lastIndexOf("?");
     const lastQuestion = text.slice(Math.max(0, text.lastIndexOf("\n", mark), text.lastIndexOf(". ", mark)), mark + 1);

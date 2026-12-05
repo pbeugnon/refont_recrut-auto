@@ -145,6 +145,10 @@ function applyScopingEvent(c: Campaign, replyId: string, event: ScopingEvent): C
     case "error":
       // The portrait is never emptied by an error; the message stays in the thread.
       return updateReply({ ...c, extractingKeys: [] }, replyId, (m) => ({ ...m, status: "error" }));
+    case "own.keep":
+    case "own.drop":
+      // The recruiter's own questions live with the recruiter (useScopingChat writes them), not in the campaign.
+      return c;
   }
 }
 

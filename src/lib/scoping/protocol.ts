@@ -1,6 +1,7 @@
 import type { FieldKey, FieldValues } from "../../data/fields";
 import type { ExperienceRange, Need, NeedLine, TargetProfile } from "../../data/need";
 import type { Message } from "../../data/types";
+import type { OwnQuestion } from "../../data/myQuestions";
 import type { MessageReading } from "./need/converse";
 
 /**
@@ -42,7 +43,10 @@ export type ScopingEvent =
       /** The planner's reply when the one written was reworded: what the planner reads back. */
       canon?: string;
     }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string }
+  /** The recruiter keeps a question for their next briefs, or drops one (data/myQuestions.ts). */
+  | { type: "own.keep"; question: OwnQuestion }
+  | { type: "own.drop"; ask: string };
 
 export interface ScopingRequest {
   /** The recruiter's new message, exactly as typed. */

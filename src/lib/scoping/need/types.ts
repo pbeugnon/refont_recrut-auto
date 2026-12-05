@@ -2,12 +2,15 @@
 // mock reasons with, and the plan of one exchange that both the mock and the Groq server stream.
 
 import type { CommonPoint, ExperienceRange, Fit, Need, NeedOrigin, NeedSection, Provenance, TargetProfile, TargetQuery } from "../../../data/need";
+import type { OwnQuestion } from "../../../data/myQuestions";
 import type { Words } from "./extract";
 
 /** Everything the assistant knows when it answers. */
 export interface Ctx extends Words {
   /** How a model read each message of `said` (need/converse.ts), when it did. */
   readings?: (import("./converse").MessageReading | undefined)[];
+  /** The recruiter’s own questions, asked at the end of every brief (data/myQuestions.ts). */
+  own?: OwnQuestion[];
   /** The recruiter's new message, as typed. */
   text: string;
   /** Every message of the recruiter in this conversation, the new one last. */
@@ -184,7 +187,7 @@ export interface DomainSpec {
   tracks: TrackSpec[];
 }
 
-export type Stage = "mission" | "challenge" | "rerank" | "final" | "reask" | "refine" | "confirm" | "criteria";
+export type Stage = "mission" | "challenge" | "rerank" | "final" | "reask" | "refine" | "confirm" | "criteria" | "closing";
 
 /** One exchange, ready to stream: the need events first, then the reply, then the choices. */
 export interface Plan {
@@ -207,4 +210,7 @@ export interface Plan {
   topic?: string;
   /** The catalogue understood this exchange: the local assistant answers. Otherwise Groq may do better. */
   confident: boolean;
+  /** A question the recruiter keeps for their next briefs, or drops (data/myQuestions.ts). */
+  keep?: OwnQuestion;
+  drop?: string;
 }

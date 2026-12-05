@@ -11,12 +11,13 @@
 // Pure (no React, no timer). Values are kept as said (REC-212). Groq may reword the question
 // (groqCriteria.ts); it never decides what is asked.
 
-import { experienceLabel, type Criteria, type Criterion, type CriterionState, type Need } from "../../../data/need";
+import { experienceLabel, type Closing, type Criteria, type Criterion, type CriterionState, type Need, type Provenance } from "../../../data/need";
+import type { OwnQuestion } from "../../../data/myQuestions";
 import { FIELD_BY_KEY, REQUIRED_FIELDS, type FieldKey } from "../../../data/fields";
 import { cityIn, conditionsOf, languagesOf, mergeWords, techOf, yearsOf } from "./extract";
 import { cap, clean, isFiller, isQuestion, isUnknown, joinFr, norm, numberWord } from "./text";
-import type { MessageReading, PendingQuestion } from "./converse";
-import type { Plan } from "./types";
+import { UNKNOWN_ANSWER, type MessageReading, type PendingQuestion } from "./converse";
+import type { LineDraft, Plan } from "./types";
 
 /** The order of the required fields (« contrat d’abord », as a recruiter scopes). */
 export const REQUIRED_ORDER: FieldKey[] = ["contract", "location", "seniority", "skills", "languages", "degree"];
@@ -565,6 +566,12 @@ export function criteriaPending(need: Need): PendingQuestion {
   const criteria = need.criteria!;
   const pending = criteria.pending;
   const at = (k: FieldKey) => criteria.items.find((c) => c.key === k);
+  const closing = criteria.closing;
+  if (closing) {
+    if (closing.step === "own") return { kind: "closing", step: "own", ask: closing.own?.ask, choices: [...CLOSING_CHOICES.own] };
+    if (closing.step === "keep") return { kind: "closing", step: "keep", ask: closing.point?.ask, choices: [...CLOSING_CHOICES.keep] };
+    return { kind: "closing", step: closing.step, ask: "Avez-vous d’autres questions, ou un point que nous n’avons pas abordé ?", choices: closing.step === "more" ? [...CLOSING_CHOICES.more] : [] };
+  }
   if (criteria.pendingGroup) {
     const q = nextQuestion(criteria.items, criteria.asked.slice(0, -1), need);
     return { kind: "group", ask: q?.ask, choices: q?.choices ?? [], fields: pending, why: WHY[pending[1] ?? pending[0]] };
@@ -639,20 +646,166 @@ function questionPlan(q: Question, criteria: Criteria, lead: string, stage: Plan
   };
 }
 
-function donePlan(criteria: Criteria, lead: string, validate: string): Plan {
+/** « Les 6 critères essentiels sont posés », said once, when the criteria end. */
+function tailOf(criteria: Criteria): string {
   const { known, total } = requiredState(criteria.items);
   const toCheck = criteria.items.filter((c) => c.state === "toCheck").length;
-  const tail =
-    known === total
-      ? `Les **${total} critères essentiels** sont posés${toCheck ? `, dont ${toCheck === 1 ? "un" : toCheck} à vérifier avec le client` : ""}.`
-      : `${known} critères essentiels sur ${total} sont posés ; le reste partira « à préciser ».`;
+  return known === total
+    ? `Les **${total} critères essentiels** sont posés${toCheck ? `, dont ${toCheck === 1 ? "un" : toCheck} à vérifier avec le client` : ""}.`
+    : `${known} critères essentiels sur ${total} sont posés ; le reste partira « à préciser ».`;
+}
+
+function donePlan(criteria: Criteria, lead: string, validate: string, withTail = true): Plan {
   return {
-    stage: "criteria",
+    stage: criteria.closing ? "closing" : "criteria",
     lines: [],
     patch: { criteria: { ...criteria, pending: [], pendingGroup: undefined, done: true, exchanges: criteria.exchanges + 1 } },
-    lead: `${lead} ${tail} ${validate}`.replace(/\s+/g, " ").trim(),
+    lead: `${lead} ${withTail ? tailOf(criteria) : ""} ${validate}`.replace(/\s+/g, " ").trim(),
     topic: "final",
     confident: true,
+  };
+}
+
+// ---------- The end of the brief: the recruiter’s own questions, then « autre chose ? » ----------
+//
+// Once the criteria are qualified, the assistant asks the questions the recruiter added to their
+// briefs (data/myQuestions.ts), one by one, then whether a point was left out. A point raised is
+// written in the sheet as said, then offered as a question of the next briefs: each recruiter builds
+// their own interview. Three points at most, then the need can be validated.
+
+const MAX_POINTS = 3;
+
+/** The buttons of each step (a click is read by its words: no model needed). */
+export const CLOSING_CHOICES = {
+  more: ["Non, c’est tout", "Oui, un point"],
+  own: ["Je ne sais pas", "Ne plus la poser"],
+  keep: ["Oui, l’ajouter", "Non, juste cette fois"],
+} as const;
+
+function closingPlan(criteria: Criteria, closing: Closing, lead: string, question: string, choices: readonly string[] | undefined, extra: Partial<Plan> = {}): Plan {
+  return {
+    stage: "closing",
+    lines: [],
+    patch: { criteria: { ...criteria, pending: [], pendingGroup: undefined, closing } },
+    lead: lead.replace(/[ \t]+/g, " ").trim(),
+    question,
+    ...(choices ? { choices: [...choices] } : {}),
+    topic: `closing.${closing.step}`,
+    confident: true,
+    ...extra,
+  };
+}
+
+/** After the criteria: the recruiter’s own questions one by one, then « autre chose ? »; the end when nothing is left. */
+function closePlan(criteria: Criteria, lead: string, validate: string, own: OwnQuestion[], extra: Partial<Plan> = {}): Plan {
+  const closing: Closing = criteria.closing ?? { step: "more", asked: [], points: 0 };
+  const tail = criteria.closing ? "" : tailOf(criteria);
+  const next = own.find((q) => !closing.asked.some((a) => norm(a) === norm(q.ask)));
+  if (next) {
+    const intro = criteria.closing?.step === "own" ? "Une autre de vos questions de cadrage :" : `${tail} Avant de conclure, une question que vous avez ajoutée à vos cadrages :`;
+    return closingPlan(criteria, { ...closing, step: "own", own: next, point: undefined, asked: [...closing.asked, next.ask] }, `${lead} ${intro}`, next.ask, CLOSING_CHOICES.own, extra);
+  }
+  if (closing.points >= MAX_POINTS) return { ...donePlan({ ...criteria, closing }, lead, validate, false), ...extra };
+  // The whole question once (« avant de conclure » only when no own question said it already), then shorter.
+  const question = closing.points
+    ? "Autre chose à aborder avant de conclure ?"
+    : `${closing.asked.length ? "A" : "Avant de conclure : a"}vez-vous d’autres questions, ou un point que nous n’avons pas abordé ?`;
+  return closingPlan(criteria, { ...closing, step: "more", own: undefined, point: undefined }, `${lead} ${tail}`, question, CLOSING_CHOICES.more, extra);
+}
+
+/** « Il faut le permis B » → « Permis B »: the name of a point in the sheet, 1 to 3 words. */
+function labelOf(point: string): string {
+  // The first clause, without the words that introduce it (« le client veut quelqu’un qui a déjà travaillé en banque » → « Banque »).
+  let p = (point.replace(/[?!.]+$/, "").split(/\s*[,;:]\s+|\s+(?:car|parce que|puisque)\s+/u)[0] ?? "").trim();
+  const intro = [
+    /^(?:est-ce qu[e’']\s*|il faut(?:drait)?(?: que)?|faut-il|on veut|on cherche|le client (?:veut|souhaite|demande|exige|accepte)(?:-il)?|ils veulent|savoir si|demander si|v[ée]rifier si)\s+/iu,
+    /^(?:quelqu[’']un|une personne|la personne|un profil|des profils|des gens)(?:\s+qui)?\s+/iu,
+    /^(?:doit|devra|peut|pourra|a|ait|est|soit|sait|connaît|connaisse|maîtrise|vient|vienne)(?:-elle)?\s+/iu,
+    /^(?:d[ée]j[àa]|bien|vraiment|aussi)\s+/iu,
+    /^(?:travaill[ée]|[ée]t[ée]|pass[ée]|avoir|être|venir)\s+/iu,
+    /^(?:en|dans|chez|sur|de|du|des|à|au|aux)\s+/iu,
+    /^(?:le|la|les|un|une|des|du|de la|de l[’']|l[’'])\s*/iu,
+  ];
+  for (const re of intro) p = p.replace(re, "");
+  const words = p.split(/\s+/).slice(0, 3);
+  while (words.length > 1 && /^(qui|que|a|de|du|des|en|et|ou|le|la|les|un|une|sur|pour|avec|dans)$/i.test(words[words.length - 1])) words.pop();
+  return cap(words.join(" ")).slice(0, 24).trim() || "Point soulevé";
+}
+
+/** The point as a question to ask at the next briefs, when no model wrote one. */
+function questionOf(point: string): string {
+  const p = point.trim().replace(/[.!]+$/, "");
+  if (p.endsWith("?")) return cap(p);
+  // The first clause carries the point (« il faut le permis B, ils bougent sur les chantiers »).
+  const head = p.split(/\s*[,;:]\s+|\s+(?:car|parce que|puisque)\s+/u)[0] || p;
+  const lower = head.charAt(0).toLocaleLowerCase("fr") + head.slice(1);
+  const asked =
+    lower.match(/^il (?:faut|faudrait)(?: que)? (.+)$/u)?.[1].replace(/^(.+)$/u, "Faut-il $1") ??
+    lower.match(/^la personne (doit|devra|peut|pourra) (.+)$/u)?.slice(1).join("-elle ") ??
+    lower.match(/^le client (veut|souhaite|demande|exige|accepte) (.+)$/u)?.slice(1).join("-il ");
+  if (asked) return `${cap(asked.startsWith("Faut-il") ? asked : /^(doit|devra|peut|pourra)-elle/.test(asked) ? `La personne ${asked}` : `Le client ${asked}`)} ?`;
+  return `Qu’en est-il de ce point : ${lower} ?`;
+}
+
+const DONE = /^(non|nan|rien|aucun|aucune|c'est tout|ca sera tout|ce sera tout|ca ira|tout est bon|c'est bon|pas d'autres?|non merci|je crois que c'est tout|on a fait le tour|c'est complet|rien d'autre|rien a ajouter)\b/;
+const BARE_YES = /^(oui|ouais|si|euh oui|oui oui|j'ai une question|une question|un point|une chose|oui un point|oui une question|oui une chose|oui j'ai une question|oui j'ai un point|oui il y a un point|oui encore un point|encore un point)\b/;
+
+/** One exchange of the end of the brief. */
+function planClosing(need: Need, text: string, validate: string, reading: MessageReading | undefined, own: OwnQuestion[]): Plan {
+  const criteria = need.criteria!;
+  const closing = criteria.closing!;
+  const n = norm(text);
+  const answer = reading?.answer;
+  const picked = (choice: string) => answer === choice || n === norm(choice);
+
+  if (closing.step === "own" && closing.own) {
+    const q = closing.own;
+    const line = (value: string, provenance: Provenance): LineDraft => ({ key: `perso:${norm(q.ask).slice(0, 48)}`, label: q.label, value, provenance, section: "points" });
+    if (picked(CLOSING_CHOICES.own[1]) || /\b(ne (plus )?la pose(z|r)? plus|ne plus (la |me la )?poser|retire[sz]? (la|cette) question|plus besoin de (la|cette) question)\b/.test(n))
+      return closePlan(criteria, "C’est retiré : je ne la poserai plus.", validate, own, { drop: q.ask });
+    if (picked(CLOSING_CHOICES.own[0]) || answer === UNKNOWN_ANSWER || isUnknown(text) || /\b(je demande|a voir avec)\b/.test(n))
+      return { ...closePlan(criteria, "Je la note à vérifier avec le client.", validate, own), lines: [line(TO_CHECK, "unclear")] };
+    if (isFiller(text) || !text.trim()) return closePlan(criteria, "Je la laisse de côté pour ce besoin.", validate, own);
+    const value = verbatim(text);
+    return { ...closePlan(criteria, `Noté : **${value}**.`, validate, own), lines: [line(value, "said")] };
+  }
+
+  if (closing.step === "keep" && closing.point) {
+    const yes = picked(CLOSING_CHOICES.keep[0]) || (!picked(CLOSING_CHOICES.keep[1]) && (YES.test(n) || /^(ajoute|garde|vas-y|allez)/.test(n)) && !/\b(juste|seulement|pas|non)\b/.test(n));
+    const kept = yes ? closing.point : undefined;
+    const ack = kept ? "C’est ajouté : je la poserai à la fin de vos prochains cadrages, et vous pourrez me dire de ne plus la poser." : "Entendu, elle reste propre à ce besoin.";
+    const next: Criteria = { ...criteria, closing: { ...closing, asked: kept ? [...closing.asked, kept.ask] : closing.asked } };
+    return closePlan(next, ack, validate, own, kept ? { keep: kept } : {});
+  }
+
+  // « Autre chose ? » (or « lequel ? »)
+  const point = reading?.point;
+  const words = n.split(" ").length;
+  if (picked(CLOSING_CHOICES.more[0]) || (!point && DONE.test(n) && words <= 8)) return donePlan({ ...criteria, closing: { ...closing, step: "more" } }, "Merci, on a fait le tour.", validate, false);
+  if (picked(CLOSING_CHOICES.more[1]) || (!point && BARE_YES.test(n) && words <= 6) || isFiller(text)) {
+    if (closing.step === "which") return closePlan(criteria, "", validate, own);
+    return closingPlan(criteria, { ...closing, step: "which" }, "Je vous écoute.", "Quel point voulez-vous aborder ?", undefined);
+  }
+  const counted: Criteria = { ...criteria, closing: { ...closing, points: closing.points + 1 } };
+  // A criterion said at the end (« ah, et anglais courant ») goes to the criteria, not to the questions.
+  const criterionOnly = reading ? !point && Object.keys(reading.criteria ?? {}).length > 0 : Object.keys(criteriaOf(text)).length > 0 && words <= 12;
+  if (criterionOnly) {
+    const read = readAnswer({ ...criteria, pending: [], pendingGroup: undefined }, text, clientName(need), reading);
+    if (read.understood.length) return closePlan({ ...counted, items: read.items }, `Noté : ${ackOf(read.understood)}.`, validate, own);
+  }
+  // A question about Speedway itself (« comment je lance la recherche ? »): answered by the reply, not kept.
+  if (reading?.asks && !point) return closePlan(counted, "", validate, own);
+  const said = verbatim(text.replace(/^(?:oui|ouais|si|alors|euh|ah|et)[\s,!.:]+/iu, "").replace(/^(?:j[’']ai une question|une question|un point|une chose)\s*[:,]?\s*/iu, ""));
+  const q: OwnQuestion = point ? { ask: point.question, label: point.label } : { ask: questionOf(said), label: labelOf(said) };
+  return {
+    ...closingPlan(
+      criteria,
+      { ...closing, step: "keep", point: q, points: closing.points + 1 },
+      `Je l’ajoute à la fiche. Je peux aussi le poser à la fin de vos prochains cadrages, ainsi : « ${q.ask} »`,
+      "Voulez-vous l’ajouter à vos questions de cadrage ?",
+      CLOSING_CHOICES.keep,
+    ),
+    lines: [{ key: `point:${closing.points + 1}`, label: q.label, value: said, provenance: "said", section: "points" }],
   };
 }
 
@@ -660,10 +813,10 @@ function donePlan(criteria: Criteria, lead: string, validate: string): Plan {
  * After the need is complete (engine.ts « final », or a need taken over and confirmed): the grid is
  * seeded and the first criterion asked. `lead` is what the reply says before (the acknowledgement).
  */
-export function startCriteria(need: Need, said: string[], lead: string, validate: string, readings: (MessageReading | undefined)[] = []): Plan {
+export function startCriteria(need: Need, said: string[], lead: string, validate: string, readings: (MessageReading | undefined)[] = [], own: OwnQuestion[] = []): Plan {
   const criteria: Criteria = { items: seedCriteria(need, said, readings), pending: [], asked: [], exchanges: 0 };
   const q = nextQuestion(criteria.items, criteria.asked, need);
-  if (!q) return donePlan(criteria, lead, validate);
+  if (!q) return closePlan(criteria, lead, validate, own);
   const { known } = requiredState(criteria.items);
   const deduced = criteria.items.filter((c) => c.state === "deduced" && REQUIRED_ORDER.includes(c.key)).length;
   const saidPart = known ? `vous m’en avez déjà donné ${known === 1 ? "un" : numberWord(known).toLocaleLowerCase("fr")}` : "";
@@ -675,8 +828,9 @@ export function startCriteria(need: Need, said: string[], lead: string, validate
 }
 
 /** One exchange of the qualification. `validate`: the closing line (« Vous pouvez valider… »). */
-export function planCriteria(need: Need, text: string, validate: string, reading?: MessageReading): Plan {
+export function planCriteria(need: Need, text: string, validate: string, reading?: MessageReading, own: OwnQuestion[] = []): Plan {
   const criteria = need.criteria!;
+  if (criteria.closing) return planClosing(need, text, validate, reading, own);
   const read = readAnswer(criteria, text, clientName(need), reading);
   if (read.reask) {
     // The same question again, once: the entries it added to `asked` are taken back, then re-added.
@@ -701,9 +855,9 @@ export function planCriteria(need: Need, text: string, validate: string, reading
         ? ["Merci, je garde ça.", "Je garde ça tel quel.", "Validé de mon côté."][turn]
         : ["Merci.", "Je vois.", "Entendu."][turn];
   const next: Criteria = { ...criteria, items };
-  if (next.exchanges >= MAX_EXCHANGES) return donePlan(next, ack, validate);
+  if (next.exchanges >= MAX_EXCHANGES) return closePlan(next, ack, validate, own);
   const q = nextQuestion(items, next.asked, need);
-  if (!q) return donePlan(next, ack, validate);
+  if (!q) return closePlan(next, ack, validate, own);
   return questionPlan(q, next, ack, "criteria");
 }
 

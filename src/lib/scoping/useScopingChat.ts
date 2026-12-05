@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { FieldKey } from "../../data/fields";
 import { newId, useStore } from "../../data/store";
+import { dropOwnQuestion, keepOwnQuestion } from "../../data/myQuestions";
 import type { Campaign } from "../../data/types";
 import { groqTransport } from "./groqTransport";
 import type { ScopingEvent } from "./protocol";
@@ -41,6 +42,15 @@ export function useScopingChat(campaign: Campaign | undefined, options?: { voice
         );
         for await (const event of stream) {
           if (controller.signal.aborted) break;
+          // The recruiter's own questions live with the recruiter, not with this campaign.
+          if (event.type === "own.keep") {
+            keepOwnQuestion(event.question);
+            continue;
+          }
+          if (event.type === "own.drop") {
+            dropOwnQuestion(event.ask);
+            continue;
+          }
           emit(event);
           if (event.type === "done" || event.type === "error") ended = true;
         }

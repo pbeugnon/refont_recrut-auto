@@ -10,6 +10,7 @@
 // adjusted. Pure (no React, no timer): stream.ts plays the plan as events.
 
 import { emptyNeed, experienceLabel, FIT_LABEL, rankOrdinal, type CommonPoint, type ExperienceRange, type Need, type TargetProfile } from "../../../data/need";
+import type { OwnQuestion } from "../../../data/myQuestions";
 import type { Message } from "../../../data/types";
 import { baseId, detectDomain, DOMAINS, trackById, trackOfTargets } from "./catalogue";
 import { criteriaActive, criteriaPending, planCriteria, startCriteria } from "./criteria";
@@ -45,6 +46,8 @@ export interface ExchangeInput {
   groq?: GroqChallenge;
   /** How the new message was read (converse.ts): taken instead of the patterns. */
   reading?: MessageReading;
+  /** The recruiter's own questions, asked at the end of the brief (data/myQuestions.ts). */
+  own?: OwnQuestion[];
 }
 
 const ALL_DOMAINS: DomainSpec[] = [...DOMAINS, generic];
@@ -959,7 +962,7 @@ function needAfter(need: Need, plan: Plan): Need {
  */
 function withCriteria(plan: Plan, ctx: Ctx, targets: TargetProfile[]): Plan {
   if (!targets.some((t) => t.checked)) return { ...plan, lead: `${plan.lead} ${validateLine(targets)}`.trim() };
-  const started = startCriteria(needAfter(ctx.need, plan), ctx.said, plan.lead, validateLine(targets), ctx.readings);
+  const started = startCriteria(needAfter(ctx.need, plan), ctx.said, plan.lead, validateLine(targets), ctx.readings, ctx.own);
   return {
     ...plan,
     patch: { ...plan.patch, ...started.patch },
@@ -1354,13 +1357,13 @@ function planTurn(input: ExchangeInput): Plan {
   const said = [...turns.map((t) => t.user), text];
   const reading = input.reading;
   const s = replay(turns, need);
-  const ctx: Ctx = { ...ctxOf(said, need, s.missionAnswer), readings: [...turns.map((t) => t.reading), reading] };
+  const ctx: Ctx = { ...ctxOf(said, need, s.missionAnswer), readings: [...turns.map((t) => t.reading), reading], own: input.own };
   const p = s.pending;
 
   // The search criteria are being qualified (criteria.ts): the message answers them.
   if (criteriaActive(need)) {
     // The conditions said meanwhile (« 6 mois à Lyon ») are also written in the mission, as before.
-    const plan = planCriteria(need, text, validateLine(need.targets), reading);
+    const plan = planCriteria(need, text, validateLine(need.targets), reading, input.own);
     return { ...plan, lines: [...plan.lines, ...freshLines(need, conditionLines(need, text))] };
   }
 

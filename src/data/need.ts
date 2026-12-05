@@ -8,6 +8,7 @@
 // them from the need when the campaign is launched.
 
 import { FIELDS, type FieldKey, type FieldValues } from "./fields";
+import type { OwnQuestion } from "./myQuestions";
 
 /** Where a line of the need comes from (01: « dit par vous · déduit à confirmer · à éclaircir »). */
 export type Provenance = "said" | "deduced" | "unclear" | "asking";
@@ -36,7 +37,8 @@ export function saidBy(origin: NeedOrigin | undefined): string {
   return "par vous";
 }
 
-export type NeedSection = "mission" | "conditions";
+/** « points »: the points the recruiter raised at the end of the brief, and their own questions. */
+export type NeedSection = "mission" | "conditions" | "points";
 
 export interface NeedLine {
   /** Stable key: objet, client, equipe, manque, nonNegociable, demarrage, duree, rythme, budget, dureeLieu, or tech:<name>. */
@@ -173,7 +175,22 @@ export interface Criteria {
   asked: string[];
   /** Exchanges of the qualification (6 to 8 at most). */
   exchanges: number;
+  /** The end of the brief: the recruiter’s own questions, then « autre chose ? » (criteria.ts). */
+  closing?: Closing;
   done?: boolean;
+}
+
+export interface Closing {
+  /** What the latest reply asked: one of the recruiter’s own questions, « autre chose ? », « lequel ? », « je l’ajoute ? ». */
+  step: "own" | "more" | "which" | "keep";
+  /** Own questions asked (or kept) in this brief: never asked twice. */
+  asked: string[];
+  /** The own question the latest reply asked. */
+  own?: OwnQuestion;
+  /** The point just raised, as a question to keep for the next briefs. */
+  point?: OwnQuestion;
+  /** Points raised in this brief (three at most). */
+  points: number;
 }
 
 export interface Need {

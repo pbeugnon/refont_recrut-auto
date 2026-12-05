@@ -122,8 +122,10 @@ function unclearLast(lines: NeedLine[]): NeedLine[] {
 }
 
 function MissionSection({ need, since, headingId }: { need: Need; since: number; headingId: string }) {
-  const mission = unclearLast(need.lines.filter((l) => l.section !== "conditions"));
+  const mission = unclearLast(need.lines.filter((l) => l.section !== "conditions" && l.section !== "points"));
   const conditions = unclearLast(need.lines.filter((l) => l.section === "conditions"));
+  // The points raised at the end of the brief, and the answers to the recruiter's own questions.
+  const points = need.lines.filter((l) => l.section === "points");
   return (
     <section aria-labelledby={headingId} className="nd-section nd-section--mission">
       <div className="nd-section__head">
@@ -137,6 +139,12 @@ function MissionSection({ need, since, headingId }: { need: Need; since: number;
         <>
           <h3 className="nd-h3">Conditions</h3>
           <Facts lines={conditions} since={since} />
+        </>
+      )}
+      {points.length > 0 && (
+        <>
+          <h3 className="nd-h3">Vos points</h3>
+          <Facts lines={points} since={since} />
         </>
       )}
     </section>

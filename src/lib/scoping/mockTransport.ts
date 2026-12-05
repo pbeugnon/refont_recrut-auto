@@ -1,4 +1,5 @@
 import { FIELD_BY_KEY, FIELDS, missingRequired, type FieldKey, type FieldValues } from "../../data/fields";
+import { loadOwnQuestions } from "../../data/myQuestions";
 import { planExchange } from "./need/engine";
 import type { MessageReading } from "./need/converse";
 import type { GroqChallenge } from "./need/groqChallenge";
@@ -173,6 +174,7 @@ export function planNeed(request: ScopingRequest, groq?: GroqChallenge, reading?
     need: request.need,
     ...(groq ? { groq } : {}),
     ...(reading ? { reading } : {}),
+    own: loadOwnQuestions(),
   });
 }
 

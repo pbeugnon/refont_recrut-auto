@@ -30,6 +30,8 @@ export function planEvents(plan: Plan): ScopingEvent[] {
   if (plan.targets) events.push({ type: "need.targets", targets: plan.targets });
   if (plan.patch && Object.keys(plan.patch).length) events.push({ type: "need.patch", patch: plan.patch });
   if (plan.challenge) events.push({ type: "challenge" });
+  if (plan.keep) events.push({ type: "own.keep", question: plan.keep });
+  if (plan.drop) events.push({ type: "own.drop", ask: plan.drop });
   for (const token of replyText(plan).match(/\S+\s*|\s+/g) ?? []) events.push({ type: "text.delta", text: token });
   if (plan.choices?.length) events.push({ type: "choices", choices: plan.choices });
   events.push({ type: "done", ...(plan.topic ? { topic: plan.topic } : {}) });

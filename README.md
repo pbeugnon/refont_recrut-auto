@@ -205,6 +205,24 @@ recherche », `CriteriaSection.tsx`) et passe aux écrans d’après par `fields
 ou issu d’une réunion est d’abord confirmé, puis qualifié de la même façon. Conception :
 `docs/conception-qualification-vocal.md`.
 
+### Fin du cadrage : vos points, vos questions
+
+Avant « Vous pouvez valider… », l’assistant demande : **« Avez-vous d’autres questions, ou un point que
+nous n’avons pas abordé ? »** (`criteria.ts`, `planClosing`).
+
+- « Non, c’est tout » → le besoin peut être validé.
+- « Oui, un point » → « Quel point voulez-vous aborder ? ». Le point est écrit dans la fiche, tel que
+  dit, sous **« Vos points »**, puis l’assistant propose de le **garder pour les prochains cadrages**,
+  formulé en question (« Le permis B est-il nécessaire ? », écrite par Groq en lisant le message, ou
+  par le moteur seul : « Faut-il le permis B ? »). « Oui, l’ajouter » / « Non, juste cette fois ».
+- Un critère dit à ce moment (« ah, et anglais courant ») va dans les critères, pas dans les questions.
+- Trois points au plus, puis le besoin peut être validé.
+
+Les questions gardées sont propres à chaque recruteur (`src/data/myQuestions.ts`, localStorage
+`recrutauto-poc:questions-cadrage:v1:<recruteur>`) : aux cadrages suivants, l’assistant les pose une à
+une avant « autre chose ? », la réponse va sous « Vos points », et **« Ne plus la poser »** la retire.
+Chacun se construit ainsi son propre entretien de cadrage.
+
 ### Version vocale : Whisper sur Groq
 
 L’écran vocal (`CadrageVocal.tsx`) envoie chaque réponse dite à la **même conversation** que l’écrit.
