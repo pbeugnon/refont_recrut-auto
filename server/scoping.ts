@@ -244,15 +244,17 @@ async function needChallenge(env: GroqEnv, body: unknown, res: ServerResponse): 
     controller.abort();
   }, CHALLENGE_TIMEOUT_MS);
   try {
-    const answer = await groqJson<unknown>(
+    // Same fallback as the conversation: a model out of quota hands over at once (the browser waits 9 s).
+    const { content } = await groqOnce(
       env,
-      env.model,
+      [env.model, env.spareModel ?? ""],
       [
         { role: "system", content: challengePrompt(request) },
         { role: "user", content: challengeUser(request) },
       ],
-      controller.signal,
+      { json: true, temperature: 0.3, signal: controller.signal, max: 2500 },
     );
+    const answer: unknown = JSON.parse(content || "{}");
     const problems: string[] = [];
     const challenge = validateChallenge(answer, problems);
     if (!challenge) {
@@ -284,12 +286,33 @@ const READ_TIMEOUT_MS = 6_000;
 const SAY_TIMEOUT_MS = 9_000;
 
 /**
- * One call, on the first model that has quota left: the free tier gives each model a few thousand
- * tokens a minute, so a 429 moves to the next model at once rather than waiting.
+ * Free tier, per model: 8 000 tokens a minute and 200 000 a day; one exchange (read + say) costs
+ * about 3 500. A model Groq turned down is left alone until the time it gave (retry-after), so the
+ * next messages go straight to a model that answers instead of asking again each time.
  */
-async function groqOnce(env: GroqEnv, models: string[], messages: { role: string; content: string }[], o: { json: boolean; temperature: number; signal: AbortSignal }): Promise<{ content: string; model: string }> {
+const restingUntil = new Map<string, number>();
+
+/** Seconds from a Groq duration (« 7.66s », « 2m59.56s », « 1h2m3s ») or a plain number. */
+function seconds(v: string | null): number | undefined {
+  if (!v) return undefined;
+  if (/^\d+(\.\d+)?$/.test(v)) return Number(v);
+  const m = v.match(/^(?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)s)?$/);
+  if (!m || !m[0]) return undefined;
+  return Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0);
+}
+
+/**
+ * One call, on the first model that has quota left: a 429 moves to the next model at once rather
+ * than waiting, and that model rests until Groq lets it answer again.
+ */
+async function groqOnce(env: GroqEnv, models: string[], messages: { role: string; content: string }[], o: { json: boolean; temperature: number; signal: AbortSignal; max?: number }): Promise<{ content: string; model: string }> {
   let last: Error | undefined;
   for (const model of [...new Set(models.filter(Boolean))]) {
+    const rest = (restingUntil.get(model) ?? 0) - Date.now();
+    if (rest > 0) {
+      last = new Error(`quota ${model}`);
+      continue;
+    }
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${env.apiKey}`, "Content-Type": "application/json" },
@@ -300,13 +323,16 @@ async function groqOnce(env: GroqEnv, models: string[], messages: { role: string
         ...(o.json ? { response_format: { type: "json_object" } } : {}),
         ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
         ...(model.startsWith("qwen/") ? { reasoning_effort: "none" } : {}),
-        max_completion_tokens: 1200,
+        max_completion_tokens: o.max ?? 1200,
         messages,
       }),
     });
     if (res.status === 429) {
       last = new Error(`quota ${model}`);
-      console.warn(`[scoping] quota Groq atteint (${model}), modèle suivant`);
+      const wait = seconds(res.headers.get("retry-after")) ?? 5;
+      restingUntil.set(model, Date.now() + wait * 1000);
+      const daily = /per day|TPD|RPD/i.test(await res.text().catch(() => ""));
+      console.warn(`[scoping] quota Groq atteint (${model}${daily ? ", plafond du jour" : ""}), modèle suivant ; repos ${Math.round(wait)} s`);
       continue;
     }
     if (!res.ok) {
@@ -319,8 +345,9 @@ async function groqOnce(env: GroqEnv, models: string[], messages: { role: string
       }
       throw new Error(`Groq ${res.status} (${model}): ${body}`);
     }
-    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    return { content: (data.choices?.[0]?.message?.content ?? "").replace(/<think>[\s\S]*?<\/think>/g, "").trim(), model };
+    const data = (await res.json()) as { choices?: { message?: { content?: string } }[]; usage?: { total_tokens?: number } };
+    const left = res.headers.get("x-ratelimit-remaining-tokens");
+    return { content: (data.choices?.[0]?.message?.content ?? "").replace(/<think>[\s\S]*?<\/think>/g, "").trim(), model: `${model}, ${data.usage?.total_tokens ?? "?"} jetons${left ? `, reste ${left}/min` : ""}` };
   }
   throw last ?? new Error("aucun modèle");
 }

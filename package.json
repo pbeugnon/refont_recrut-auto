@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "prepreview": "node --no-warnings scripts/base/generer.ts --si-perimee || echo Base Speedway non generee, la base de profils reste en mode demo",
     "preview": "vite preview",
-    "base": "node --no-warnings scripts/base/generer.ts"
+    "base": "node --no-warnings scripts/base/generer.ts",
+    "quota": "node scripts/groq-quota.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

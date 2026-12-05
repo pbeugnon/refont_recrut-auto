@@ -170,9 +170,20 @@ Modèles : `GROQ_MODEL` (gpt-oss-120b) d’abord, puis `GROQ_SPARE_MODEL` (qwen3
 `GROQ_EXTRACT_MODEL` (gpt-oss-20b, pour lire seulement). Chaque modèle a son quota par minute sur Groq :
 un refus (429) ou un JSON mal formé passe au suivant sans attendre ; si tous refusent, ou après 5 s
 (lire) et 8 s (dire), le moteur lit et parle seul. Un clic sur une réponse proposée n’a pas besoin
-d’être lu. ⚠️ Offre gratuite de Groq : ~8 000 jetons par minute et par modèle, un échange en prend
-~3 500 (lire + dire) : au-delà de deux ou trois échanges par minute, les réponses retombent sur celles
-du moteur. Pour une démonstration, passer le compte Groq au palier « Developer ».
+d’être lu. Un modèle refusé reste de côté jusqu’à l’heure donnée par Groq (`retry-after`) : les
+messages suivants vont droit au modèle qui répond. Le journal du serveur donne les jetons de chaque
+appel et ce qui reste dans la minute.
+
+⚠️ Offre gratuite de Groq, par modèle : 8 000 jetons par minute, 200 000 par jour, 1 000 requêtes par
+jour. Un échange en prend ~3 500 (lire + dire), un brief complet 30 000 à 36 000 : le modèle principal
+tient environ six briefs par jour, puis la relève prend le relais. Avant une démonstration :
+
+```bash
+npm run quota    # chaque modèle : prêt, ou au repos et pour combien de temps
+```
+
+Groq ne dit pas combien de jetons du jour il reste : éviter les longues séries de tests dans les 24 h
+qui précèdent la démo.
 
 ### Qualification des critères (option B)
 
