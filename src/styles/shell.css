@@ -103,6 +103,14 @@
 .sidebar__new {
   height: 44px;
 }
+/* 01·0: « Nouvelle campagne » is the current place. */
+.sidebar__new[aria-current="page"] {
+  box-shadow: 0 0 0 3px var(--color-peach-strong);
+}
+.nav-org.active {
+  background: var(--color-paper);
+  box-shadow: 0 1px 0 var(--color-line-2);
+}
 .sidebar__group {
   display: flex;
   flex-direction: column;
@@ -349,4 +357,13 @@ a.nav-search:hover {
 }
 .user-menu__pop button:hover {
   background: var(--color-linen);
+}
+
+/* App.tsx: a campaign of the base opened by its address, imported before its page shows. */
+.app-opening {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--color-ink-3);
 }

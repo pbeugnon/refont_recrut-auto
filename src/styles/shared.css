@@ -95,6 +95,10 @@
 
 /* Generic page scaffolding for full-width screens */
 .page {
+  /* Containing block of the .sr-only texts of the page: without it they hang off the body at their
+     place in the scrolled content, below the screen, and the window itself could scroll into white
+     (Accueil, Compte, Monitoring). Checked: no visible element of any page moves. */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;

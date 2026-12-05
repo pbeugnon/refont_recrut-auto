@@ -1,1 +1,1179 @@
-/* Speedway 01c, 01d, 01e · Réunion de cadrage. Classes prefixed .rc- — tokens only (src/styles/tokens.css). */
+/* Speedway 01c, 01d, 01e · Réunion de cadrage. Classes prefixed .rc- — tokens only (src/styles/tokens.css).
+   References: .reference/speedway/dc/11-01c-Reunion-de-cadrage-preparer.dc.html,
+   12-01d-Reunion-de-cadrage-pendant-enregistrement.dc.html, 13-01e-Reunion-de-cadrage-apres-fiche-pre-remplie.dc.html.
+   Sizes follow the reduced type scale of the POC (base.css); the mockups' widths are content widths
+   (content-box), the app is border-box: the paddings are added to them. */
+
+:root {
+  /* Values of the mockups 11-01c, 12-01d and 13-01e that have no token. */
+  --rc-video: #2b2522; /* video tiles of the call (01d) */
+  --rc-rec: #ff8a5c; /* recording dot, ring of the person speaking (01d) */
+  --rc-on-dark: #cdbfb6; /* secondary text on the dark bar (01d) */
+  --rc-tile-label: rgba(0, 0, 0, 0.55); /* name over a video tile (01d) */
+  --rc-market: #cdbfb6; /* a market the budget covers (01e) */
+  --rc-stripe: #e9a07e; /* light stripe of a market above the budget (01e) */
+  --rc-divider: #ede4de; /* rows of a linen card (01e « D’abord chez Diametral ») */
+  /* Sizes of the mockups without a token, derived from the type tokens. */
+  --rc-text-label: calc(var(--text-note) - 1px); /* 11 px: uppercase labels, pills, names over the tiles */
+  --rc-text-meta: calc(var(--text-note) + 1px); /* 13 px: the dark bar, the consent strip, the budget warning */
+  --rc-text-count: calc(var(--text-phrase) + 1px); /* 18 px: « 22 en base », the summary of 01e */
+  --rc-text-headline: calc(var(--text-phrase) + 3px); /* 20 px: headline of the live fiche, wordmark of the dark bar */
+  --rc-text-fiche-title: calc(var(--text-title) * 0.9); /* 01e: 36 px where 01c has 40 */
+}
+
+/* ---------- Shared ---------- */
+.rc-page {
+  /* Containing block of the .sr-only texts of 01c and 01e (as .page in shared.css): without it
+     they hang off the body below the screen, and the window itself scrolls into white. */
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.rc-crumb-sep {
+  color: var(--color-ink-3);
+}
+.rc-crumb-note {
+  margin-left: auto;
+  padding-left: var(--space-3);
+  white-space: nowrap;
+}
+.rc-kicker {
+  font-size: var(--rc-text-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-brick-deep);
+}
+.rc-kicker--muted {
+  color: var(--color-ink-3);
+}
+.rc-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-title);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.rc-title--fiche {
+  font-size: var(--rc-text-fiche-title);
+}
+.rc-lead {
+  margin: 0;
+  font-size: var(--text-phrase);
+  color: var(--color-ink-2);
+}
+.rc-h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-phrase);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.rc-note {
+  font-size: var(--text-note);
+  color: var(--color-ink-2);
+}
+.rc-note--warn {
+  color: var(--color-brick-deep);
+  font-weight: 600;
+}
+.rc-read {
+  font-size: var(--text-body);
+}
+.rc-card {
+  min-width: 0;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-bubble);
+}
+.rc-card--linen {
+  background: var(--color-linen);
+  border-color: var(--color-linen);
+}
+.rc-card--next {
+  border-color: var(--color-ink);
+}
+.rc-skel--short {
+  width: 60%;
+}
+.rc-skel--summary {
+  height: 96px;
+  border-radius: var(--radius-bubble);
+}
+.rc-skel--card {
+  height: 180px;
+  border-radius: var(--radius-bubble);
+}
+.rc-link {
+  align-self: flex-start;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--text-note);
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rc-link--button {
+  position: relative;
+  align-self: center;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+/* 44 px hit area around a word-sized button. */
+.rc-link--button::after {
+  content: "";
+  position: absolute;
+  inset: -14px -12px;
+}
+.rc-link--button:hover {
+  color: var(--color-ink-2);
+}
+.rc-btn-block {
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  white-space: normal;
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* « ▶ 09:45 » (Réécouter): 24 px high, 44 px of hit area. */
+.rc-ts {
+  position: relative;
+  height: 24px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-peach);
+  color: var(--color-brick-deep);
+  font-size: var(--rc-text-label);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background var(--motion-hover);
+}
+.rc-ts::after {
+  content: "";
+  position: absolute;
+  inset: -10px -2px;
+}
+.rc-ts:hover {
+  background: var(--color-peach-strong);
+}
+
+/* ---------- Rows of the fiche (01d, 01e) ---------- */
+.rc-facts {
+  margin: 0;
+}
+.rc-fact {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-top: 1px solid var(--color-line);
+  font-size: var(--text-body);
+}
+.rc-fact dd {
+  margin: 0;
+  min-width: 0;
+}
+.rc-fact__label {
+  font-size: var(--text-note);
+  font-weight: 600;
+}
+.rc-fact.is-fresh {
+  margin: 0 -10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border-top-color: transparent;
+  background: var(--color-peach);
+  animation: rc-fact-in var(--motion-understood) ease-out;
+}
+@keyframes rc-fact-in {
+  from {
+    background: var(--mk-pop);
+  }
+  to {
+    background: var(--color-peach);
+  }
+}
+
+/* ---------- Guide de cadrage (01c, 01d) ---------- */
+.rc-guide {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.rc-topic {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 8px 0;
+  font-size: var(--text-body);
+}
+.rc-topic__dot {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 0 0 1.5px var(--mk-dot-optional);
+}
+.rc-topic.is-done .rc-topic__dot {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  box-shadow: none;
+}
+.rc-topic.is-done .rc-topic__text {
+  color: var(--color-ink-2);
+}
+.rc-topic.is-next .rc-topic__dot {
+  box-shadow: inset 0 0 0 2px var(--color-brick);
+}
+.rc-topic__core {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-brick);
+}
+.rc-topic__text b {
+  font-weight: 600;
+}
+.rc-topic__ask {
+  display: block;
+  font-size: var(--text-note);
+  color: var(--color-ink-2);
+}
+
+/* ---------- Point à clarifier (01d), À clarifier avec le client (01e) ---------- */
+.rc-alert {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1.5px solid var(--color-peach-line);
+  border-radius: 14px;
+  background: var(--color-peach);
+  font-size: var(--text-body);
+}
+.rc-alert__title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-body);
+  font-size: var(--rc-text-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-brick-deep);
+}
+.rc-alert__text,
+.rc-alert .rc-note {
+  margin: 0;
+}
+
+/* ---------- Transcript (01d, dialog of 01e) ---------- */
+.rc-transcript {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.rc-line {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 0;
+  border-radius: 10px;
+  font-size: var(--text-body);
+  scroll-margin: var(--space-4);
+}
+.rc-line__t {
+  font-size: var(--text-note);
+  color: var(--color-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.rc-line__who {
+  font-size: var(--text-note);
+  font-weight: 600;
+}
+.rc-line.is-latest,
+.rc-line.is-replay {
+  margin: 0 -10px;
+  padding: 9px 10px;
+  background: var(--color-peach);
+}
+.rc-line.is-latest .rc-line__t,
+.rc-line.is-replay .rc-line__t {
+  color: var(--color-brick-deep);
+  font-weight: 600;
+}
+.rc-line.is-replay {
+  background: var(--color-peach-strong);
+  animation: rc-replay 1.2s ease-out;
+}
+@keyframes rc-replay {
+  from {
+    background: var(--mk-pop);
+  }
+  to {
+    background: var(--color-peach-strong);
+  }
+}
+.rc-cap {
+  margin-left: 6px;
+  padding: 1px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-peach-strong);
+  color: var(--color-brick-deep);
+  font-size: var(--rc-text-label);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---------- 01c · Préparer ---------- */
+.rc-prep {
+  max-width: 1200px; /* 1120 + 2 × 40 */
+  margin: 0 auto;
+  padding: 36px 40px 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 40px;
+  align-items: start;
+}
+.rc-prep__main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.rc-prep__head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rc-prep__aside {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.rc-options {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rc-options__legend {
+  padding: 0 0 10px;
+}
+.rc-opt {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 14px 16px;
+  border: 1.5px solid var(--color-line-2);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: border-color var(--motion-hover);
+}
+.rc-opt:hover {
+  border-color: var(--color-ink-3);
+}
+.rc-opt.is-selected {
+  border-color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+.rc-opt input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--color-ink);
+  cursor: pointer;
+}
+.rc-opt__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rc-opt__text b {
+  font-weight: 600;
+}
+/* 01c reopened: where the recording of this meeting already stands, in words. */
+.rc-opt__status {
+  margin-top: 2px;
+  font-size: var(--text-note);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+/* The whole card shows the keyboard focus of its radio button. */
+@supports selector(:has(*)) {
+  .rc-opt:has(input:focus-visible) {
+    outline: 3px solid var(--color-brick);
+    outline-offset: 2px;
+  }
+  .rc-opt input:focus-visible {
+    outline: none;
+  }
+}
+.rc-consent__quote {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--color-linen);
+  font-size: var(--text-body);
+  color: var(--color-ink-2);
+}
+.rc-prep__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ---------- 01d · Pendant l’enregistrement (full screen) ---------- */
+.rc-live {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-paper);
+}
+.rc-live__head {
+  flex: none;
+  min-height: 60px;
+  padding: 10px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.rc-live__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--rc-text-headline);
+  letter-spacing: -0.035em;
+}
+.rc-live__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.rc-live__clock {
+  font-variant-numeric: tabular-nums;
+}
+.rc-rec {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--rc-rec);
+  animation: rc-rec-pulse 1.6s ease-in-out infinite;
+}
+.rc-rec.is-stopped,
+.rc-rec.is-planned {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--rc-rec);
+  animation: none;
+}
+.rc-rec.is-planned {
+  box-shadow: inset 0 0 0 2px var(--rc-on-dark);
+}
+@keyframes rc-rec-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+.rc-live__ctx {
+  font-size: var(--rc-text-meta);
+  color: var(--rc-on-dark);
+}
+.rc-live__fill {
+  flex: 1;
+}
+.rc-live__exit {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--rc-text-meta);
+  font-weight: 600;
+  color: var(--color-paper);
+  text-underline-offset: 3px;
+}
+.rc-live__exit:hover {
+  color: var(--rc-on-dark);
+}
+.rc-live__strip {
+  flex: none;
+  padding: 9px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  background: var(--color-linen);
+  border-bottom: 1px solid var(--color-line);
+  font-size: var(--rc-text-meta);
+}
+.rc-live__strip b {
+  font-weight: 600;
+}
+.rc-live__main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 560px;
+  overflow: hidden;
+}
+.rc-live__talk {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 22px 32px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+/* The sentences scroll under the tiles; the side margins leave room to the highlighted line (−10 px). */
+.rc-live__lines {
+  /* Containing block of the lines' .sr-only notes: without it they hang off the body, below the
+     screen, and the whole page could scroll 500 px into white. */
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 0 -10px;
+  padding: 0 10px 24px;
+}
+.rc-live__lines:focus-visible {
+  outline-offset: -3px;
+}
+.rc-tiles {
+  flex: none;
+  height: 150px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+/* The client's lead in the wide tile: 2fr 1fr 1fr 1fr in the mockup. */
+.rc-tile:first-child {
+  grid-column: span 2;
+}
+.rc-tile {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: var(--rc-video);
+}
+.rc-tile.is-speaking {
+  box-shadow: inset 0 0 0 3px var(--rc-rec);
+}
+.rc-tile__avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-ink-2);
+  color: var(--color-paper);
+  font-weight: 600;
+}
+.rc-tile__avatar--me {
+  background: var(--color-ink-3);
+}
+.rc-tile__label {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  max-width: calc(100% - 16px);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--rc-tile-label);
+  color: var(--color-paper);
+  font-size: var(--rc-text-label);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rc-live__thead {
+  padding-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  border-top: 1px solid var(--color-line);
+}
+.rc-live__empty,
+.rc-live__end {
+  margin: 0;
+  padding: 9px 0;
+}
+.rc-live__end {
+  padding-left: 64px; /* under the sentences, past the 52 px of the times */
+}
+.rc-live__aside {
+  position: relative; /* the rows' offsetTop, to keep the fresh row in sight */
+  min-width: 0;
+  overflow: auto;
+  padding: 22px 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: var(--color-paper);
+  border-left: 1px solid var(--color-line);
+}
+.rc-live__fiche {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rc-live__headline {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--rc-text-headline);
+  line-height: 1.2;
+}
+.rc-live__guide {
+  display: flex;
+  flex-direction: column;
+}
+.rc-live__guide-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.rc-live__foot {
+  flex: none;
+  padding: 12px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--color-line);
+}
+.rc-live__pause {
+  height: 44px;
+}
+.rc-live__speed {
+  min-height: 44px;
+}
+
+/* ---------- 01e · La fiche pré-remplie ---------- */
+.rc-fiche {
+  max-width: 1240px; /* 1160 + 2 × 40 */
+  margin: 0 auto;
+  padding: 30px 40px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.rc-fiche__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rc-fiche__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rc-dots {
+  margin-left: 10px;
+  vertical-align: middle;
+}
+.rc-fiche__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* « Lire la transcription », « Réécouter »: 36 px high, 44 px of hit area. */
+.rc-qr {
+  position: relative;
+  height: 36px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1.5px solid var(--color-line-2);
+  border-radius: 18px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: var(--rc-text-meta);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--motion-hover);
+}
+.rc-qr::after {
+  content: "";
+  position: absolute;
+  inset: -5px -1px;
+}
+.rc-qr:hover {
+  border-color: var(--color-ink);
+}
+.rc-fiche__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.rc-fiche__main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.rc-fiche__aside {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.rc-summary {
+  margin: 0;
+  padding: 18px 22px;
+  border-radius: var(--radius-bubble);
+  background: var(--color-peach);
+  font-size: var(--rc-text-count);
+  line-height: 1.5;
+}
+.rc-h2--rows {
+  padding-bottom: 4px;
+}
+.rc-warn {
+  margin: 0;
+  font-size: var(--rc-text-meta);
+  font-weight: 600;
+  color: var(--color-brick-deep);
+}
+.rc-success {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rc-quote {
+  margin: 0;
+  padding: 12px 16px;
+  border-left: 3px solid var(--color-brick);
+  border-radius: 0 12px 12px 0;
+  background: var(--color-linen);
+  font-size: var(--text-body);
+}
+.rc-clarify {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rc-clarify li::before {
+  content: "•";
+  margin-right: 0.4em;
+}
+
+/* Budget against the market. */
+.rc-budget {
+  padding: 12px 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rc-budget__bar {
+  position: relative;
+  height: 30px;
+}
+.rc-budget__track,
+.rc-budget__client,
+.rc-budget__market {
+  position: absolute;
+}
+.rc-budget__track {
+  left: 0;
+  right: 0;
+  top: 12px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-line);
+}
+.rc-budget__client {
+  top: 4px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--color-ink);
+}
+.rc-budget__market {
+  top: 16px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--rc-market);
+  mix-blend-mode: multiply;
+}
+.rc-budget__market.is-above,
+.rc-swatch--above {
+  background: repeating-linear-gradient(45deg, var(--color-brick) 0 4px, var(--rc-stripe) 4px 8px);
+  mix-blend-mode: normal;
+}
+.rc-budget__axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-note);
+  color: var(--color-ink-2);
+}
+.rc-budget__legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: var(--text-note);
+}
+.rc-budget__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rc-swatch {
+  width: 14px;
+  height: 8px;
+  display: inline-block;
+  border-radius: 4px;
+}
+.rc-swatch--client {
+  background: var(--color-ink);
+}
+.rc-swatch--market {
+  background: var(--rc-market);
+}
+
+/* Aside: profiles, consultants, next steps. */
+.rc-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rc-pr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-line);
+  font-size: var(--text-body);
+}
+.rc-rows--linen .rc-pr {
+  border-top-color: var(--rc-divider);
+}
+.rc-pr__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rc-pr__text b {
+  font-weight: 600;
+}
+.rc-pr__count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.2;
+  text-align: right;
+  transition: opacity var(--motion-hover);
+}
+.rc-pr__count b {
+  font-family: var(--font-display);
+  font-size: var(--rc-text-count);
+  font-variant-numeric: tabular-nums;
+}
+.rc-pr__count.is-counting {
+  opacity: 0.55;
+}
+.rc-person-id {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rc-av {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: var(--text-note);
+  font-weight: 600;
+}
+.rc-av--2 {
+  background: var(--color-ink-2);
+}
+.rc-sent {
+  margin: 0;
+  min-height: 48px;
+  padding: 10px var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background: var(--mk-sent);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* ---------- Dialogs of 01e ---------- */
+.rc-dialog {
+  max-width: 720px;
+}
+.rc-dialog--small {
+  max-width: 480px;
+}
+.rc-dialog__head {
+  flex: none;
+  padding: 24px 20px 12px 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.rc-dialog__titles {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rc-dialog__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-section);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.rc-dialog__close {
+  margin-top: -6px;
+}
+.rc-dialog__close:hover {
+  background: var(--mk-hover);
+  color: var(--color-ink);
+}
+.rc-dialog__body {
+  /* Containing block of the transcript's .sr-only notes: without it they hang off the dialog, which
+     then overflows, and « Réécouter » (scrollIntoView) scrolls the dialog itself under its title. */
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 28px 24px;
+}
+.rc-dialog__foot {
+  flex: none;
+  padding: 16px 28px 24px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  border-top: 1px solid var(--color-line);
+}
+/* In the head, under the subtitle: in sight whatever passage the body opens on. */
+.rc-dialog__demo {
+  margin: 6px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--color-linen);
+  font-size: var(--text-note);
+  color: var(--color-ink-2);
+}
+.rc-dialog__legend {
+  margin: 0 0 4px;
+}
+.rc-person {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rc-person > div {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--color-line);
+  font-size: var(--text-body);
+}
+.rc-person dt {
+  font-size: var(--text-note);
+  font-weight: 600;
+}
+.rc-person dd {
+  margin: 0;
+}
+
+/* ---------- Narrower screens ---------- */
+@media (max-width: 1180px) {
+  .rc-prep {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 28px;
+  }
+  .rc-live__main {
+    grid-template-columns: minmax(0, 1fr) 440px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .rc-fiche__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 15 · Petit écran: one column, the page scrolls as a whole. */
+@media (max-width: 900px) {
+  .rc-prep {
+    padding: var(--space-4) var(--space-3) 40px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .rc-title {
+    font-size: var(--text-section);
+  }
+  .rc-lead {
+    font-size: var(--text-body);
+  }
+  .rc-fiche {
+    padding: var(--space-4) var(--space-3) 40px;
+  }
+  .rc-fact {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .rc-person > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .rc-live__head {
+    padding: 8px var(--space-3);
+    gap: 4px 12px;
+  }
+  .rc-live__brand > span:last-child {
+    display: none;
+  }
+  .rc-live__strip {
+    padding: 8px var(--space-3);
+  }
+  .rc-live__main {
+    display: block;
+    overflow: auto;
+  }
+  /* The call and its transcript fill the screen, the fiche comes below it. Only the sentences
+     scroll, as on a wide screen, so the transcript keeps following the meeting (the newest line
+     stays above the footer); a very short screen scrolls the page to them. */
+  .rc-live__talk {
+    height: 100%;
+    min-height: 480px;
+  }
+  .rc-live__talk,
+  .rc-live__aside {
+    overflow: visible;
+  }
+  .rc-live__talk,
+  .rc-live__aside {
+    padding: var(--space-3);
+  }
+  .rc-live__aside {
+    border-left: 0;
+    border-top: 1px solid var(--color-line);
+  }
+  .rc-tiles {
+    height: auto;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 72px;
+  }
+  .rc-tile__avatar {
+    width: 40px;
+    height: 40px;
+  }
+  .rc-line {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .rc-live__end {
+    padding-left: 52px;
+  }
+  .rc-live__foot {
+    padding: 10px var(--space-3);
+    gap: 8px 12px;
+  }
+  .rc-live__fill {
+    display: none;
+  }
+  .rc-live__foot .btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* Phones: the four tiles in two rows, to leave the transcript room for a few sentences. */
+@media (max-width: 600px) {
+  .rc-tile:first-child {
+    grid-column: auto;
+  }
+}

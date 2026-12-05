@@ -103,7 +103,12 @@ function applyScopingEvent(c: Campaign, replyId: string, event: ScopingEvent): C
       }));
     }
     case "need.name":
-      return { ...c, title: c.title ?? event.value, need: { ...(c.need ?? emptyNeed()), name: event.value } };
+      // A title that was only the need's name follows it (a reused need whose client changed).
+      return {
+        ...c,
+        title: !c.title || c.title === c.need?.name ? event.value : c.title,
+        need: { ...(c.need ?? emptyNeed()), name: event.value },
+      };
     case "need.headline":
       return { ...c, need: { ...(c.need ?? emptyNeed()), headline: event.value } };
     case "need.line": {

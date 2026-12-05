@@ -116,9 +116,11 @@ export const DEFAULT_COMPANY: CompanySettings = {
   benefits: "[Télétravail, mutuelle, tickets restaurant, formation…]",
   members: [
     { id: "pierre", name: `${CURRENT_USER.firstName} ${CURRENT_USER.lastName}`, email: ACCOUNT_EMAIL, role: "recruteur", admin: true, lastSeen: "Maintenant" },
-    { id: "julie", name: "Julie Roche", email: "[e-mail]", role: "recruteur", lastSeen: "Hier" },
+    { id: "nadia", name: "Nadia Benoît", email: "[e-mail]", role: "recruteur", lastSeen: "Il y a 1 heure" },
+    // Business Managers (data/team.ts): they interview and validate the offers.
+    { id: "julie", name: "Julie Roche", email: "[e-mail]", role: "intervieweur_validateur", lastSeen: "Hier" },
     { id: "marc", name: "Marc Dupuis", email: "[e-mail]", role: "intervieweur_validateur", lastSeen: "Il y a 2 jours" },
-    { id: "claire", name: "Claire Lenoir", email: "[e-mail]", role: "recruteur", lastSeen: "Il y a 3 jours" },
+    { id: "claire", name: "Claire Lenoir", email: "[e-mail]", role: "intervieweur_validateur", lastSeen: "Il y a 3 jours" },
     { id: "sponsor", name: "[Sponsor]", email: "[e-mail]", role: "sponsor", lastSeen: "Il y a 5 jours" },
     { id: "lecteur", name: "[Lecteur]", email: "[e-mail]", role: "lecteur", lastSeen: "Il y a 2 semaines" },
   ],

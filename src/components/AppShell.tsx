@@ -24,6 +24,11 @@ export function AppShell({ header, mobileTitle, children }: Props) {
 
   useEffect(() => setDrawerOpen(false), [location.pathname]);
 
+  // Tab title of the mockups: « Speedway · Campagnes ».
+  useEffect(() => {
+    document.title = mobileTitle ? `Speedway · ${mobileTitle}` : "Speedway";
+  }, [mobileTitle]);
+
   useEffect(() => {
     const d = dialogRef.current;
     if (!d) return;
@@ -73,7 +78,7 @@ export function AppShell({ header, mobileTitle, children }: Props) {
             <button
               onClick={() => {
                 viewAs("pierre");
-                navigate("/campagnes");
+                navigate("/accueil");
               }}
             >
               Revenir à ma vue

@@ -1,253 +1,295 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 import { AppShell } from "../components/AppShell";
-import { displayTitle } from "../components/portrait/Portrait";
-import { campaignPath, useCreateCampaign } from "../components/Sidebar";
-import { fieldText, funnelOf, relativeTime, selectedCandidates, todayOf } from "../data/campaign";
-import { FIELDS, countFilled } from "../data/fields";
-import { CURRENT_USER } from "../data/user";
-import { usePipeline } from "../data/pipeline";
-import { dayDiff, formatTimeShort } from "../lib/dates";
-import type { Offer } from "../data/pipeline/types";
+import { CampaignRowView } from "../components/campagnes/CampaignRowView";
+import { CloseDialog } from "../components/campagnes/CloseDialog";
+import { ME, PAGE, type CampaignRow, type Counts, type ListFilters } from "../components/campagnes/model";
+import { Toolbar } from "../components/campagnes/Toolbar";
+import { useCampaignList } from "../components/campagnes/useCampaignList";
+import { useRowActions, type RowActions } from "../components/campagnes/useRowActions";
+import { IconPlus } from "../components/Icons";
+import { useCreateCampaign } from "../components/Sidebar";
+import { useSession } from "../data/session";
+import type { CampaignsSort, CampaignsState } from "../lib/base/types";
+import { formatNumber } from "../lib/transverse/text";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+// Speedway 00b · Campagnes (toutes les campagnes).
+// Reference: .reference/speedway/dc/18-00b-Campagnes-toutes-les-campagnes.dc.html
+// Every campaign of the team, in progress then finished: its stage, its figures, its last activity.
+// With the Speedway base the team's campaigns join those of this browser (50 at a time); without it,
+// the campaigns of the store alone, the same way. The filters live in the URL
+// (?etat=en-cours|terminees&responsable=moi&tri=creation|titre&q=…), so that « retour » keeps them.
 
-/** Omega: what an offer expects from the recruiter, if anything. */
-function offerTodo(o: Offer): { label: string; to: string } | undefined {
-  if (o.status === "validated") return { label: "Offre validée à envoyer", to: `/offres/${o.id}/suivi` };
-  if (o.status === "changes_requested") return { label: "Modification demandée sur l’offre", to: `/offres/${o.id}` };
-  if (o.status === "refused" && !o.afterRefusal) return { label: "Offre refusée : la suite à choisir", to: `/offres/${o.id}/suivi` };
-  if (o.status === "signing" && o.signature?.linkExpired && !o.signature.cancelled)
-    return { label: "Lien de signature expiré", to: `/offres/${o.id}/signature` };
-  return undefined;
-}
-import { useStore } from "../data/store";
-import { STATUS_LABEL, type Campaign } from "../data/types";
+const STATE_PARAM: Record<CampaignsState, string | undefined> = { all: undefined, live: "en-cours", closed: "terminees" };
+const SORT_PARAM: Record<CampaignsSort, string | undefined> = { activity: undefined, created: "creation", title: "titre" };
 
-const STATUS_CLASS: Record<Campaign["status"], string> = {
-  scoping: "pill pill--scoping",
-  searching: "pill pill--searching",
-  active: "pill pill--active",
-  closed: "pill pill--scoping",
-};
-
-/** Short portrait for the list: the values as typed, in the order of the form. */
-function summary(c: Campaign): string {
-  const v = (k: Parameters<typeof fieldText>[1]) => fieldText(c, k);
-  const sector = v("sectors") && `secteur ${v("sectors")}`;
-  return [v("seniority"), v("location"), v("skills"), v("languages"), v("contract"), sector, v("companyTypes")]
-    .filter(Boolean)
-    .slice(0, 5)
-    .join(", ");
+function stateOf(value: string | null): CampaignsState {
+  return value === "en-cours" ? "live" : value === "terminees" ? "closed" : "all";
 }
 
-/** Latest activity, at the right of a launched campaign. */
-function activity(c: Campaign): string {
-  const unread = selectedCandidates(c)
-    .filter((x) => x.status === "replied" && !x.conversation?.replyRead)
-    .sort((a, b) => (b.conversation?.reply?.at ?? 0) - (a.conversation?.reply?.at ?? 0));
-  if (unread.length === 1) return `Réponse de ${unread[0].name}
-${relativeTime(unread[0].conversation?.reply?.at)}`;
-  if (unread.length > 1) return `${unread.length} réponses à lire
-${relativeTime(unread[0].conversation?.reply?.at)}`;
-  return `Lancée
-${relativeTime(c.launchedAt)}`;
+function sortOf(value: string | null): CampaignsSort {
+  return value === "creation" ? "created" : value === "titre" ? "title" : "activity";
 }
 
-function plural(n: number, word: string) {
-  return `${word}${n > 1 ? "s" : ""}`;
+/** « 5 en cours, dont 3 avec des candidats en discussion · 2 terminées ». */
+function summaryText(s: Counts): string {
+  const live = s.live === 0 ? "Aucune campagne en cours" : `${formatNumber(s.live)} en cours`;
+  const discussing = s.live > 0 && s.discussing > 0 ? `, dont ${formatNumber(s.discussing)} avec des candidats en discussion` : "";
+  const closed = s.closed > 0 ? ` · ${formatNumber(s.closed)} ${s.closed > 1 ? "terminées" : "terminée"}` : "";
+  return `${live}${discussing}${closed}`;
 }
 
-function CampaignRow({ c }: { c: Campaign }) {
-  const title = displayTitle(c.title);
-  const filled = countFilled(c.fields);
-
-  let middle;
-  if (c.status === "scoping") {
-    middle = <span className="t-note muted">Pas encore lancée</span>;
-  } else if (c.status === "searching" && c.search) {
-    middle = (
-      <span className="row-progress">
-        <span className="progress">
-          <span style={{ width: `${(c.search.read / c.search.total) * 100}%` }} />
-        </span>
-        <span className="t-note muted">
-          {c.search.read} profils lus sur {c.search.total} · {c.candidates.length} A Players pour l’instant
-        </span>
-      </span>
-    );
-  } else {
-    const f = funnelOf(c);
-    middle = (
-      <span className="funnel" aria-label="Entonnoir de la campagne">
-        <span className="funnel__n"><b>{f.eligible}</b><span>{plural(f.eligible, "éligible")}</span></span>
-        <span className="funnel__n"><b>{f.aPlayers}</b><span>A Players</span></span>
-        <span className="funnel__n"><b>{f.approached}</b><span>{plural(f.approached, "approché")}</span></span>
-        <span className="funnel__n"><b>{f.replies}</b><span>{plural(f.replies, "réponse")}</span></span>
-      </span>
-    );
-  }
-
-  let right;
-  if (c.status === "scoping") right = <span className="campaign-row__cta">Reprendre la conversation</span>;
-  else if (c.status === "searching") right = <span className="t-note muted">Lancée<br />{relativeTime(c.launchedAt)}</span>;
-  else right = <span className="t-note muted" style={{ whiteSpace: "pre-line" }}>{activity(c)}</span>;
-
-  return (
-    <Link role="listitem" to={campaignPath(c)} className="campaign-row">
-      <span className="campaign-row__main">
-        <span className="campaign-row__title">
-          <b className={title ? "" : "muted"}>{title ?? "Sans titre"}</b>
-          <span className={STATUS_CLASS[c.status]}>{STATUS_LABEL[c.status]}</span>
-        </span>
-        <span className="muted campaign-row__summary">
-          {c.status === "scoping" ? `Conversation commencée · ${filled} champ${filled > 1 ? "s" : ""} sur ${FIELDS.length} compris` : summary(c)}
-        </span>
-      </span>
-      <span className="campaign-row__middle">{middle}</span>
-      <span className="campaign-row__right">{right}</span>
-    </Link>
-  );
+function campaignsText(n: number): string {
+  return n === 0 ? "Aucune campagne" : `${formatNumber(n)} ${n > 1 ? "campagnes" : "campagne"}`;
 }
 
-function TodaySentence({ replies, drafts }: { replies: number; drafts: number }) {
-  const r = (
-    <b className="ink">
-      {replies} réponse{replies > 1 ? "s" : ""}
-    </b>
-  );
-  const d = (
-    <b className="ink">
-      {drafts} brouillon{drafts > 1 ? "s" : ""}
-    </b>
-  );
-  if (!replies && !drafts) return <>Aujourd’hui, rien ne vous attend : vos campagnes avancent.</>;
-  if (!drafts) return <>Aujourd’hui, {r} {replies > 1 ? "attendent" : "attend"} votre lecture.</>;
-  if (!replies) return <>Aujourd’hui, {d} {drafts > 1 ? "sont prêts" : "est prêt"} à relire.</>;
+const SKELETON_ROWS = [0, 1, 2, 3];
+
+function SkeletonRows() {
   return (
     <>
-      Aujourd’hui, {r} {replies > 1 ? "attendent" : "attend"} votre lecture et {d} {drafts > 1 ? "sont prêts" : "est prêt"} à relire.
+      {SKELETON_ROWS.map((i) => (
+        <div key={i} className="cp-row cp-row--skeleton" aria-hidden="true">
+          <span className="cp-c cp-c--main">
+            <span className="skeleton cp-skel cp-skel--title" />
+            <span className="skeleton cp-skel cp-skel--line" />
+            <span className="skeleton cp-skel cp-skel--short" />
+          </span>
+          <span className="cp-c cp-c--stage">
+            <span className="skeleton cp-skel cp-skel--bar" />
+            <span className="skeleton cp-skel cp-skel--short" />
+          </span>
+          <span className="cp-c cp-c--counts">
+            <span className="skeleton cp-skel cp-skel--line" />
+          </span>
+          <span className="cp-c cp-c--act">
+            <span className="skeleton cp-skel cp-skel--short" />
+          </span>
+          <span className="cp-c cp-c--more" />
+        </div>
+      ))}
     </>
   );
 }
 
+interface GroupProps {
+  label: string;
+  count: number;
+  rows: CampaignRow[];
+  actions: RowActions;
+  opening?: string;
+  limited: boolean;
+}
+
+function Group({ label, count, rows, actions, opening, limited }: GroupProps) {
+  if (rows.length === 0) return null;
+  return (
+    <div role="rowgroup" className="cp-group">
+      <div role="row" className="cp-grp-row">
+        <span role="rowheader" aria-colspan={5} className="cp-grp">
+          {label} · {formatNumber(count)}
+        </span>
+      </div>
+      {rows.map((row) => (
+        <CampaignRowView key={row.key} row={row} actions={actions} opening={opening === row.key} limited={limited} />
+      ))}
+    </div>
+  );
+}
+
 export function Campagnes() {
-  const { campaigns } = useStore();
+  const [params, setParams] = useSearchParams();
+  const etat = params.get("etat");
+  const responsable = params.get("responsable");
+  const tri = params.get("tri");
+  const q = params.get("q") ?? "";
+  const filters = useMemo<ListFilters>(
+    () => ({ state: stateOf(etat), owner: responsable === "moi" ? ME : "all", q, sort: sortOf(tri) }),
+    [etat, responsable, q, tri],
+  );
+
+  const setParam = useCallback(
+    (name: string, value: string | undefined) =>
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (value) next.set(name, value);
+          else next.delete(name);
+          return next;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
+  const onSearch = useCallback((text: string) => setParam("q", text.trim() ? text : undefined), [setParam]);
+  const onState = useCallback((state: CampaignsState) => setParam("etat", STATE_PARAM[state]), [setParam]);
+  const onOwner = useCallback((owner: string) => setParam("responsable", owner === ME ? "moi" : undefined), [setParam]);
+  const onSort = useCallback((sort: CampaignsSort) => setParam("tri", SORT_PARAM[sort]), [setParam]);
+
+  // Pages of 50, counted again from the first one when a filter changes.
+  const filterKey = `${filters.state}|${filters.owner}|${filters.q.trim()}|${filters.sort}`;
+  const [paging, setPaging] = useState({ key: filterKey, pages: 1 });
+  const wanted = paging.key === filterKey ? paging.pages : 1;
+  const list = useCampaignList(filters, wanted);
+
+  const { actions, opening, closing, cancelClose } = useRowActions();
+  const { isRecruiter } = useSession();
   const createCampaign = useCreateCampaign();
-  const [filter, setFilter] = useState<"current" | "all">("current");
-  // Store order: newest campaigns first, then the demo ones in the order of the mockup.
-  const sorted = campaigns;
-  // « En cours » counts launched campaigns still open; a conversation not launched yet stays listed,
-  // a closed campaign only appears under « Toutes ».
-  const current = sorted.filter((c) => c.status !== "scoping" && c.status !== "closed");
-  const list = filter === "current" ? sorted.filter((c) => c.status !== "closed") : sorted;
-  const { pipeline } = usePipeline();
-  const today = todayOf(campaigns);
-  // Beta: today’s interviews and candidates to resume this week join the list.
-  const nameOf = (campaignId: string, candidateId: string) => campaigns.find((c) => c.id === campaignId)?.candidates.find((x) => x.id === candidateId)?.name ?? "";
-  const interviewsToday = pipeline.interviews.filter((i) => i.status !== "done" && dayDiff(i.start) === 0).sort((a, b) => a.start - b.start);
-  const resumeSoon = pipeline.relations.filter((r) => r.status === "active" && dayDiff(r.resumeAt) >= 0 && dayDiff(r.resumeAt) < 7);
-  // Beta: interviews done whose interviewer has not decided yet (late after two days).
-  const awaitingDecision = pipeline.interviews.filter((i) => i.status === "done" && !i.decision);
-  const late = awaitingDecision.filter((i) => Date.now() - (i.endedAt ?? i.start + i.minutes * 60_000) > 2 * DAY_MS);
-  const offerItems = pipeline.offers.flatMap((o) => {
-    const t = offerTodo(o);
-    return t ? [{ count: 1 as string | number, label: t.label, context: nameOf(o.campaignId, o.candidateId), to: t.to }] : [];
-  });
-  const items = [
-    ...interviewsToday.map((i) => ({
-      count: formatTimeShort(i.start) as string | number,
-      label: `Entretien ${i.n} à préparer`,
-      context: nameOf(i.campaignId, i.candidateId),
-      to: `/entretiens/${i.id}`,
-    })),
-    ...today.items,
-    ...offerItems,
-    ...(awaitingDecision.length
-      ? [
-          {
-            count: awaitingDecision.length,
-            label: late.length ? `Décision${awaitingDecision.length > 1 ? "s" : ""} d’intervieweur en retard` : `Décision${awaitingDecision.length > 1 ? "s" : ""} d’intervieweur attendue${awaitingDecision.length > 1 ? "s" : ""}`,
-            context:
-              awaitingDecision.length === 1
-                ? `${nameOf(awaitingDecision[0].campaignId, awaitingDecision[0].candidateId)} · entretien ${awaitingDecision[0].n}`
-                : late.length
-                  ? `dont ${late.length} depuis plus de 2 jours`
-                  : "après entretien",
-            to: `/entretiens/${(late[0] ?? awaitingDecision[0]).id}/compte-rendu`,
-          },
-        ]
-      : []),
-    ...(resumeSoon.length
-      ? [{ count: resumeSoon.length, label: resumeSoon.length > 1 ? "Candidats à reprendre" : "Candidat à reprendre", context: "cette semaine", to: "/a-reprendre" }]
-      : []),
-  ];
-  const name = CURRENT_USER.firstName;
+
+  // « Afficher 50 campagnes de plus »: the focus goes to the first row that came.
+  const table = useRef<HTMLDivElement>(null);
+  const [focusFrom, setFocusFrom] = useState<{ key: string; index: number }>();
+  const showMore = () => {
+    if (list.fetching) return;
+    setFocusFrom({ key: filterKey, index: list.shown });
+    setPaging({ key: filterKey, pages: wanted + 1 });
+  };
+  useEffect(() => {
+    if (!focusFrom) return;
+    if (focusFrom.key !== filterKey) return setFocusFrom(undefined);
+    if (list.shown <= focusFrom.index) return;
+    table.current?.querySelectorAll<HTMLElement>(".cp-link")[focusFrom.index]?.focus();
+    setFocusFrom(undefined);
+  }, [focusFrom, filterKey, list.shown]);
+
+  const settled = !list.loading && !list.stale;
+  const announce = settled ? campaignsText(list.total) : "";
+  const search = filters.q.trim();
+
+  // Nothing for these filters (the table stays, with its headers, so that the filters stay in reach).
+  let none: ReactNode = null;
+  if (settled && !list.empty && list.shown === 0 && !list.hasMore) {
+    if (search)
+      none = (
+        <>
+          <p className="cp-none__text">Aucune campagne ne correspond à « {search} ».</p>
+          <button type="button" className="link-btn" onClick={() => onSearch("")}>
+            Effacer la recherche
+          </button>
+        </>
+      );
+    else if (filters.owner === ME && (list.counts?.all ?? 0) === 0)
+      none = (
+        <>
+          <p className="cp-none__text">Vous ne pilotez aucune campagne.</p>
+          <button type="button" className="link-btn" onClick={() => onOwner("all")}>
+            Voir toute l’équipe
+          </button>
+        </>
+      );
+    else
+      none = <p className="cp-none__text">{filters.state === "closed" ? "Aucune campagne terminée pour l’instant." : "Aucune campagne en cours."}</p>;
+  }
+
+  const remaining = Math.max(1, list.total - list.shown);
+  const next = Math.min(PAGE, remaining);
 
   return (
     <AppShell mobileTitle="Campagnes">
-      <main className="home">
-        <div className="home__inner">
-          <section aria-label="À faire aujourd’hui" className="today">
-            <h1 className="t-title">{name ? `Bonjour ${name}.` : "Bonjour."}</h1>
-            {campaigns.length > 0 ? (
-              <>
-                <p className="t-phrase muted" style={{ margin: 0 }}>
-                  <TodaySentence replies={today.replies} drafts={today.drafts} />
-                </p>
-                <div className="today__items">
-                  {items.map((t) => (
-                    <Link key={t.label + t.context} to={t.to} className="todo">
-                      <span className="todo__count">{t.count}</span>
-                      <span className="todo__text">
-                        <b>{t.label}</b>
-                        <span className="t-note muted">{t.context}</span>
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <p className="t-phrase muted" style={{ margin: 0 }}>
-                Rien ne vous attend pour l’instant.
-              </p>
-            )}
-          </section>
-
-          <section aria-label="Mes campagnes" className="home__campaigns">
-            <div className="home__campaigns-head">
-              <h2 className="t-section">Mes campagnes</h2>
-              {campaigns.length > 0 && (
-                <div role="group" aria-label="Filtrer" className="segmented">
-                  <button aria-pressed={filter === "current"} onClick={() => setFilter("current")}>
-                    En cours · {current.length}
-                  </button>
-                  <button aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
-                    Toutes · {sorted.length}
-                  </button>
-                </div>
-              )}
+      <main className="page">
+        <div className="cp">
+          <header className="cp-head">
+            <div className="cp-head__text">
+              <h1 className="t-title">Campagnes</h1>
+              {!list.empty &&
+                (list.summary ? (
+                  <p className="cp-sub">{summaryText(list.summary)}</p>
+                ) : (
+                  <span className="skeleton cp-sub-skel" aria-hidden="true" />
+                ))}
             </div>
+            {isRecruiter && !list.empty && (
+              <button type="button" className="cp-new" onClick={createCampaign}>
+                <IconPlus />
+                Nouvelle campagne
+              </button>
+            )}
+          </header>
 
-            {campaigns.length === 0 ? (
-              <div className="empty">
-                <p className="t-phrase" style={{ margin: 0 }}>
-                  Aucune campagne. Décrivez votre premier besoin.
-                </p>
-                <button className="btn btn--primary" onClick={createCampaign}>
+          {list.empty ? (
+            <div className="cp-empty">
+              <p className="t-phrase cp-empty__text">Aucune campagne. Décrivez votre premier besoin.</p>
+              {isRecruiter && (
+                <button type="button" className="btn btn--primary" onClick={createCampaign}>
                   Nouvelle campagne
                 </button>
+              )}
+            </div>
+          ) : (
+            <>
+              <Toolbar filters={filters} counts={list.counts} onSearch={onSearch} onState={onState} onOwner={onOwner} onSort={onSort} />
+
+              <div
+                ref={table}
+                id="cp-table"
+                tabIndex={-1}
+                role="table"
+                aria-label="Campagnes"
+                aria-busy={!settled || undefined}
+                className="cp-table"
+              >
+                <div role="rowgroup">
+                  <div role="row" className="cp-th">
+                    <span role="columnheader">Campagne</span>
+                    <span role="columnheader">Étape</span>
+                    <span role="columnheader">Candidats</span>
+                    <span role="columnheader">Dernière activité</span>
+                    <span role="columnheader">
+                      <span className="sr-only">Actions</span>
+                    </span>
+                  </div>
+                </div>
+                {list.loading ? (
+                  <SkeletonRows />
+                ) : (
+                  <>
+                    <Group
+                      label="En cours"
+                      count={list.counts?.live ?? list.live.length}
+                      rows={list.live}
+                      actions={actions}
+                      opening={opening}
+                      limited={!isRecruiter}
+                    />
+                    <Group
+                      label="Terminées"
+                      count={list.counts?.closed ?? list.closed.length}
+                      rows={list.closed}
+                      actions={actions}
+                      opening={opening}
+                      limited={!isRecruiter}
+                    />
+                  </>
+                )}
               </div>
-            ) : (
-              <div role="list" className="campaign-list">
-                {list.map((c) => (
-                  <CampaignRow key={c.id} c={c} />
-                ))}
-              </div>
-            )}
-          </section>
+
+              {none && <div className="cp-none">{none}</div>}
+
+              {list.hasMore && (
+                <div className="cp-more-row">
+                  <button type="button" className="btn btn--secondary cp-more-btn" onClick={showMore} aria-disabled={list.fetching || undefined}>
+                    {list.fetching ? "Chargement des campagnes…" : `Afficher ${formatNumber(next)} ${next > 1 ? "campagnes" : "campagne"} de plus`}
+                  </button>
+                  <span className="cp-more-row__count">
+                    {formatNumber(list.shown)} sur {formatNumber(list.total)}
+                  </span>
+                </div>
+              )}
+
+              {list.closed.length > 0 && (
+                <p className="cp-note">
+                  Une campagne terminée garde ses candidats : ils restent dans la base de profils et peuvent être repris dans une
+                  nouvelle campagne.
+                </p>
+              )}
+            </>
+          )}
+          <p className="sr-only" aria-live="polite">
+            {announce}
+          </p>
         </div>
       </main>
+      {closing && <CloseDialog row={closing} onConfirm={() => actions.close(closing)} onCancel={cancelClose} />}
     </AppShell>
   );
 }

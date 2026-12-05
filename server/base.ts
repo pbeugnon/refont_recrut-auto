@@ -1,7 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { existsSync, statSync } from "node:fs";
-import { resolve } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
 import type {
   BaseFacets,
   BaseInfo,
@@ -10,6 +9,7 @@ import type {
   BaseSituation,
   BaseStage,
   BaseStatus,
+  CountRequest,
   FacetOption,
   ProfileDetail,
   SearchRequest,
@@ -21,6 +21,11 @@ import type {
 import type { Experience, Profile } from "../src/lib/profiles";
 import { NO_FILTERS, SENIORITY_BUCKETS, entryKey, extendSkills, search, type BaseEntry } from "../src/lib/transverse/search";
 import { dayMonthOrdinal } from "../src/lib/transverse/text";
+import { campaignDetail, campaignsBase } from "./base/campaigns";
+import { clientBase } from "./base/clients";
+import { consultantsBase } from "./base/consultants";
+import { countBase } from "./base/count";
+import { BadRequest, DAY, DB_PATH, NotFound, dayNumber, hash, moveDays, placeholders, withDb, type Snapshot } from "./base/shared";
 
 // /api/base — read-only API over data/speedway.db, the fictitious Speedway base (npm run base),
 // served by the Vite dev (and preview) server like /api/scoping. Nothing is ever written here.
@@ -30,26 +35,17 @@ import { dayMonthOrdinal } from "../src/lib/transverse/text";
 //   POST /profils            → SearchResponse: the search of 15, run with the screen's own matching
 //   GET  /profils/:id        → ProfileDetail: the full profile (« Ouvrir le profil complet »)
 //   GET  /statistiques?periode=30&equipe=all&campagne=all → Stats for 19 · Monitoring
+//   POST /compter            → CountResponse: profiles of the base per target profile (01·0, 01, 01b, 01e)
+//   GET  /consultants?competences=&metiers=&disponible_avant=&limite= → ConsultantsResponse (01e)
+//   GET  /campagnes?etat=&responsable=&q=&tri=&decalage=&limite= → CampaignsResponse (00b)
+//   GET  /campagnes/:id      → BaseCampaignDetail: a campaign shaped for the store (00b, 01·0)
+//   GET  /clients?nom=       → BaseClient: what is known of a client (01c)
 //
 // The base is opened for each request and closed right after, so that `npm run base` can replace
 // the file while the server runs (Windows locks open files). The profiles are kept in memory for
 // the search, until the file changes. Dates: the base is generated for a day (its anchor); when
 // the server is still running on a later day, every date is moved by whole days to stay current.
-
-const DAY = 86_400_000;
-const DB_PATH = resolve(process.cwd(), "data/speedway.db");
-
-// ---------- Dates ----------
-function dayNumber(d: Date): number {
-  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY);
-}
-
-function moveDays(ms: number, days: number): number {
-  if (!days) return ms;
-  const d = new Date(ms);
-  d.setDate(d.getDate() + days);
-  return d.getTime();
-}
+// The routes of Speedway live in server/base/ (count, consultants, campaigns, clients).
 
 // ---------- Snapshot (profiles in memory) ----------
 interface ProfileRow {
@@ -68,34 +64,7 @@ interface ProfileRow {
   live: number;
 }
 
-interface Snapshot {
-  key: string;
-  shiftDays: number;
-  status: BaseStatus;
-  entries: BaseEntry[];
-  byId: Map<string, BaseEntry>;
-  facets: BaseFacets;
-}
-
 let snapshot: Snapshot | undefined;
-
-function withDb<T>(fn: (db: DatabaseSync) => T): T {
-  const db = new DatabaseSync(DB_PATH, { readOnly: true });
-  try {
-    return fn(db);
-  } finally {
-    db.close();
-  }
-}
-
-function hash(s: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
 
 /** A profile outside any campaign gets a stable A Player match, used if it is added to one. */
 function poolMatch(id: string): number {
@@ -253,10 +222,6 @@ interface RelationRow {
   reason: string;
   resume_ms: number | null;
   owner: string;
-}
-
-function placeholders(n: number): string {
-  return Array.from({ length: n }, () => "?").join(", ");
 }
 
 function membershipsOf(db: DatabaseSync, ids: string[], shiftDays: number): Map<string, BaseMembership[]> {
@@ -580,6 +545,13 @@ function statistics(snap: Snapshot, period: StatsPeriod, team: string, campaign:
       ...s.params,
     );
     const offers = one(`SELECT count(*) FROM offers o JOIN campaigns c ON c.id = o.campaign_id WHERE o.created_ms >= ? AND o.created_ms <= ?${s.sql}`, start, nowDb, ...s.params);
+    const offersAccepted = one(
+      `SELECT count(*) FROM offers o JOIN campaigns c ON c.id = o.campaign_id
+       WHERE o.created_ms >= ? AND o.created_ms <= ? AND o.status IN ('signature', 'signee')${s.sql}`,
+      start,
+      nowDb,
+      ...s.params,
+    );
 
     // Eight complete weeks, Monday to Sunday, on today's calendar.
     const monday = new Date();
@@ -734,6 +706,7 @@ function statistics(snap: Snapshot, period: StatsPeriod, team: string, campaign:
         { label: "Offre", value: offers },
         { label: "Embauche", value: hires },
       ],
+      offersAccepted,
       conversions: [pct(replied, approached), pct(inInterview, replied), pct(hires, offers)],
       weeks,
       base: {
@@ -816,8 +789,22 @@ export function baseHandler() {
         const period = (url.searchParams.get("periode") ?? "30") as StatsPeriod;
         return send(res, 200, statistics(snap, period in PERIOD_DAYS ? period : "30", url.searchParams.get("equipe") ?? "all", url.searchParams.get("campagne") ?? "all"));
       }
+      // Speedway (server/base/).
+      if (req.method === "POST" && path === "/compter") {
+        const body = await readJson<Partial<CountRequest>>(req).catch((e: Error) => {
+          throw new BadRequest(`Requête illisible : ${e.message}`);
+        });
+        return send(res, 200, countBase(snap, body));
+      }
+      if (req.method === "GET" && path === "/consultants") return send(res, 200, consultantsBase(snap, url.searchParams));
+      if (req.method === "GET" && path === "/campagnes") return send(res, 200, campaignsBase(snap, url.searchParams));
+      const campaign = path.match(/^\/campagnes\/([\w-]+)$/);
+      if (req.method === "GET" && campaign) return send(res, 200, campaignDetail(snap, campaign[1]));
+      if (req.method === "GET" && path === "/clients") return send(res, 200, clientBase(snap, url.searchParams.get("nom")));
       send(res, 404, { message: `Route inconnue : ${req.method} /api/base${path}` });
     } catch (e) {
+      if (e instanceof NotFound) return send(res, 404, { message: e.message });
+      if (e instanceof BadRequest) return send(res, 400, { message: e.message });
       send(res, 500, { message: (e as Error).message });
     }
   };

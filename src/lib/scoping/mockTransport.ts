@@ -1,9 +1,17 @@
 import { FIELD_BY_KEY, FIELDS, missingRequired, type FieldKey, type FieldValues } from "../../data/fields";
+import { planExchange } from "./need/engine";
+import type { GroqChallenge } from "./need/groqChallenge";
+import { playPlan, sleep as pause } from "./need/stream";
+import type { Plan } from "./need/types";
 import type { ScopingEvent, ScopingRequest, ScopingTransport } from "./protocol";
 
 // Local stand-in for the LLM, so the UI can be built and tuned before the real model is
 // plugged in. It extracts verbatim substrings of the recruiter's message (REC-212) with
 // simple patterns, then streams the same events a real model would.
+//
+// Speedway 01 (« Je challenge le besoin »): a request that carries the need is answered by the
+// need assistant (src/lib/scoping/need/), which fills the need and challenges it. The 11-field
+// mock below stays for the fiche after launch and for the questions asked from the launch screen.
 
 const L = "\\p{L}";
 const APOS = "[’']";
@@ -151,10 +159,45 @@ export interface MockRequest extends ScopingRequest {
   focus?: FieldKey[];
 }
 
+/** The demo trigger is not part of what the assistant reads. */
+function withoutTrigger(text: string): string {
+  return text.replace(/\s*#erreur\b/giu, "").trim();
+}
+
+/** The next exchange of the need (Speedway 01), planned locally; with the challenge Groq wrote, when there is one. */
+export function planNeed(request: ScopingRequest, groq?: GroqChallenge): Plan {
+  return planExchange({
+    text: withoutTrigger(request.text),
+    history: request.history.map((m) => (m.role === "user" ? { ...m, text: withoutTrigger(m.text) } : m)),
+    need: request.need,
+    ...(groq ? { groq } : {}),
+  });
+}
+
+/**
+ * The need assistant, local: « Je lis votre message » for 0.6 s, then the need lines one by one,
+ * the reply word by word and the one-click answers (need/stream.ts). `plan` when already planned.
+ */
+export async function* needReply(request: ScopingRequest, signal: AbortSignal, plan?: Plan): AsyncGenerator<ScopingEvent> {
+  await pause(600, signal);
+  // Demo of the error state: "#erreur" in a message fails its first attempt only.
+  if (/#erreur/i.test(request.text) && !failedOnce.has(request.text)) {
+    failedOnce.add(request.text);
+    yield { type: "error", message: "Je n’ai pas pu lire ce message." };
+    return;
+  }
+  yield* playPlan(plan ?? planNeed(request), signal);
+}
+
 export const mockTransport: ScopingTransport & {
   send(request: MockRequest, signal: AbortSignal): AsyncIterable<ScopingEvent>;
 } = {
   async *send(request: MockRequest, signal: AbortSignal) {
+    if (request.need && request.text.trim()) {
+      yield* needReply(request, signal);
+      return;
+    }
+
     const focus = request.focus ?? [];
 
     // "Ask the checked fields" from the launch screen (02): no user text to read.

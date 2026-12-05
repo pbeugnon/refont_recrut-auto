@@ -22,7 +22,8 @@ export function SpeedwayMark({ size = 28, variant = "brick" }: MarkProps) {
       style={{
         width: size,
         height: size,
-        borderRadius: Math.round((size * 8) / 28),
+        // 27 % of the side, as on the brand board at every size (28 → 8, 64 → 17, 16 → 4).
+        borderRadius: Math.round(size * 0.27),
         background: variant === "brick" ? "var(--color-brick)" : "var(--color-ink)",
       }}
     >

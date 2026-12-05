@@ -69,7 +69,7 @@ const MIGRATION_TARGETS: TargetProfile[] = [
     tag: { kind: "raised", text: "remonté · aucun architecte chez le client" },
     minYears: 8,
     typicalYears: [8, 18],
-    query: { roles: ["Architecte cloud data", "Architecte data"] },
+    query: { roles: ["Architecte cloud data", "Data Architect"] },
     card: {
       experience: "8 ans et plus, dont 3 en architecture data cloud",
       mustKnow: "Concevoir l’architecture cible et la défendre",
@@ -88,7 +88,8 @@ const MIGRATION_TARGETS: TargetProfile[] = [
     checked: true,
     minYears: 7,
     typicalYears: [7, 15],
-    query: { roles: ["Product Owner", "Chef·fe de projet"], skills: ["AWS", "Snowflake", "Terraform"] },
+    // Same queries as the assistant (lib/scoping/need/domains/migration.ts), so the two paths agree.
+    query: { roles: ["Product Owner technique", "Chef·fe de projet"], skills: ["AWS", "Snowflake", "Terraform"] },
     card: {
       experience: "PO ou chef de projet avec un passé d’architecte",
       mustKnow: "Les deux casquettes, produit et technique",
@@ -162,7 +163,8 @@ function migrationNeed(): Need {
       { text: "A déjà mené une migration de données vers le cloud" },
       { text: "AWS" },
       { text: "Secteur banque · apprécié", kind: "appreciated" },
-      { text: "Anglais professionnel" },
+      // Outlined in 03-01b, like « Secteur banque · apprécié ».
+      { text: "Anglais professionnel", kind: "appreciated" },
       { text: "Durée et lieu à préciser", kind: "toClarify" },
     ],
     toClarify: [],

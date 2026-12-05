@@ -25,7 +25,13 @@ export function plural(n: number, one: string, many = `${one}s`): string {
 
 const FOLDED = new Map<string, string>();
 
-/** Lower case without accents, same length as the input (indexes stay valid for highlighting). */
+/** Typographic apostrophes, folded to the one a keyboard types (« d’affaires » is found with « d'affaires »). */
+const APOSTROPHE = /[‘’ʼ]/;
+
+/**
+ * Lower case without accents, typographic apostrophes as « ' », same length as the input (indexes
+ * stay valid for highlighting).
+ */
 export function fold(s: string): string {
   // Plain ASCII folds to itself in lower case; short strings (roles, cities, skills) repeat a lot
   // when the whole base is searched, so they are remembered.
@@ -34,6 +40,10 @@ export function fold(s: string): string {
   if (known !== undefined) return known;
   let out = "";
   for (const ch of s) {
+    if (APOSTROPHE.test(ch)) {
+      out += "'";
+      continue;
+    }
     const f = ch.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
     out += f.length === ch.length ? f : ch;
   }

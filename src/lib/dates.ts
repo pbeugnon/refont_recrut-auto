@@ -69,6 +69,32 @@ export function formatWhen(ts: number): string {
   return `${day}, ${formatTime(ts)}`;
 }
 
+/** The account's default hour for automatic follow-ups (16 · Mon compte). */
+const FOLLOW_UP_DEFAULT = { hour: 9, minute: 0 };
+
+/** « 09:00 » → 9 h 00; anything else (an emptied field) → the default hour. */
+function followUpHour(time: string): { hour: number; minute: number } {
+  const m = /^(\d{1,2}):(\d{2})/.exec(time.trim());
+  if (!m) return FOLLOW_UP_DEFAULT;
+  const hour = Number(m[1]);
+  const minute = Number(m[2]);
+  return hour < 24 && minute < 60 ? { hour, minute } : FOLLOW_UP_DEFAULT;
+}
+
+/**
+ * When the next automatic follow-up leaves after `after`: at the hour set in Mon compte
+ * (« Heure d’envoi des relances automatiques », `followUpTime`), on working days only.
+ */
+export function nextFollowUp(after: number, followUpTime = "09:00"): number {
+  const { hour, minute } = followUpHour(followUpTime);
+  const d = new Date(after);
+  d.setHours(hour, minute, 0, 0);
+  if (d.getTime() <= after) d.setDate(d.getDate() + 1);
+  // Saturday and Sunday: Monday.
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+
 /** Minutes from now (negative when past). */
 export function minutesUntil(ts: number): number {
   return Math.round((ts - Date.now()) / 60_000);

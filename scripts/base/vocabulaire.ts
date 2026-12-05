@@ -178,6 +178,8 @@ export interface Role {
   skills?: string[];
   /** Poste d'encadrement : « Management d’équipe » probable. */
   lead?: boolean;
+  /** Compétences que certain·es seulement apportent : [compétence, probabilité]. */
+  sometimes?: [string, number][];
 }
 
 export interface MissionTheme {
@@ -225,15 +227,18 @@ export const FAMILIES: Family[] = [
     weight: 22,
     roles: [
       { title: "Data Analyst", min: 0, max: 7, weight: 3, skills: ["SQL", "Power BI", "Excel avancé", "Tableau"] },
-      { title: "Data Engineer", min: 1, max: 9, weight: 4, skills: ["Python", "SQL", "Spark", "Airflow", "Kafka"] },
+      { title: "Data Engineer", min: 1, max: 9, weight: 4, skills: ["Python", "SQL", "Spark", "Airflow", "Kafka"], sometimes: [["Méthodes agiles", 0.06]] },
       { title: "Analytics Engineer", min: 2, max: 9, weight: 2, skills: ["dbt", "SQL", "Snowflake", "Looker"] },
       { title: "Data Scientist", min: 1, max: 10, weight: 2.5, skills: ["Python", "Machine learning", "SQL"] },
       { title: "Machine Learning Engineer", min: 3, max: 12, weight: 1.2, skills: ["Python", "Machine learning", "Docker", "MLflow"] },
       { title: "Consultant·e BI", min: 1, max: 12, weight: 2, skills: ["Power BI", "SQL", "Qlik", "Talend"] },
-      { title: "Lead Data Engineer", min: 6, max: 15, weight: 1.5, skills: ["Python", "Spark", "Airflow", "Snowflake"], lead: true },
+      // Certain·es ont déjà tenu le backlog de leur équipe (« PO Data Engineer »).
+      { title: "Lead Data Engineer", min: 6, max: 15, weight: 1.5, skills: ["Python", "Spark", "Airflow", "Snowflake"], lead: true, sometimes: [["Méthodes agiles", 0.25]] },
       { title: "Data Architect", min: 8, max: 20, weight: 1, skills: ["Snowflake", "Databricks", "AWS", "Modélisation"] },
       { title: "Architecte cloud data", min: 8, max: 22, weight: 0.8, skills: ["Snowflake", "AWS", "Terraform", "Databricks"] },
       { title: "PO Data", min: 4, max: 14, weight: 1.2, skills: ["Méthodes agiles", "SQL", "Jira"] },
+      // Un PO au passé technique (« PO technique, profil architecte ») : rare.
+      { title: "Product Owner technique", min: 5, max: 14, weight: 0.45, skills: ["Méthodes agiles", "AWS", "Jira", "Snowflake", "Terraform"] },
       { title: "Data Manager", min: 7, max: 18, weight: 0.8, skills: ["Gouvernance des données", "SQL"], lead: true },
       { title: "Responsable BI", min: 8, max: 20, weight: 0.8, skills: ["Power BI", "SQL", "Talend"], lead: true },
       { title: "Head of Data", min: 10, max: 25, weight: 0.6, skills: ["Gouvernance des données", "Snowflake"], lead: true },
@@ -802,4 +807,37 @@ export const MEETING_TOPICS: { key: string; ask: string[]; answer: string[] }[] 
   { key: "rythme", ask: ["Quel rythme sur site ?"], answer: ["{rhythm}.", "On demande {rhythm_lc}, le reste en télétravail."] },
   { key: "budget", ask: ["Avez-vous une enveloppe en tête ?", "Côté budget, où en êtes-vous ?"], answer: ["On a prévu {budget_lc}.", "Notre budget, c’est {budget_lc}. On peut en discuter."] },
   { key: "reussite", ask: ["À quoi ressemble une réussite à 6 mois ?"], answer: ["{success}", "Si dans 6 mois on a {success_lc}, on aura gagné."] },
+];
+
+// ---------- Caisse Rhodanienne, le client de la démonstration ----------
+// 01c « Ce que l’on sait déjà du client » : « 2 missions passées avec Diametral, dont une
+// migration de reporting en 2025. Dernier cadrage : mars 2026, avec Hélène Vasseur. »
+
+/** La mission de 2025, écrite pour ce client seulement : elle n'est jamais tirée au hasard. */
+export const REPORTING_MIGRATION: MissionTheme = {
+  name: "migration de reporting",
+  success: "Les rapports de pilotage tous migrés, et l’ancien outil coupé pour la finance.",
+  objet: "Migration du reporting de pilotage vers Power BI",
+  equipe: "Une équipe BI de 3 personnes, des référents dans chaque direction",
+  manque: "Quelqu’un pour mener la migration, rapport par rapport",
+  nonNegociable: "Une migration de reporting déjà menée de bout en bout",
+  tasks: ["Recenser les rapports et leurs usages", "Migrer les rapports par lots, avec les directions", "Couper l’ancien outil avec la finance"],
+  targets: [
+    { title: "Consultant·e BI", pitch: "Migre les rapports sans casser l’existant.", risk: "Risque : connaissance bancaire à vérifier.", fit: 4 },
+    { title: "PO Data", pitch: "Tient le plan de migration avec les directions.", risk: "Risque : moins à l’aise sur Power BI.", fit: 3 },
+    { title: "Data Analyst", pitch: "Renfort sur la recette des rapports.", risk: "Trop junior pour porter la migration.", fit: 2 },
+  ],
+  common: ["Power BI", "SQL", "Secteur banque ou assurance"],
+  skills: ["Power BI", "SQL", "Talend"],
+};
+
+/** Mars 2026 : point de cadrage de la suite de la mission, avec la DSI adjointe seule. */
+export const FOLLOW_UP_LINES: { speaker: "owner" | "client"; text: string }[] = [
+  { speaker: "owner", text: "Merci de prendre ce temps. Où en est la migration du reporting ?" },
+  { speaker: "client", text: "Les rapports de pilotage sont tous passés sur Power BI, et la finance a coupé l’ancien outil en janvier." },
+  { speaker: "owner", text: "Qu’est-ce qui reste à faire ?" },
+  { speaker: "client", text: "Les indicateurs de risque, et documenter toute la chaîne. On garde la même personne jusqu’à l’été." },
+  { speaker: "owner", text: "Très bien. Et ensuite ?" },
+  { speaker: "client", text: "On aura sans doute un besoin plus large sur la donnée, avec Thomas Roux. On en reparle d’ici la fin de l’année." },
+  { speaker: "owner", text: "Entendu, je le note et je reviens vers vous." },
 ];

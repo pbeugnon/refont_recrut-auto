@@ -23,12 +23,14 @@ import {
   CONTACT_ROLES,
   FAMILIES,
   FIXED_COMPANIES,
+  FOLLOW_UP_LINES,
   FOLLOW_UPS,
   LANGUAGES,
   MEETING_TOPICS,
   NOMS,
   PRENOMS,
   REPLIES,
+  REPORTING_MIGRATION,
   ROOTS,
   SECTORS,
   SLOT_MESSAGES,
@@ -36,7 +38,7 @@ import {
 import type { Area, Family, FamilyId, MissionTheme, Role, Weighted } from "./vocabulaire.ts";
 
 /** À augmenter dès que le schéma ou la génération change : `--si-perimee` régénère alors. */
-export const VERSION = 1;
+export const VERSION = 2;
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const argv = process.argv.slice(2);
@@ -155,9 +157,10 @@ function weekdayOf(day: number): number {
   return new Date(Y, M, D + day).getDay();
 }
 // Jours ouvrés autour de l'ancre : on compte en jours ouvrés, pour que le lundi ne reçoive pas
-// tout ce qui tomberait un week-end.
+// tout ce qui tomberait un week-end. Huit ans en arrière : l'historique daté de Caisse
+// Rhodanienne (2024, 2025) y reste quel que soit le jour de génération.
 const WD: number[] = [];
-for (let d = -1500; d <= 500; d++) if (weekdayOf(d) !== 0 && weekdayOf(d) !== 6) WD.push(d);
+for (let d = -3000; d <= 500; d++) if (weekdayOf(d) !== 0 && weekdayOf(d) !== 6) WD.push(d);
 const WD_INDEX = new Map(WD.map((d, i) => [d, i]));
 /** Rang (dans WD) du jour ouvré égal ou suivant. */
 function wdi(day: number): number {
@@ -196,6 +199,23 @@ function after(ms: number, a: number, b: number, r: Rnd): number {
 /** Jamais dans le futur : au plus tard quelques minutes avant la génération. */
 function past(ms: number, r: Rnd): number {
   return Math.min(ms, NOW_MS - r.int(2, 90) * MIN);
+}
+// Son propre tirage : ramener un fait dans le passé ne décale pas le hasard des autres.
+const clockRnd = rnd("horloge");
+/** Un moment strictement entre `a` et `b` : pour un fait tiré après `b` (aujourd'hui, l'arrêt d'une campagne). */
+function within(a: number, b: number): number {
+  return Math.round(a + (b - a) * clockRnd.range(0.2, 0.85));
+}
+/** `t` ramené aux heures de bureau (8 h – 19 h, en semaine) sans sortir de [`a`, `b`] : avant `t` d'abord, sinon après. */
+function officeHours(t: number, a: number, b: number): number {
+  const open = (ms: number) => {
+    const d = new Date(ms);
+    return d.getDay() % 6 !== 0 && d.getHours() >= 8 && d.getHours() < 19;
+  };
+  if (open(t)) return t;
+  for (let s = t - 15 * MIN; s > a; s -= 15 * MIN) if (open(s)) return s;
+  for (let s = t + 15 * MIN; s < b; s += 15 * MIN) if (open(s)) return s;
+  return t;
 }
 function ym(ms: number): string {
   const d = new Date(ms);
@@ -241,7 +261,23 @@ const lowerTitle = (t: string) => t.split(" ").map((w) => (KEEP_WORDS.has(w) || 
 const uc = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 /** « 1 ans » → « 1 an ». */
 const years1 = (s: string) => s.replace(/(?<![\d,])1 ans(?![\p{L}\d])/gu, "1 an");
-const fill = (tpl: string, vars: Record<string, string | number>) => years1(tpl.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? "")));
+// Élision : « d’API de paiement », « d’ingénieur·e cloud », « d’Hélène », « d’HRBP » (h dit « ache »),
+// mais « de huit » ou « de head of data » (h aspiré).
+const MUTE_H = /^(?:hélène|hébergement|historique|homologation|humain|harmonisation|habilitation|hôpita|hrbp)/iu;
+const elides = (word: string) => /^[aeiouàâäéèêëîïôöûüœæ]/iu.test(word) || MUTE_H.test(word);
+/** « de » devant un mot : « de Snowflake », « d’API de paiement ». */
+const deFr = (word: string) => (elides(word) ? `d’${word}` : `de ${word}`);
+/** Remplit `{clé}` ; « de {clé} », « le {clé} », « la {clé} » ou « que {clé} » s'élident devant une voyelle. */
+const fill = (tpl: string, vars: Record<string, string | number>) =>
+  years1(
+    tpl.replace(/(?:(?<![\p{L}\p{N}])([DdLl]e|[Ll]a|[Qq]ue) )?\{(\w+)\}/gu, (_, word: string | undefined, k: string) => {
+      const value = String(vars[k] ?? "");
+      if (!word) return value;
+      return elides(value) ? `${word.slice(0, -1)}’${value}` : `${word} ${value}`;
+    }),
+  );
+/** Sans doublon, dans l'ordre de première apparition. */
+const unique = <T>(xs: readonly T[]): T[] => [...new Set(xs)];
 const slug = (s: string) =>
   s
     .normalize("NFD")
@@ -322,15 +358,19 @@ interface TeamRow {
   load: number;
 }
 
+// Comme dans l'application (src/data/team.ts). Les parts suivent les rôles. Celle de Pierre est
+// réglée pour qu'il mène autant de campagnes passées qu'avant (~54, dont les deux de la Caisse
+// Rhodanienne) : ses campagnes en cours sont celles de la démonstration, pas de la base.
 const TEAM: TeamRow[] = [
-  { id: "pierre", first: "Pierre", last: "Beugnon", title: "Recruteur", role: "recruteur", site: "Lyon", load: 1 },
+  { id: "pierre", first: "Pierre", last: "Beugnon", title: "Recruteur", role: "recruteur", site: "Lyon", load: 1.2 },
   { id: "nadia", first: "Nadia", last: "Benoît", title: "Chargé·e de recrutement", role: "recruteur", site: "Lyon", load: 1.3 },
-  { id: "julie", first: "Julie", last: "Roche", title: "Chargé·e de recrutement", role: "recruteur", site: "Paris", load: 1.2 },
+  { id: "julie", first: "Julie", last: "Roche", title: "Business Manager", role: "business_manager", site: "Paris", load: 0.7 },
   { id: "marc", first: "Marc", last: "Dupuis", title: "Business Manager", role: "business_manager", site: "Lyon", load: 0.7 },
   { id: "claire", first: "Claire", last: "Lenoir", title: "Business Manager", role: "business_manager", site: "Paris", load: 0.7 },
 ];
 for (const [title, role, site, load] of [
-  ["Chargé·e de recrutement", "recruteur", "Paris", 1.1],
+  // Mina Conti, désormais seule au recrutement à Paris, mène aussi ce que menait Julie Roche.
+  ["Chargé·e de recrutement", "recruteur", "Paris", 1.6],
   ["Chargé·e de recrutement", "recruteur", "Lyon", 0.9],
   ["Business Manager", "business_manager", "Lyon", 0.6],
   ["Business Manager", "business_manager", "Paris", 0.6],
@@ -405,10 +445,20 @@ while (companies.filter((c) => c.isClient).length < N_CLIENTS && weightedClients
   );
 }
 const clients = companies.filter((c) => c.isClient);
+
+// Caisse Rhodanienne, le client de la démonstration. 01c « Ce que l’on sait déjà du client » :
+// « client depuis 2023 », « 2 missions passées avec Diametral, dont une migration de reporting en
+// 2025. Dernier cadrage : mars 2026, avec Hélène Vasseur. » Ces dates-là sont fixes, et non
+// relatives à l'ancre : la maquette les écrit en toutes lettres, et le décalage du serveur (les
+// quelques jours écoulés depuis la génération) les laisse dans la même année, le cadrage en mars.
+const CAISSE = companies.find((c) => c.name === "Caisse Rhodanienne")!;
+const CAISSE_SINCE_MS = new Date(2023, 2, 14, 9).getTime(); // mardi 14 mars 2023
+
 for (const c of clients) {
   const local = BMS.filter((b) => (c.area === "Île-de-France" ? b.site === "Paris" : b.site !== "Paris"));
-  c.accountManager = c.name === "Caisse Rhodanienne" ? "marc" : coRnd.pick(local.length ? local : BMS).id;
-  c.sinceMs = at(-coRnd.int(60, 2400), 9);
+  c.accountManager = c === CAISSE ? "marc" : coRnd.pick(local.length ? local : BMS).id;
+  const since = at(-coRnd.int(60, 2400), 9);
+  c.sinceMs = c === CAISSE ? CAISSE_SINCE_MS : since;
 }
 const companiesBySector = new Map<string, Company[]>();
 for (const c of companies) {
@@ -621,6 +671,7 @@ function makeProfile(n: number, named?: (typeof NAMED_PROFILES)[number]): Profil
     for (const s of role.skills ?? []) if (r.chance(0.85)) add(s);
     for (const s of family.core) if (r.chance(0.8)) add(s);
     if (role.lead && r.chance(0.75)) add("Management d’équipe");
+    for (const [s, p] of role.sometimes ?? []) if (r.chance(p)) add(s);
     for (const s of r.sample(family.extra, r.int(1, 5))) if (skills.length < 9) add(s);
     if (skills.length < 3) for (const s of r.sample(family.extra, 3)) add(s);
   }
@@ -640,7 +691,8 @@ function makeProfile(n: number, named?: (typeof NAMED_PROFILES)[number]): Profil
     : r.chance(0.65)
       ? `${role.title} chez ${company}`
       : `${role.title} · ${s.join(", ")}`;
-  const about = sentences(fill(r.pick(family.about), { role: role.title, years, s1: skillWord(s[0] ?? ""), s2: skillWord(s[1] ?? s[0] ?? ""), sector: lowerSector(sector) }));
+  // Les phrases disent déjà « secteur {sector} » : « Secteur public » y devient « public ».
+  const about = sentences(fill(r.pick(family.about), { role: role.title, years, s1: skillWord(s[0] ?? ""), s2: skillWord(s[1] ?? s[0] ?? ""), sector: lowerSector(sector).replace(/^secteur /u, "") }));
   const summary = role.lead && r.chance(0.5)
     ? `${skillsFr(s.slice(0, 2))} ; équipe de ${r.pick(["quatre", "cinq", "six", "huit", "douze"])}`
     : r.pick([
@@ -687,7 +739,7 @@ function makeProfile(n: number, named?: (typeof NAMED_PROFILES)[number]): Profil
     situation: "never",
     lastContactMs: null,
   };
-  p.readMs = past(Math.max(p.addedMs, workAt(workdayBack((readDay * 5) / 7), r, 7, 20)), r);
+  p.readMs = Math.max(p.addedMs, past(Math.max(p.addedMs, workAt(workdayBack((readDay * 5) / 7), r, 7, 20)), r));
   if (named) forcedSituation.set(n, named.situation);
   makeExperiences(p, r);
   return p;
@@ -751,7 +803,7 @@ while (consultants.length < N_CONSULTANTS) {
     family,
     role: role.title,
     years,
-    skills: r.sample([...(role.skills ?? []), ...family.core, ...family.extra], r.int(3, 6)),
+    skills: r.sample(unique([...(role.skills ?? []), ...family.core, ...family.extra]), r.int(3, 6)),
     city,
     status: onMission && end! > NOW_MS ? "mission" : "intercontrat",
     clientId: onMission ? client.id : null,
@@ -810,6 +862,10 @@ interface Campaign {
   lastActivityMs: number;
   scopingMessages: number;
   fieldsUnderstood: number;
+  /** Historique écrit à la main : qui parlait pour le client à la réunion de cadrage. */
+  speakers?: string[];
+  /** Historique écrit à la main : un cadrage plus tard sur la même mission (la suite). */
+  followUp?: { heldMs: number; speakers: string[] };
 }
 interface CandidateRow {
   id: string;
@@ -953,7 +1009,7 @@ function whyFor(c: Campaign, p: Profile, r: Rnd): string {
     p.freelance ? `${p.role.title} freelance ; ${extra}` : `${p.role.title} chez ${p.company} ; ${extra}`,
     `${sectorLead(p.sector)}, ${skillsFr(s)}`,
   ];
-  if (c.theme) options.push(`A déjà mené une mission de ${c.theme.name} ; ${extra}`);
+  if (c.theme) options.push(`A déjà mené une mission ${deFr(c.theme.name)} ; ${extra}`);
   if (p.role.lead) options.push(`${skillsFr(s)} ; équipe de ${r.pick(["quatre", "cinq", "six", "huit"])}`);
   return uc(r.pick(options));
 }
@@ -976,7 +1032,7 @@ function approachText(cand: CandidateRow, r: Rnd): string {
     duration: c.duration ? lc(c.duration.split(",")[0]) : "plusieurs mois",
     city: c.city,
     objet_lc: c.theme ? lc(c.theme.objet) : lc(c.title),
-    objet_def: c.theme ? definite(c.theme.objet) : `le poste de ${lowerTitle(c.title)}`,
+    objet_def: c.theme ? definite(c.theme.objet) : `le poste ${deFr(lowerTitle(c.title))}`,
     start: c.start ? c.start.charAt(0).toLowerCase() + c.start.slice(1) : "début de trimestre",
     title: lowerTitle(c.title),
     sender,
@@ -1026,30 +1082,90 @@ function fieldsJson(c: Campaign): string {
     skills: joinFr(c.skills.slice(0, 3)),
     languages: c.languages,
     contract: c.kind === "mission" ? `Mission, ${lc(c.duration?.split(",")[0] ?? "6 mois")}` : "CDI",
-    ...(c.sectorLabel ? { sectors: lc(c.sectorLabel) } : {}),
+    // Le nom seul, en minuscule, comme dans l'application (« banque ») : elle écrit « venant du secteur … ».
+    ...(c.sectorLabel ? { sectors: lowerSector(c.sectorLabel).replace(/^secteur /u, "") } : {}),
   });
 }
 
-for (let k = 1; k <= N_CAMPAIGNS; k++) {
-  const r = cpRnd;
+/** Une campagne écrite à la main : une mission pourvue, datée, née d'une réunion de cadrage. */
+interface FixedCampaign {
+  family: Family;
+  theme: MissionTheme;
+  client: Company;
+  owner: TeamRow;
+  /** La réunion de cadrage, qui crée la campagne. */
+  createdMs: number;
+  speakers: string[];
+  followUp?: Campaign["followUp"];
+}
+
+// Caisse Rhodanienne : ses deux missions passées (voir CAISSE), menées par Pierre avec Marc Dupuis,
+// son Business Manager. Aucune campagne tirée au hasard ne la vise.
+const DATA_FAMILY = FAMILIES.find((f) => f.id === "data")!;
+const PIERRE = TEAM.find((t) => t.id === "pierre")!;
+const CAISSE_HISTORY: FixedCampaign[] = [
+  {
+    family: DATA_FAMILY,
+    theme: DATA_FAMILY.themes.find((t) => t.name === "reporting réglementaire")!,
+    client: CAISSE,
+    owner: PIERRE,
+    createdMs: new Date(2024, 3, 9, 10).getTime(), // mardi 9 avril 2024
+    speakers: ["Hélène Vasseur", "Thomas Roux"],
+  },
+  {
+    family: DATA_FAMILY,
+    theme: REPORTING_MIGRATION,
+    client: CAISSE,
+    owner: PIERRE,
+    createdMs: new Date(2025, 8, 16, 10).getTime(), // mardi 16 septembre 2025
+    speakers: ["Hélène Vasseur", "Thomas Roux"],
+    // « Dernier cadrage : mars 2026, avec Hélène Vasseur » : la suite de cette mission, avec elle seule.
+    followUp: { heldMs: new Date(2026, 2, 10, 10).getTime(), speakers: ["Hélène Vasseur"] }, // mardi 10 mars 2026
+  },
+];
+const RANDOM_CLIENTS = clients.filter((c) => c !== CAISSE);
+
+interface CampaignDraw {
+  createdDay: number;
+  status: CampaignStatus;
+  owner: TeamRow;
+  family: Family;
+  kind: "mission" | "cdi";
+  theme?: MissionTheme;
+  client?: Company;
+}
+
+/** Âge, statut, responsable, métier et client d'une campagne tirée au hasard. */
+function drawCampaign(k: number, r: Rnd): CampaignDraw {
   // Quelques campagnes en cadrage chez les collègues, puis deux ans d'historique.
-  const ageWork = k <= Math.max(3, Math.round(5 * SCALE)) ? r.int(0, 1) : Math.round(520 * Math.pow(r(), 1.35));
+  const early = k <= Math.max(3, Math.round(5 * SCALE));
+  const ageWork = early ? r.int(0, 1) : Math.round(520 * Math.pow(r(), 1.35));
   const createdDay = workdayBack(ageWork);
   const ageDays = -createdDay;
   // Statut selon l'âge de la campagne.
   let status: CampaignStatus;
-  if (k <= Math.max(3, Math.round(5 * SCALE))) status = "scoping";
+  if (early) status = "scoping";
   else if (ageDays <= 2) status = r.chance(0.55) ? "scoping" : "searching";
   else if (ageDays <= 6) status = r.chance(0.25) ? "searching" : "active";
   else if (ageDays <= 80) status = r.chance(0.8) ? "active" : "closed";
   else status = "closed";
   let owner = r.weighted(OWNER_W);
-  // Les campagnes en cours de Pierre sont celles de la démonstration (store) : ici, son historique.
-  while (owner.id === "pierre" && status !== "closed") owner = r.weighted(OWNER_W);
+  // Les campagnes en cours de Pierre sont celles de la démonstration (store) : ici, son historique,
+  // assez ancien pour être bouclé (close trop jeune, une campagne rouvre faute de signature).
+  while (owner.id === "pierre" && (status !== "closed" || ageDays <= 80)) owner = r.weighted(OWNER_W);
   const family = r.weighted(CAMPAIGN_FAMILY_W);
   const kind: "mission" | "cdi" = family.themes.length && r.chance(0.55) ? "mission" : "cdi";
   const theme = kind === "mission" ? r.pick(family.themes) : undefined;
-  const client = kind === "mission" ? r.weighted(clients.map((c) => [c, c.area === siteArea(owner.site).label ? 6 : 1] as Weighted<Company>)) : undefined;
+  const site = siteArea(owner.site).label;
+  const client = kind === "mission" ? r.weighted(RANDOM_CLIENTS.map((c) => [c, c.area === site ? 6 : 1] as Weighted<Company>)) : undefined;
+  return { createdDay, status, owner, family, kind, theme, client };
+}
+
+function makeCampaign(k: number, r: Rnd, fixed?: FixedCampaign): void {
+  const { createdDay, status, owner, family, kind, theme, client }: CampaignDraw = fixed
+    ? { ...fixed, createdDay: dayOf(fixed.createdMs), status: "closed", kind: "mission" }
+    : drawCampaign(k, r);
+  const ageDays = -createdDay;
   const area = client ? areaOfCity.get(client.city) ?? siteArea(owner.site) : siteArea(owner.site);
   const city = client ? client.city : owner.site;
   const local = BMS.filter((b) => b.site === owner.site);
@@ -1071,14 +1187,17 @@ for (let k = 1; k <= N_CAMPAIGNS; k++) {
   }
   const targetRoles = family.roles.filter((x) => targets.some((t) => t.title === x.title));
   const [expMin, expMax] = expRange(targetRoles.length ? targetRoles : family.roles, r);
-  const skills = theme ? theme.skills : r.sample([...(targetRoles[0]?.skills ?? []), ...family.core], 3);
+  const skills = theme ? theme.skills : r.sample(unique([...(targetRoles[0]?.skills ?? []), ...family.core]), 3);
   const title = theme ? `Mission ${theme.name}` : targets[0].title;
   const name = theme ? `${title} · ${client!.name}` : title;
-  const origin: Origin = kind === "mission"
-    ? r.weighted([["written", 35], ["voice", 15], ["meeting", 35], ["jobPosting", 8], ["reuse", 7]] as Weighted<Origin>[])
-    : r.weighted([["written", 50], ["voice", 15], ["meeting", 10], ["jobPosting", 18], ["reuse", 7]] as Weighted<Origin>[]);
-  const createdMs = past(workAt(createdDay, r, 8, 17), r);
-  const launchedMs = status === "scoping" ? null : past(origin === "meeting" ? after(createdMs, 0, 2, r) : createdMs + r.int(15, 150) * MIN, r);
+  const origin: Origin = fixed
+    ? "meeting"
+    : kind === "mission"
+      ? r.weighted([["written", 35], ["voice", 15], ["meeting", 35], ["jobPosting", 8], ["reuse", 7]] as Weighted<Origin>[])
+      : r.weighted([["written", 50], ["voice", 15], ["meeting", 10], ["jobPosting", 18], ["reuse", 7]] as Weighted<Origin>[]);
+  const createdMs = fixed ? fixed.createdMs : past(workAt(createdDay, r, 8, 17), r);
+  // Jamais lancée avant d'être commencée (une campagne commencée il y a quelques minutes).
+  const launchedMs = status === "scoping" ? null : Math.max(createdMs + MIN, past(origin === "meeting" ? after(createdMs, 0, 2, r) : createdMs + r.int(15, 150) * MIN, r));
   const budgetMid = theme ? tjmFor(family, (expMin + expMax) / 2, area.label, r) : 0;
   const c: Campaign = {
     n: k,
@@ -1116,6 +1235,7 @@ for (let k = 1; k <= N_CAMPAIGNS; k++) {
     lastActivityMs: launchedMs ?? createdMs,
     scopingMessages: r.int(2, 9),
     fieldsUnderstood: status === "scoping" ? r.int(2, 8) : r.int(8, 11),
+    ...(fixed ? { speakers: fixed.speakers, followUp: fixed.followUp } : {}),
   };
   c.read = status === "searching" ? Math.round(c.eligible * r.range(0.15, 0.9)) : c.eligible;
 
@@ -1125,7 +1245,7 @@ for (let k = 1; k <= N_CAMPAIGNS; k++) {
     t.total = Math.max(t.inBase + 5, Math.round((t.inBase + r.int(3, 12)) * r.range(5, 11)));
   }
   campaigns.push(c);
-  if (status === "scoping") continue;
+  if (status === "scoping") return;
 
   // Scénario : une campagne pourvue mène un·e candidat·e jusqu'à la signature ; une campagne
   // arrêtée s'interrompt ; une campagne en cours vit jusqu'à aujourd'hui.
@@ -1133,7 +1253,7 @@ for (let k = 1; k <= N_CAMPAIGNS; k++) {
   let plannedOutcome: "pourvue" | "arretee" | null = null;
   let stopMs: number | null = null;
   if (status === "closed") {
-    plannedOutcome = r.chance(0.6) ? "pourvue" : "arretee";
+    plannedOutcome = fixed || r.chance(0.6) ? "pourvue" : "arretee";
     if (plannedOutcome === "arretee") {
       stopMs = Math.min(NOW_MS - DAY, after(launchedMs!, 8, Math.max(9, Math.min(80, ageDays - 1)), r));
       c.stopReason = r.pick(STOP_REASONS);
@@ -1177,8 +1297,10 @@ for (let k = 1; k <= N_CAMPAIGNS; k++) {
       cand.stage = cand.status === "draft_ready" ? "brouillon" : "a_approcher";
       continue;
     }
-    if (r.chance(0.03)) {
-      cand.removedMs = Math.min(horizon, after(cand.addedMs, 0, 4, r));
+    // Retiré·e par le recruteur dans les jours qui suivent, avant aujourd'hui (ou l'arrêt de la campagne).
+    if (r.chance(0.03) && horizon - cand.addedMs > 2 * MIN) {
+      const removedAt = after(cand.addedMs, 0, 4, r);
+      cand.removedMs = officeHours(removedAt < horizon - MIN ? removedAt : within(cand.addedMs, horizon - MIN), cand.addedMs, horizon - MIN);
       cand.stage = "retire";
       cand.lastMs = cand.removedMs;
       continue;
@@ -1261,7 +1383,10 @@ for (let k = 1; k <= N_CAMPAIGNS; k++) {
         if (created > horizon) break;
         const sent = after(created, 1, 2, r);
         const decided = after(sent, 2, 9, r);
-        const st: OfferRow["status"] = plannedOutcome === "pourvue" ? "refusee" : sent > NOW_MS ? "validation" : decided > horizon ? (r.chance(0.5) ? "envoyee" : "signature") : "refusee";
+        // Refusée si la réponse est déjà venue ; sinon encore en cours (jamais acceptée quand une
+        // autre personne sera retenue).
+        const st: OfferRow["status"] =
+          sent > NOW_MS ? "validation" : decided <= horizon ? "refusee" : plannedOutcome === "pourvue" ? "envoyee" : r.chance(0.5) ? "envoyee" : "signature";
         offers.push({
           id: `of-${pad(offers.length + 1, 5)}`,
           candidate: cand,
@@ -1280,56 +1405,84 @@ for (let k = 1; k <= N_CAMPAIGNS; k++) {
     }
   }
 
-  // La personne retenue : un parcours complet jusqu'à la signature.
+  // La personne retenue : un parcours complet jusqu'à la signature, arrêté à aujourd'hui. Rien
+  // n'est daté après la génération, sauf l'entretien suivant s'il est déjà prévu.
   if (plannedOutcome === "pourvue" && theCands.length) {
     const eligibleHire = theCands.filter((x) => !x.removedMs);
-    const hire = eligibleHire.find((x) => x.intent === "interested") ?? eligibleHire[0] ?? theCands[0];
+    // Une mission écrite à la main retient le métier visé en premier, dans sa fourchette d'expérience.
+    const credible = fixed ? eligibleHire.filter((x) => x.profile.role.title === targets[0].title && x.profile.years >= expMin && x.profile.years <= expMax) : [];
+    const hire = credible.find((x) => x.intent === "interested") ?? credible[0] ?? eligibleHire.find((x) => x.intent === "interested") ?? eligibleHire[0] ?? theCands[0];
     // Repartir de zéro pour cette personne.
     for (let i = messages.length - 1; i >= m0; i--) if (messages[i].candidate === hire) messages.splice(i, 1);
     for (let i = interviews.length - 1; i >= i0; i--) if (interviews[i].candidate === hire) interviews.splice(i, 1);
     for (let i = offers.length - 1; i >= o0; i--) if (offers[i].candidate === hire) offers.splice(i, 1);
     hire.removedMs = null;
+    hire.approachedMs = hire.repliedMs = null;
+    hire.intent = null;
+    // Pas encore approché·e : le message attend, prêt.
+    hire.status = "draft_ready";
+    hire.stage = "brouillon";
     const p = hire.profile;
+    let signed: number | null = null;
     const approachAt = after(launchedMs!, 1, 5, r);
-    const replyAt = after(approachAt, 0, 3, r);
-    const slotsAt = after(replyAt, 0, 1, r);
-    hire.approachedMs = approachAt;
-    hire.repliedMs = replyAt;
-    hire.intent = "interested";
-    hire.status = "replied";
-    messages.push({ candidate: hire, direction: "out", kind: "approche", sentMs: approachAt, edited: r.chance(0.59) ? 1 : 0, authorId: sender, body: approachText(hire, r) });
-    messages.push({ candidate: hire, direction: "in", kind: "reponse", sentMs: replyAt, edited: null, authorId: null, body: r.pick(REPLIES.interested) });
-    messages.push({ candidate: hire, direction: "out", kind: "creneaux", sentMs: slotsAt, edited: 0, authorId: sender, body: fill(r.pick(SLOT_MESSAGES), { first: p.first, interviewer: `${c.bm.first} ${c.bm.last}`, sender: c.owner.first }) });
-    let prev = slotsAt;
-    const rounds = r.chance(0.5) ? 3 : 2;
-    for (let i = 1; i <= rounds; i++) {
-      const when = workAt(addWorkdays(dayOf(prev), r.int(i === 1 ? 2 : 3, i === 1 ? 5 : 7)), r, 9, 17);
-      interviews.push({
-        id: `en-${pad(interviews.length + 1, 6)}`,
-        candidate: hire,
-        n: i,
-        interviewerId: i === 1 ? c.owner.id : c.bm.id,
-        scheduledMs: when,
-        durationMin: r.pick([45, 60, 60, 90]),
-        mode: r.weighted([["visio", 6], ["sur site", 3], ["téléphone", 1]] as Weighted<string>[]),
-        status: when <= NOW_MS ? "mene" : "prevu",
-        decision: when <= NOW_MS ? "go" : null,
-        transcript: when <= NOW_MS ? (r.chance(0.95) ? 1 : 0) : null,
-      });
-      prev = when;
+    if (approachAt <= NOW_MS) {
+      messages.push({ candidate: hire, direction: "out", kind: "approche", sentMs: approachAt, edited: r.chance(0.59) ? 1 : 0, authorId: sender, body: approachText(hire, r) });
+      hire.approachedMs = approachAt;
+      hire.status = "sent";
+      hire.stage = "approche";
+      const replyAt = after(approachAt, 0, 3, r);
+      if (replyAt <= NOW_MS) {
+        messages.push({ candidate: hire, direction: "in", kind: "reponse", sentMs: replyAt, edited: null, authorId: null, body: r.pick(REPLIES.interested) });
+        hire.repliedMs = replyAt;
+        hire.intent = "interested";
+        hire.status = "replied";
+        hire.stage = "repondu";
+        const slotsAt = after(replyAt, 0, 1, r);
+        if (slotsAt <= NOW_MS) {
+          messages.push({ candidate: hire, direction: "out", kind: "creneaux", sentMs: slotsAt, edited: 0, authorId: sender, body: fill(r.pick(SLOT_MESSAGES), { first: p.first, interviewer: `${c.bm.first} ${c.bm.last}`, sender: c.owner.first }) });
+          hire.stage = "creneaux";
+          let prev = slotsAt;
+          let allDone = true;
+          const rounds = r.chance(0.5) ? 3 : 2;
+          for (let i = 1; i <= rounds; i++) {
+            const when = workAt(addWorkdays(dayOf(prev), r.int(i === 1 ? 2 : 3, i === 1 ? 5 : 7)), r, 9, 17);
+            const done = when <= NOW_MS;
+            interviews.push({
+              id: `en-${pad(interviews.length + 1, 6)}`,
+              candidate: hire,
+              n: i,
+              interviewerId: i === 1 ? c.owner.id : c.bm.id,
+              scheduledMs: when,
+              durationMin: r.pick([45, 60, 60, 90]),
+              mode: r.weighted([["visio", 6], ["sur site", 3], ["téléphone", 1]] as Weighted<string>[]),
+              status: done ? "mene" : "prevu",
+              decision: done ? "go" : null,
+              transcript: done ? (r.chance(0.95) ? 1 : 0) : null,
+            });
+            hire.stage = "entretien";
+            prev = when;
+            // L'entretien suivant ne se fixe qu'une fois celui-ci mené.
+            if (!done) {
+              allDone = false;
+              break;
+            }
+          }
+          const created = after(prev, 1, 3, r);
+          // L'offre s'écrit après le dernier entretien : pas encore, si c'est pour plus tard.
+          if (allDone && created <= NOW_MS) {
+            const sent = after(created, 1, 2, r);
+            const signedAt = after(sent, 2, 8, r);
+            const st: OfferRow["status"] = sent > NOW_MS ? "validation" : signedAt > NOW_MS ? "signature" : "signee";
+            offers.push({ id: `of-${pad(offers.length + 1, 5)}`, candidate: hire, kind: c.kind, amount: offerAmount(c, p, r), status: st, validatorId: c.bm.id, createdMs: created, sentMs: sent <= NOW_MS ? sent : null, decidedMs: st === "signee" ? signedAt : null });
+            hire.stage = st === "signee" ? "embauche" : "offre";
+            if (st === "signee") signed = signedAt;
+          }
+        }
+      }
     }
-    const created = after(prev, 1, 3, r);
-    const sent = after(created, 1, 2, r);
-    const signed = after(sent, 2, 8, r);
-    const allDone = prev <= NOW_MS;
-    const st: OfferRow["status"] = !allDone ? "validation" : sent > NOW_MS ? "validation" : signed > NOW_MS ? "signature" : "signee";
-    if (allDone) {
-      offers.push({ id: `of-${pad(offers.length + 1, 5)}`, candidate: hire, kind: c.kind, amount: offerAmount(c, p, r), status: st, validatorId: c.bm.id, createdMs: Math.min(created, NOW_MS), sentMs: sent <= NOW_MS ? sent : null, decidedMs: st === "signee" ? signed : null });
-    }
-    hire.stage = st === "signee" ? "embauche" : allDone ? "offre" : "entretien";
-    hire.lastMs = Math.min(NOW_MS, st === "signee" ? signed : prev);
-    if (st === "signee") {
-      const closed = Math.min(NOW_MS - HOUR, after(signed, 0, 3, r));
+    if (signed !== null) {
+      // Clôturée après la signature, même signée dans l'heure.
+      const closed = Math.max(signed, Math.min(NOW_MS - HOUR, after(signed, 0, 3, r)));
       if (status === "closed" || closed < NOW_MS - 2 * DAY) {
         c.status = "closed";
         c.outcome = "pourvue";
@@ -1346,6 +1499,11 @@ for (let k = 1; k <= N_CAMPAIGNS; k++) {
 
   void launchDay;
 }
+
+for (let k = 1; k <= N_CAMPAIGNS - CAISSE_HISTORY.length; k++) makeCampaign(k, cpRnd);
+// L'historique de Caisse Rhodanienne en dernier, avec son propre tirage : il ne décale pas les autres.
+const caisseRnd = rnd("caisse-rhodanienne");
+CAISSE_HISTORY.forEach((h, i) => makeCampaign(N_CAMPAIGNS - CAISSE_HISTORY.length + i + 1, caisseRnd, h));
 
 function offerAmount(c: Campaign, p: Profile, r: Rnd): number {
   if (c.kind === "mission") {
@@ -1444,10 +1602,13 @@ for (const c of campaigns) {
   if (c.origin !== "meeting" || !c.theme || !c.client) continue;
   const r = mtRnd;
   const people = contacts.filter((x) => x.companyId === c.client!.id);
-  const clientSpeakers = r.sample(people, Math.min(people.length, r.int(1, 2)));
+  const named = (names: string[]) => people.filter((x) => names.includes(`${x.first} ${x.last}`));
+  const clientSpeakers = c.speakers ? named(c.speakers) : r.sample(people, Math.min(people.length, r.int(1, 2)));
   if (!clientSpeakers.length) continue;
   const t = c.theme;
   const ownerName = `${c.owner.first} ${c.owner.last}`;
+  const bmName = `${c.bm.first} ${c.bm.last}`;
+  const participants = (who: Contact[]) => [ownerName, ...who.map((x) => `${x.first} ${x.last} (${x.role})`), bmName].join(" · ");
   const vars: Record<string, string> = {
     objet: t.objet,
     objet_lc: lc(t.objet),
@@ -1484,9 +1645,31 @@ for (const c of campaigns) {
     heldMs: c.createdMs,
     durationMin: Math.max(20, Math.round(s / 60) + r.int(2, 8)),
     recorded: r.chance(0.92) ? 1 : 0,
-    participants: [ownerName, ...clientSpeakers.map((x) => `${x.first} ${x.last} (${x.role})`), `${c.bm.first} ${c.bm.last}`].join(" · "),
+    participants: participants(clientSpeakers),
     lines,
   });
+
+  // Un cadrage plus tard sur la même mission (Caisse Rhodanienne, mars 2026) : le dernier connu du client.
+  const followUp = c.followUp;
+  const followers = followUp ? named(followUp.speakers) : [];
+  if (followUp && followers.length) {
+    const client = `${followers[0].first} ${followers[0].last}`;
+    const followLines: MeetingRow["lines"] = [];
+    let at = r.int(15, 40);
+    for (const l of FOLLOW_UP_LINES) {
+      at += r.int(50, 150);
+      followLines.push({ at, speaker: l.speaker === "owner" ? ownerName : client, text: l.text });
+    }
+    meetings.push({
+      id: `re-${pad(meetings.length + 1, 4)}`,
+      campaign: c,
+      heldMs: followUp.heldMs,
+      durationMin: Math.max(20, Math.round(at / 60) + r.int(4, 10)),
+      recorded: 1,
+      participants: participants(followers),
+      lines: followLines,
+    });
+  }
 }
 
 // ---------- Mis de côté, relances, à reprendre ----------
@@ -1511,6 +1694,8 @@ for (const cand of candidates) {
     resume = after(c.closedMs ?? cand.lastMs, 20, 120, r);
   }
   if (!kind) continue;
+  const noted = cand.repliedMs ?? cand.lastMs;
+  const createdAt = noted + r.int(1, 48) * HOUR;
   relations.push({
     id: `rl-${pad(relations.length + 1, 5)}`,
     profile: cand.profile,
@@ -1518,7 +1703,7 @@ for (const cand of candidates) {
     ownerId: c.owner.id,
     kind,
     reason,
-    createdMs: Math.min(NOW_MS, (cand.repliedMs ?? cand.lastMs) + r.int(1, 48) * HOUR),
+    createdMs: createdAt < NOW_MS ? createdAt : within(noted, NOW_MS),
     resumeMs: resume,
     status: resume <= NOW_MS ? "faite" : "active",
   });
@@ -1559,7 +1744,14 @@ const counted = () =>
 // Ce que le journal sait déjà : messages de cadrage, affinages, lectures corrigées.
 for (const c of campaigns) {
   const r = evRnd;
-  for (let i = 0; i < c.scopingMessages; i++) events.push({ atMs: c.createdMs + i * r.int(1, 4) * MIN, actorId: c.owner.id, kind: "cadrage.message", campaignId: c.id, profileId: null, detail: null });
+  // Une minute à quatre entre deux messages ; resserrés pour une campagne commencée il y a quelques minutes.
+  const offsets = Array.from({ length: c.scopingMessages }, (_, i) => i * r.int(1, 4) * MIN);
+  const room = NOW_MS - MIN - c.createdMs;
+  const span = offsets[offsets.length - 1] ?? 0;
+  for (const o of offsets) {
+    const atMs = c.createdMs + (span > room ? Math.round((o * room) / span) : o);
+    events.push({ atMs, actorId: c.owner.id, kind: "cadrage.message", campaignId: c.id, profileId: null, detail: null });
+  }
   if (c.launchedMs && c.status !== "searching") {
     const end = c.closedMs ?? NOW_MS;
     for (let i = r.int(0, 3); i > 0; i--) {
@@ -1570,7 +1762,9 @@ for (const c of campaigns) {
 }
 for (const m of messages) {
   if (m.kind === "reponse" && evRnd.chance(0.04)) {
-    events.push({ atMs: m.sentMs + evRnd.int(5, 300) * MIN, actorId: m.candidate.campaign.owner.id, kind: "lecture.corrigee", campaignId: m.candidate.campaign.id, profileId: m.candidate.profile.id, detail: null });
+    const t = m.sentMs + evRnd.int(5, 300) * MIN;
+    const atMs = t < NOW_MS ? t : within(m.sentMs, NOW_MS);
+    events.push({ atMs, actorId: m.candidate.campaign.owner.id, kind: "lecture.corrigee", campaignId: m.candidate.campaign.id, profileId: m.candidate.profile.id, detail: null });
   }
 }
 const SEARCHES = [
@@ -1597,11 +1791,33 @@ for (let i = 0; i < nReads; i++) {
   const c = evRnd.pick(launched);
   const fam = byFamily.get(c.family.id)!;
   const p = evRnd.pick(fam);
-  const t = past(c.launchedMs! + evRnd.int(1, 36 * 60) * MIN, evRnd);
+  const read = past(c.launchedMs! + evRnd.int(1, 36 * 60) * MIN, evRnd);
+  // Jamais avant le lancement (une campagne lancée il y a quelques minutes).
+  const t = read > c.launchedMs! ? read : c.launchedMs! + Math.round((NOW_MS - c.launchedMs!) / 2);
   events.push({ atMs: t, actorId: null, kind: "profil.lu", campaignId: c.id, profileId: p.id, detail: null });
   if (t > p.readMs) p.readMs = t;
 }
 events.sort((a, b) => a.atMs - b.atMs);
+
+// ---------- Rien n'a eu lieu après la génération ----------
+// Seul ce qui est prévu le peut : entretiens prévus, relances à faire, fins de mission, disponibilités.
+const lateFacts = (() => {
+  let n = 0;
+  const check = (...ts: (number | null)[]) => {
+    for (const t of ts) if (t !== null && t > NOW_MS) n++;
+  };
+  for (const m of messages) check(m.sentMs);
+  // Un entretien prévu est à venir ; un entretien mené ou annulé est passé.
+  for (const i of interviews) if ((i.status === "prevu") !== (i.scheduledMs > NOW_MS)) n++;
+  for (const o of offers) check(o.createdMs, o.sentMs, o.decidedMs);
+  for (const x of candidates) check(x.addedMs, x.approachedMs, x.repliedMs, x.removedMs, x.lastMs);
+  for (const c of campaigns) check(c.createdMs, c.launchedMs, c.closedMs, c.lastActivityMs);
+  for (const x of relations) check(x.createdMs);
+  for (const m of meetings) check(m.heldMs);
+  for (const e of events) check(e.atMs);
+  for (const p of profiles) check(p.addedMs, p.readMs, p.lastContactMs);
+  return n;
+})();
 
 // ---------- Écriture ----------
 const SCHEMA = `
@@ -1944,7 +2160,9 @@ db.exec("BEGIN");
   for (const e of experiences) ins(profiles[e.profile - 1].id, e.position, e.title, e.company, e.city, e.start, e.end, e.contract, e.text, J(e.tags));
 }
 {
-  const meetingOf = new Map(meetings.map((m) => [m.campaign, m]));
+  // La réunion qui a créé la campagne (pas un cadrage plus tard sur la même mission).
+  const meetingOf = new Map<Campaign, MeetingRow>();
+  for (const m of meetings) if (!meetingOf.has(m.campaign)) meetingOf.set(m.campaign, m);
   const ins = inserter("campaigns", [
     "id", "name", "title", "kind", "family", "client_id", "owner_id", "bm_id", "status", "outcome", "stop_reason", "origin", "city", "area", "exp_min", "exp_max", "skills",
     "start_label", "duration_label", "rhythm_label", "budget_min", "budget_max", "eligible", "read_count", "scoping_messages", "fields_understood", "fields_json", "need_json",
@@ -2039,3 +2257,4 @@ const size = (fs.statSync(OUT).size / 1024 / 1024).toFixed(1);
 console.log(`Base Speedway générée en ${(ms / 1000).toFixed(1)} s : ${total.toLocaleString("fr-FR")} lignes, ${size} Mo (${path.relative(ROOT, OUT)}), ancrée au ${ANCHOR_DAY}.`);
 for (const t of TABLES) console.log(`  ${t.padEnd(20)} ${counts[t].toLocaleString("fr-FR").padStart(9)}`);
 if (broken) console.log(`  ⚠ ${broken} référence(s) cassée(s)`);
+if (lateFacts) console.log(`  ⚠ ${lateFacts} fait(s) daté(s) après la génération`);

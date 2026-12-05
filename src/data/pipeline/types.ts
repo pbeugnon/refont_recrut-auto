@@ -77,6 +77,11 @@ export interface Interview extends CandidateRef {
   start: number;
   minutes: number;
   status: "confirmed" | "live" | "done";
+  /**
+   * When the interview really began (08b, the candidate's answer to the recording request): it
+   * can begin before or after `start`, the scheduled time.
+   */
+  startedAt?: number;
   questions: Question[];
   notes: string;
   consentAt?: number;

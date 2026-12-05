@@ -3,9 +3,17 @@ import type { FieldKey } from "../../data/fields";
 import { newId, useStore } from "../../data/store";
 import type { Campaign } from "../../data/types";
 import { groqTransport } from "./groqTransport";
+import type { ScopingEvent } from "./protocol";
 
 // Runs one exchange at a time and feeds every streamed event into the store as it arrives,
 // so the thread and the portrait update together, mid-reply.
+
+/**
+ * The exchange each reply is being written by. A reply taken over by another screen (the voice
+ * version retries the exchange the written one left) belongs to the new exchange: the old one,
+ * aborted, must not mark it as failed.
+ */
+const running = new Map<string, AbortController>();
 
 export function useScopingChat(campaign: Campaign | undefined) {
   const { dispatch } = useStore();
@@ -22,17 +30,35 @@ export function useScopingChat(campaign: Campaign | undefined) {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
+      running.set(replyId, controller);
+      const emit = (event: ScopingEvent) => dispatch({ type: "scopingEvent", campaignId: c.id, replyId, event });
+      let ended = false;
       try {
         const stream = groqTransport.send(
-          { text, fields: c.fields, title: c.title, history: c.messages, focus: focus ?? c.focusKeys },
+          { text, fields: c.fields, title: c.title, history: c.messages, focus: focus ?? c.focusKeys, need: c.need },
           controller.signal,
         );
         for await (const event of stream) {
-          dispatch({ type: "scopingEvent", campaignId: c.id, replyId, event });
+          if (controller.signal.aborted) break;
+          emit(event);
+          if (event.type === "done" || event.type === "error") ended = true;
+        }
+        // A stream that stops without a word of the end (connection cut): a reply to retry.
+        if (!ended && !controller.signal.aborted) {
+          ended = true;
+          emit({ type: "error", message: "Réponse incomplète" });
         }
       } catch (err) {
-        if ((err as Error).name === "AbortError") return;
-        dispatch({ type: "scopingEvent", campaignId: c.id, replyId, event: { type: "error", message: String(err) } });
+        if ((err as Error).name !== "AbortError" && !controller.signal.aborted) {
+          ended = true;
+          emit({ type: "error", message: String(err) });
+        }
+      } finally {
+        if (running.get(replyId) === controller) {
+          running.delete(replyId);
+          // Stopped before its end (screen left, another exchange started): a reply to retry, not dots that never end.
+          if (!ended) emit({ type: "error", message: "interrompu" });
+        }
       }
     },
     [dispatch],

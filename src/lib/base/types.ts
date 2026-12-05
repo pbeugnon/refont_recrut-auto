@@ -150,6 +150,11 @@ export interface StatsRecruiter {
 export interface Stats {
   kpis: StatsKpis;
   funnel: { label: string; value: number }[];
+  /**
+   * Among the offers made in the period (funnel « Offre »), those accepted (in signature or signed).
+   * Not « Embauche », which counts signatures of the period, offers made earlier included.
+   */
+  offersAccepted?: number;
   /** Percentages: approach → reply, reply → interview, offer → hire. */
   conversions: [number, number, number];
   weeks: { start: number; sent: number; replies: number }[];
@@ -234,11 +239,15 @@ export interface BaseConsultant {
   tjm: number;
   /** Client of the current mission. */
   client?: string;
+  /** What answered the request (sent when skills or roles were asked): the role, and the skills asked that the consultant has. */
+  matched?: { role?: string; skills: string[] };
 }
 
 export interface ConsultantsResponse {
   total: number;
   results: BaseConsultant[];
+  /** Time spent by the server. */
+  ms?: number;
 }
 
 // ---------- Speedway 00b « Toute l’équipe »: the campaigns of the base ----------
@@ -265,7 +274,11 @@ export interface BaseCampaignRow {
   owner: { id: string; name: string; initials: string };
   status: "scoping" | "searching" | "active" | "closed";
   outcome?: "pourvue" | "arretee";
-  /** 0–5 in Cadrage · Recherche · Approche · Entretiens · Offre · Signature (00, 00b progress). */
+  /**
+   * 0–5 in Cadrage · Recherche · Approche · Entretiens · Offre · Signature (00, 00b progress). In
+   * progress: the steps before are done, this one is the current one. Closed: every step up to this
+   * one is done (5 for « Poste pourvu », the furthest step reached for « Arrêtée »).
+   */
   step: number;
   /** « Entretiens », « Poste pourvu », « Arrêtée »… */
   stepLabel: string;
@@ -285,7 +298,14 @@ export interface CampaignsResponse {
   /** Rows matching state, owner and query (all pages). */
   total: number;
   /** For the filters, with owner and query applied: « Toutes · 7 », « En cours · 5 », « Terminées · 2 »; `mine` ignores the owner. */
-  counts: { all: number; live: number; closed: number; mine: number };
+  counts: {
+    all: number;
+    live: number;
+    closed: number;
+    mine: number;
+    /** Among `live`: campaigns with candidates in discussion, at least one reply (« 5 en cours, dont 3 avec des candidats en discussion »). */
+    discussing?: number;
+  };
   rows: BaseCampaignRow[];
   ms: number;
 }
@@ -293,6 +313,10 @@ export interface CampaignsResponse {
 /** GET /campagnes/:id — a campaign of the base, shaped for the store (opened from 00b). */
 export interface BaseCampaignDetail {
   campaign: Campaign;
+  /** Who leads it: the store's TEAM only knows part of the team of the base. */
+  owner?: { id: string; name: string; initials: string };
+  /** Candidate id → profile id of the base (GET /profils/:id for « Ouvrir le profil complet »). */
+  profileIds?: Record<string, string>;
 }
 
 // ---------- Speedway 01c « Ce que l’on sait déjà du client » ----------
@@ -312,4 +336,6 @@ export interface BaseClient {
   /** Latest scoping meeting recorded with this client. */
   lastScoping?: { at: number; with?: string };
   contacts: { name: string; role: string }[];
+  /** Campaigns in progress for this client (scoping, search or approach), with who leads them. */
+  liveCampaigns?: { id: string; title: string; kind: "cdi" | "mission"; owner: string }[];
 }

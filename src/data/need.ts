@@ -7,7 +7,7 @@
 // launch (03 candidats, 03b affiner, 06 paramètres, approach drafts). `fieldsFromNeed` derives
 // them from the need when the campaign is launched.
 
-import type { FieldValues } from "./fields";
+import { FIELDS, type FieldKey, type FieldValues } from "./fields";
 
 /** Where a line of the need comes from (01: « dit par vous · déduit à confirmer · à éclaircir »). */
 export type Provenance = "said" | "deduced" | "unclear" | "asking";
@@ -28,6 +28,13 @@ export const PROVENANCE_LEGEND: { provenance: Provenance; text: string }[] = [
 
 /** How a campaign was started (01·0). */
 export type NeedOrigin = "written" | "voice" | "meeting" | "jobPosting" | "reuse";
+
+/** Who said the « dit » lines: the recruiter, and before them the meeting or the job posting the need started from. */
+export function saidBy(origin: NeedOrigin | undefined): string {
+  if (origin === "meeting") return "en réunion ou par vous";
+  if (origin === "jobPosting") return "dans la fiche de poste ou par vous";
+  return "par vous";
+}
 
 export type NeedSection = "mission" | "conditions";
 
@@ -133,8 +140,46 @@ export interface MarketRange {
   max: number;
 }
 
+/**
+ * The search criteria (the 11 fields of data/fields.ts) as the assistant qualifies them after the
+ * mission: « dit » by the recruiter (or confirmed), « déduit » from the need and to confirm, « à
+ * vérifier » with the client, « peu importe ».
+ */
+export type CriterionState = "said" | "deduced" | "toCheck" | "any";
+
+export const CRITERION_STATE_LABEL: Record<CriterionState, string> = {
+  said: "dit",
+  deduced: "déduit · à confirmer",
+  toCheck: "à vérifier",
+  any: "peu importe",
+};
+
+export interface Criterion {
+  key: FieldKey;
+  /** As said (REC-212) or as deduced; « Peu importe » / « À vérifier avec le client » for those states. */
+  value: string;
+  state: CriterionState;
+  /** Set when the latest exchange wrote it (highlight « à l’instant »). */
+  freshAt?: number;
+}
+
+export interface Criteria {
+  items: Criterion[];
+  /** What the latest reply asked: one field, or the deductions it asked to confirm. */
+  pending: FieldKey[];
+  /** The optional group the latest reply asked (« entreprises », « parcours »), when it was one. */
+  pendingGroup?: "companies" | "profile";
+  /** Every field and group asked so far, with repeats: never more than twice. */
+  asked: string[];
+  /** Exchanges of the qualification (6 to 8 at most). */
+  exchanges: number;
+  done?: boolean;
+}
+
 export interface Need {
   origin: NeedOrigin;
+  /** The search criteria qualified after the mission (Speedway 01, option B). */
+  criteria?: Criteria;
   /** Short campaign name (« Mission migration cloud », « Mission data · Caisse Rhodanienne »). */
   name?: string;
   client?: string;
@@ -208,9 +253,10 @@ export function matchingInBase(need: Need): number {
   return checkedTargets(need).reduce((n, t) => n + inBaseFor(t, need), 0);
 }
 
+/** « 5 à 12 ans », « 0 à 1 an », « 8 à 20 ans et plus ». */
 export function experienceLabel(range: ExperienceRange | undefined): string | undefined {
   if (!range) return undefined;
-  return `${range.min} à ${range.max >= 20 ? "20 ans et plus" : `${range.max} ans`}`;
+  return `${range.min} à ${range.max >= 20 ? "20 ans et plus" : `${range.max} an${range.max > 1 ? "s" : ""}`}`;
 }
 
 /** Ordinal used on the 01b cards (« 1er choix », « 2ᵉ choix »). */
@@ -235,20 +281,41 @@ export function fieldsFromNeed(need: Need, previous: FieldValues = {}): FieldVal
   };
   const required = need.common.filter((c) => c.kind !== "toClarify" && c.kind !== "appreciated").map((c) => c.text);
   const tech = need.lines.filter((l) => l.key.startsWith("tech:") && l.provenance === "said").map((l) => l.label);
-  const skills = [...new Set([...tech, ...required.filter((t) => t.length <= 24)])];
+  const spoken = (t: string) => /anglais|allemand|espagnol|italien|français/i.test(t);
+  // A language (« Anglais courant ») goes to the languages, not to the skills.
+  const skills = [...new Set([...tech, ...required.filter((t) => t.length <= 24 && !spoken(t))])];
   const sector = need.common.find((c) => /secteur/i.test(c.text))?.text.replace(/^secteur\s+/i, "").replace(/\s*·.*$/, "");
-  const language = need.common.find((c) => /anglais|allemand|espagnol|italien|français/i.test(c.text))?.text;
+  const language = need.common.find((c) => spoken(c.text))?.text;
   const place = said("rythme") ?? said("dureeLieu");
-  const city = place?.match(/à ([A-ZÉ][\wÀ-ÿ-]+)/)?.[1];
+  // The place said (« Lieu · Lille ») wins over a city inside the rhythm of a reused need.
+  const city = said("lieu") ?? said("location") ?? place?.match(/à ([A-ZÉ][\wÀ-ÿ-]+)/)?.[1];
   const duration = said("duree") ?? said("dureeLieu");
+  const contract = said("contrat") ?? said("contract") ?? (duration ? `Mission, ${duration}` : undefined);
+  // A reused fiche (needFromFields) keeps its fields as lines with the same keys: they are not lost at launch.
+  const copied: FieldValues = {};
+  for (const f of FIELDS) {
+    const value = f.key === "degree" ? undefined : said(f.key);
+    if (value) copied[f.key] = value;
+  }
+  // The criteria qualified with the recruiter win over what is derived from the mission.
+  const qualified: FieldValues = {};
+  for (const c of need.criteria?.items ?? []) if (c.state === "said" || c.state === "deduced") qualified[c.key] = c.value;
+  return {
+    ...derived(),
+    ...qualified,
+  };
+  function derived(): FieldValues {
   return {
     ...previous,
+    ...copied,
     ...(need.experience ? { seniority: experienceLabel(need.experience) } : {}),
     ...(city ? { location: city } : {}),
-    ...(skills.length ? { skills: skills.join(", ") } : {}),
-    ...(language ? { languages: language } : {}),
-    ...(sector ? { sectors: sector } : {}),
-    ...(duration ? { contract: `Mission, ${duration}` } : {}),
-    ...(v("client") && !previous.sectors && /banque/i.test(v("client")!) ? { sectors: "banque" } : {}),
+    // What the recruiter wrote (a reused fiche, languages said) wins over what is derived from the common points.
+    ...(copied.skills ? {} : skills.length ? { skills: skills.join(", ") } : {}),
+    ...(said("langues") ? { languages: said("langues") } : copied.languages ? {} : language ? { languages: language } : {}),
+    ...(sector && !copied.sectors ? { sectors: sector } : {}),
+    ...(contract ? { contract } : {}),
+    ...(v("client") && !previous.sectors && !sector && !copied.sectors && /banque/i.test(v("client")!) ? { sectors: "banque" } : {}),
   };
+  }
 }

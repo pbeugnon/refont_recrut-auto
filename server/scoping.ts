@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { FIELDS, missingRequired, type FieldKey, type FieldValues } from "../src/data/fields";
+import { challengePrompt, challengeUser, parseChallengeRequest, validateChallenge } from "../src/lib/scoping/need/groqChallenge";
 
 // POST /api/scoping — the scoping assistant (01) backed by Groq, served by the Vite dev server so
 // that the key stays on the machine (.env, never sent to the browser). Streams the same events as
@@ -12,6 +13,12 @@ import { FIELDS, missingRequired, type FieldKey, type FieldValues } from "../src
 //      to the detail (job, context, environment, then the essentials, then the refinements);
 //   3. the reply (large model): acknowledge in a sentence, then ask about that topic only.
 // Deciding the order in code makes it reliable; the models only read and write.
+//
+// Speedway 01 (« Je challenge le besoin », body { mode: "need" }): the browser plans the exchanges of
+// the need itself (src/lib/scoping/need/) and asks here only the challenge of a mission outside its
+// catalogue. The answer is one JSON object, checked here and again in the browser
+// (src/lib/scoping/need/groqChallenge.ts); any failure answers an error status and the browser plays
+// its local challenge.
 
 interface Turn {
   role: "user" | "assistant";
@@ -27,6 +34,8 @@ interface Body {
   company?: { name?: string; sector?: string };
   /** Topics already asked in this conversation (sent back by the client from the « done » events). */
   asked?: string[];
+  /** « need »: the challenge of Speedway 01 (GroqChallengeRequest), answered in JSON. */
+  mode?: string;
 }
 
 export interface GroqEnv {
@@ -212,6 +221,59 @@ async function groqJson<T>(
   return JSON.parse(data.choices?.[0]?.message?.content ?? "{}") as T;
 }
 
+// ---------- Speedway 01 · the challenge of a mission outside the catalogue ----------
+
+/** The browser gives up after 9 s; the server stops Groq a little later in any case. */
+const CHALLENGE_TIMEOUT_MS = 20_000;
+
+async function needChallenge(env: GroqEnv, body: unknown, res: ServerResponse): Promise<void> {
+  const request = parseChallengeRequest(body);
+  if (!request) {
+    res.statusCode = 400;
+    res.end();
+    return;
+  }
+  const controller = new AbortController();
+  res.on("close", () => controller.abort());
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, CHALLENGE_TIMEOUT_MS);
+  try {
+    const answer = await groqJson<unknown>(
+      env,
+      env.model,
+      [
+        { role: "system", content: challengePrompt(request) },
+        { role: "user", content: challengeUser(request) },
+      ],
+      controller.signal,
+    );
+    const problems: string[] = [];
+    const challenge = validateChallenge(answer, problems);
+    if (!challenge) {
+      // The browser plays its local challenge; the reasons help tune the prompt.
+      console.warn(`[scoping] challenge écarté : ${problems.join(" ; ")}`);
+      res.writeHead(502, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(JSON.stringify({ error: "challenge hors cadre", problems }));
+      return;
+    }
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ challenge }));
+  } catch (e) {
+    // The browser left (or gave up): nobody to answer.
+    if (controller.signal.aborted && !timedOut) return;
+    console.error("[scoping] challenge :", timedOut ? "délai dépassé" : (e as Error).message);
+    if (!res.headersSent) {
+      res.statusCode = timedOut ? 504 : 502;
+      res.end();
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // ---------- Handler ----------
 
 function readBody(req: IncomingMessage): Promise<Body> {
@@ -251,6 +313,15 @@ export function scopingHandler(env: GroqEnv) {
     } catch {
       res.statusCode = 400;
       res.end();
+      return;
+    }
+    if (!body || typeof body !== "object") {
+      res.statusCode = 400;
+      res.end();
+      return;
+    }
+    if (body.mode === "need") {
+      await needChallenge(env, body, res);
       return;
     }
 

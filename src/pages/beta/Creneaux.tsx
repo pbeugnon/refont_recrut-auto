@@ -12,7 +12,8 @@ import { useCampaign } from "../../data/store";
 import { TEAM, fullName, member, memberInitials } from "../../data/team";
 import type { Campaign, Candidate, Segment } from "../../data/types";
 import { CURRENT_USER } from "../../data/user";
-import { formatDayLong, formatTime, relativeDay } from "../../lib/dates";
+import { useSettings } from "../../data/settings";
+import { formatDayLong, formatTime, formatTimeShort, nextFollowUp, relativeDay } from "../../lib/dates";
 import { displayTitle } from "../../components/portrait/Portrait";
 import { countWord } from "../../lib/beta/format";
 import { interviewFromProposal, nextInterviewNumber } from "../../lib/beta/interviews";
@@ -76,12 +77,14 @@ function nextAt(hour: number, after: number): number {
 
 function Waiting({ c, x, p }: { c: Campaign; x: Candidate; p: SlotProposal }) {
   const { pipeline, dispatchPipeline } = usePipeline();
+  const { account } = useSettings();
   const toast = useToast();
   const navigate = useNavigate();
   const first = firstName(x.name);
   const sentAt = p.sentAt ?? Date.now();
   const until = Math.max(nextAt(8, sentAt + 2 * DAY), nextAt(8, Date.now()));
-  const reminder = nextAt(9, Date.now());
+  // At the hour set in Mon compte, working days only (as the home's « À faire » says).
+  const reminder = nextFollowUp(Date.now(), account.followUpTime);
   const interviewerId = p.participantIds.find((id) => id !== RECRUITER_ID);
   const message =
     p.message ??
@@ -128,7 +131,7 @@ function Waiting({ c, x, p }: { c: Campaign; x: Candidate; p: SlotProposal }) {
               ))}
           </ul>
           <span className="bt-note-box">
-            <b>Relance automatique</b> {relativeDay(reminder)} à 9 h si toujours rien.
+            <b>Relance automatique</b> {relativeDay(reminder)} à {formatTimeShort(reminder)} si toujours rien.
           </span>
           <button className="btn btn--secondary btn--small" onClick={release}>
             Libérer les créneaux

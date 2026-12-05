@@ -1,1 +1,912 @@
-/* Speedway 01 · Le besoin challengé et la fiche du besoin (NeedSheet, partagée avec la version vocale). Classes prefixed .nd- — tokens only (src/styles/tokens.css). */
+/* Speedway 01 · Le besoin challengé et la fiche du besoin (NeedSheet, partagée avec la version vocale). Classes prefixed .nd- — tokens only (src/styles/tokens.css).
+   Reference: .reference/speedway/dc/02-01-Le-besoin-challenge-meme-fiche-saisie-ecrite.dc.html (and 08-01 for the same sheet). */
+
+:root {
+  /* Values of the mockups 02-01 and 08-01 that have no token (sizes derived from the type tokens). */
+  --nd-tag-question: #e3b49c; /* outline of the « à éclaircir » and « question en cours » pills */
+  --nd-text-small: calc(var(--text-note) - 1px); /* 11 px: pills, uppercase labels, ticks of the bar */
+  --nd-text-answer: calc(var(--text-note) + 1px); /* 13 px: one-click answers */
+  --nd-text-read: calc(var(--text-body) - 1px); /* 14 px: messages, mission lines, profile pitches */
+  --nd-text-h2: calc(var(--text-phrase) - 3px); /* 17 px: « La mission », « Expérience attendue »… */
+  --nd-text-name: calc(var(--text-phrase) - 2px); /* 18 px: profile names and their counts */
+  --nd-text-count: calc(var(--text-section) - 2px); /* 24 px: « 47 profils de votre base » */
+}
+
+/* ---------- Page: conversation on the left, the sheet on the right ---------- */
+.nd-crumb-sep {
+  color: var(--color-ink-3);
+}
+.nd-saved {
+  margin-left: auto;
+  padding-left: var(--space-3);
+  font-size: var(--text-note);
+  color: var(--color-ink-2);
+  white-space: nowrap;
+}
+
+.nd-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.nd-chat {
+  flex: 0 0 clamp(360px, 44%, 520px);
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-linen);
+  border-right: 1px solid var(--color-line);
+}
+.nd-side {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+.nd-side > .nd-sheet {
+  flex: 1;
+}
+
+/* ---------- Thread ---------- */
+.nd-thread {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-4) 28px var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.nd-me {
+  align-self: flex-end;
+  max-width: min(400px, 88%);
+  padding: 10px 14px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border-radius: var(--radius-bubble) var(--radius-bubble) 4px var(--radius-bubble);
+  font-size: var(--nd-text-read);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.nd-ai {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.avatar-r.nd-av {
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+}
+.nd-ai__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 420px;
+  font-size: var(--nd-text-read);
+}
+.nd-ai__body p {
+  margin: 0;
+}
+.nd-reading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 30px;
+}
+.nd-challenge {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px var(--space-3);
+  border-radius: var(--radius-bubble);
+  background: var(--color-paper);
+  border: 1.5px solid var(--color-peach-line);
+}
+.nd-challenge p {
+  margin: 0;
+}
+.nd-challenge__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--nd-text-small);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--color-brick-deep);
+  text-transform: uppercase;
+}
+
+/* One-click answers: 36 px pills, 44 px to the pointer. */
+.nd-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding-left: 40px;
+}
+.nd-choice {
+  position: relative;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1.5px solid var(--color-line-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+  font: 600 var(--nd-text-answer) / 1.3 var(--font-body);
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--motion-hover);
+}
+.nd-choice::after {
+  content: "";
+  position: absolute;
+  inset: -5.5px 0;
+}
+.nd-choice:hover:not(:disabled) {
+  border-color: var(--color-ink);
+}
+/* Answers of an earlier reply: kept as a record, no longer clickable. */
+.nd-choice:disabled {
+  color: var(--color-ink-2);
+  cursor: default;
+}
+
+.nd-error {
+  display: flex;
+  gap: var(--space-1);
+  align-items: flex-start;
+}
+.nd-error__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+}
+
+/* ---------- Composer (components/chat/Chat.tsx), as in 02-01 ---------- */
+.nd-composer {
+  flex: none;
+  padding: var(--space-2) var(--space-4) var(--space-2);
+}
+.nd-composer .composer {
+  padding: 0;
+}
+.nd-composer .composer__box {
+  padding: 6px 6px 6px var(--space-3);
+  box-shadow: none;
+}
+.nd-composer .composer textarea {
+  padding: 7px 0;
+}
+.nd-composer .composer__send {
+  position: relative;
+  width: 36px;
+  height: 36px;
+}
+.nd-composer .composer__send::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+}
+.nd-composer__alt {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-0);
+}
+.nd-voice-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-element);
+  font-size: var(--text-note);
+  font-weight: 600;
+  color: var(--color-ink-2);
+  text-decoration: none;
+  transition: background var(--motion-hover);
+}
+.nd-voice-link:hover {
+  color: var(--color-ink);
+  background: var(--mk-hover);
+}
+/* « Valider les N profils cibles » under the composer: small screens only (the sheet is in a dialog). */
+.nd-launch {
+  display: none;
+}
+
+/* ---------- The sheet « Le besoin, tel que je le comprends » ---------- */
+.nd-sheet {
+  container: nd-sheet / inline-size;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 28px var(--space-5) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  background: var(--color-paper);
+}
+.nd-sheet__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+}
+.nd-kicker {
+  font-size: var(--nd-text-small);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--color-ink-3);
+  text-transform: uppercase;
+}
+.nd-headline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-section);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.nd-headline.is-empty {
+  color: var(--color-ink-3);
+}
+.nd-h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--nd-text-h2);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.nd-h3 {
+  margin: var(--space-2) 0 0;
+  padding-bottom: 6px;
+  font-size: var(--text-note);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-ink-2);
+}
+.nd-note {
+  margin: 0;
+  font-size: var(--text-note);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--color-ink-2);
+}
+/* A section the conversation has not filled yet: a calm sentence, nothing to fix. */
+.nd-empty {
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-ink-2);
+}
+.nd-empty--bare {
+  padding: var(--space-0) 0;
+  border-top: 0;
+}
+
+.nd-section {
+  display: flex;
+  flex-direction: column;
+}
+.nd-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+.nd-section--mission .nd-section__head {
+  padding-bottom: 6px;
+}
+.nd-section--targets {
+  gap: 10px;
+}
+.nd-legend {
+  font-size: var(--text-note);
+  color: var(--color-ink-2);
+}
+
+/* Provenance and tags: always in words */
+.nd-pill {
+  display: inline-block;
+  font-size: var(--nd-text-small);
+  font-weight: 600;
+  line-height: 1.45;
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+.nd-pill--said {
+  background: var(--mk-hover);
+  color: var(--color-ink-2);
+}
+.nd-pill--deduced {
+  background: var(--color-peach);
+  color: var(--color-brick-deep);
+  box-shadow: inset 0 0 0 1px var(--color-peach-line);
+}
+.nd-pill--unclear,
+.nd-pill--asking {
+  background: var(--color-paper);
+  color: var(--color-brick-deep);
+  box-shadow: inset 0 0 0 1px var(--nd-tag-question);
+}
+
+/* « La mission » lines */
+.nd-facts {
+  margin: 0;
+}
+.nd-fact {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: 9px 0;
+  border-top: 1px solid var(--color-line);
+  font-size: var(--nd-text-read);
+}
+.nd-fact__label {
+  font-size: var(--text-note);
+  font-weight: 600;
+}
+.nd-fact__value {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nd-fact__src {
+  margin: 0;
+  justify-self: end;
+}
+/* Written during the latest exchange: peach, the vivid peach fading once (background only, so the
+   reduced-motion setting of base.css leaves just the change of background). */
+.nd-fact.is-fresh {
+  margin: 0 -10px;
+  padding: 9px 10px;
+  border-radius: var(--radius-element);
+  border-top-color: transparent;
+  background: var(--color-peach);
+  animation: nd-fresh var(--motion-understood) ease-out 1 both;
+}
+.nd-fact__fresh {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--nd-text-small);
+  font-weight: 600;
+  color: var(--color-brick-deep);
+}
+@keyframes nd-fresh {
+  from {
+    background-color: var(--color-peach-strong);
+  }
+}
+
+/* « Expérience attendue » */
+.nd-xp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) 18px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-bubble);
+}
+.nd-xp__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+.nd-xp__now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.nd-xp__value {
+  font-family: var(--font-display);
+  font-size: var(--text-phrase);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* Two native sliders over one track. Thumbs: 20 px disc drawn in a 32 × 44 px hit area. */
+.nd-range {
+  --nd-range-fill: var(--color-ink);
+  --nd-thumb: radial-gradient(circle, var(--color-paper) 0 8px, var(--nd-range-fill) 8.5px 10px, transparent 10.5px);
+  --nd-thumb-focus: radial-gradient(
+    circle,
+    var(--color-paper) 0 8px,
+    var(--nd-range-fill) 8.5px 10px,
+    var(--color-paper) 10.5px 12px,
+    var(--color-brick) 12.5px 15px,
+    transparent 15.5px
+  );
+  position: relative;
+  height: 44px;
+  margin: 0 16px;
+}
+/* The assistant's proposal: brick. The recruiter's own range: ink. */
+.nd-range.is-assistant {
+  --nd-range-fill: var(--color-brick);
+}
+.nd-range__track,
+.nd-range__fill {
+  position: absolute;
+  top: 9px;
+  height: 6px;
+  border-radius: 3px;
+}
+.nd-range__track {
+  left: 0;
+  right: 0;
+  background: var(--color-line);
+}
+.nd-range__fill {
+  background: var(--nd-range-fill);
+}
+.nd-range__mark {
+  position: absolute;
+  top: 4px;
+  width: 12px;
+  height: 16px;
+  margin-left: -6px;
+}
+.nd-range__mark::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 0;
+  width: 2px;
+  height: 16px;
+  border-radius: 1px;
+  background: var(--color-ink);
+  opacity: 0.35;
+}
+.nd-range__input {
+  position: absolute;
+  left: -16px;
+  top: -10px;
+  width: calc(100% + 32px);
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.nd-range__input:focus,
+.nd-range__input:focus-visible {
+  outline: none;
+}
+.nd-range__input::-webkit-slider-runnable-track {
+  height: 44px;
+  border: 0;
+  background: transparent;
+}
+.nd-range__input::-moz-range-track {
+  height: 44px;
+  border: 0;
+  background: transparent;
+}
+.nd-range__input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 32px;
+  height: 44px;
+  border: 0;
+  border-radius: 0;
+  background: var(--nd-thumb);
+  cursor: grab;
+}
+.nd-range__input::-moz-range-thumb {
+  pointer-events: auto;
+  width: 32px;
+  height: 44px;
+  border: 0;
+  border-radius: 0;
+  background: var(--nd-thumb);
+  cursor: grab;
+}
+.nd-range__input:active::-webkit-slider-thumb {
+  cursor: grabbing;
+}
+.nd-range__input:active::-moz-range-thumb {
+  cursor: grabbing;
+}
+.nd-range__input:focus-visible::-webkit-slider-thumb {
+  background: var(--nd-thumb-focus);
+}
+.nd-range__input:focus-visible::-moz-range-thumb {
+  background: var(--nd-thumb-focus);
+}
+.nd-range__ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.nd-range__ticks span {
+  position: absolute;
+  top: 24px;
+  font-size: var(--nd-text-small);
+  line-height: 1.3;
+  color: var(--color-ink-3);
+  transform: translateX(-50%);
+}
+
+/* « Qui peut tenir ce rôle » */
+.nd-targets {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.nd-target {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 120px 84px;
+  gap: 14px;
+  align-items: start;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-bubble);
+  background: var(--color-paper);
+  cursor: pointer;
+  transition: border-color var(--motion-hover), box-shadow var(--motion-hover);
+}
+.nd-target:hover {
+  border-color: var(--color-line-2);
+}
+.nd-target.is-checked {
+  border-color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+.nd-target.is-discouraged {
+  background: var(--color-linen);
+}
+.nd-target__check {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--color-ink);
+  cursor: pointer;
+}
+.nd-target__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+  min-width: 0;
+}
+.nd-target__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.nd-target__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--nd-text-name);
+  line-height: 1.2;
+}
+.nd-target__pitch {
+  font-size: var(--nd-text-read);
+}
+.nd-raised {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0);
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-peach);
+  font-size: var(--nd-text-small);
+  font-weight: 600;
+  color: var(--color-brick-deep);
+}
+.nd-planb {
+  font-size: var(--text-note);
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+.nd-fit {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.nd-fit__bars {
+  display: flex;
+  gap: 3px;
+}
+.nd-fit__bars i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-line);
+}
+.nd-fit__bars i.is-on {
+  background: var(--color-ink);
+}
+.nd-fit__label {
+  font-size: var(--text-note);
+  font-weight: 600;
+}
+.nd-pool {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.nd-pool .nd-note {
+  line-height: 1.2;
+}
+.nd-pool b {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--nd-text-name);
+  transition: opacity var(--motion-hover);
+}
+.nd-pool__total {
+  padding-top: var(--space-0);
+}
+
+/* Live count and validation */
+.nd-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-top: 14px;
+  border-top: 1px solid var(--color-line);
+}
+.nd-count {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border-radius: var(--radius-bubble);
+  background: var(--color-linen);
+}
+.nd-count__n {
+  min-width: 56px;
+  height: 44px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-element);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 var(--nd-text-count) / 1 var(--font-display);
+  transition: opacity var(--motion-hover);
+}
+.nd-count__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.nd-count__text b {
+  font-size: var(--nd-text-read);
+  font-weight: 600;
+}
+.nd-foot__note {
+  flex-basis: 100%;
+}
+/* A new count is on its way: the previous numbers stay, slightly dimmed. */
+.nd-sheet.is-counting .nd-count__n,
+.nd-sheet.is-counting .nd-pool b {
+  opacity: 0.7;
+}
+
+/* The sheet in a narrow column (between 900 px and ~1200 px, the dialog of small screens). */
+@container nd-sheet (max-width: 520px) {
+  .nd-target {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    row-gap: 10px;
+  }
+  .nd-target__main {
+    grid-column: 2 / -1;
+  }
+  .nd-fit {
+    grid-column: 2;
+    grid-row: 2;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .nd-fit__bars {
+    flex: none;
+    width: 56px;
+  }
+  .nd-pool {
+    grid-column: 3;
+    grid-row: 2;
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-0);
+  }
+  .nd-pool__total {
+    padding: 0 0 0 var(--space-0);
+  }
+}
+@container nd-sheet (max-width: 400px) {
+  .nd-fact {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
+  .nd-fact__label {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .nd-fact__src {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .nd-fact__value {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@container nd-sheet (max-width: 380px) {
+  .nd-pool {
+    grid-column: 2 / -1;
+    grid-row: 3;
+  }
+  .nd-pool__total {
+    padding-left: var(--space-1);
+  }
+}
+
+/* ---------- Small screens: compact bar above the conversation, the sheet in a dialog ---------- */
+.nd-bar {
+  display: none;
+}
+.nd-dialog {
+  width: 100%;
+  max-width: 100%;
+  max-height: 90dvh;
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-bubble) var(--radius-bubble) 0 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+.nd-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.nd-dialog::backdrop {
+  background: var(--mk-scrim);
+}
+.nd-dialog__bar {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-1) var(--space-1) 0;
+}
+.btn.nd-dialog__close {
+  height: 44px;
+}
+.nd-dialog .nd-sheet {
+  padding: var(--space-1) var(--space-3) var(--space-4);
+  gap: 18px;
+}
+
+@media (max-width: 900px) {
+  .nd-page {
+    flex-direction: column;
+  }
+  .nd-chat {
+    flex: 1 1 auto;
+    border-right: 0;
+  }
+  .nd-side {
+    display: none;
+  }
+  .nd-bar {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-1) var(--space-3);
+    background: var(--color-peach);
+  }
+  .nd-bar__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+  }
+  .nd-bar__summary {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-note);
+    color: var(--color-ink-2);
+  }
+  .nd-bar__title {
+    font-family: var(--font-display);
+    font-size: var(--text-phrase);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+  }
+  .nd-bar__all {
+    flex: none;
+    height: 44px;
+    padding: 0 var(--space-0);
+    border: 0;
+    background: none;
+    font: 600 var(--text-note) var(--font-body);
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .nd-bar__fresh {
+    margin: 0 0 var(--space-0);
+    font-size: var(--text-note);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* What the assistant just understood: brick, as in the small-screen mockup (15). */
+  .nd-bar__fresh b {
+    color: var(--color-brick);
+  }
+  .nd-thread {
+    padding: var(--space-3);
+    gap: 14px;
+  }
+  .nd-me {
+    max-width: 85%;
+  }
+  .nd-composer {
+    padding: var(--space-1) var(--space-2) var(--space-2);
+  }
+  .nd-composer .composer__send {
+    width: 44px;
+    height: 44px;
+  }
+  .nd-composer .composer__send::after {
+    inset: 0;
+  }
+  /* 15 · Petit écran: the validation stays at the bottom, full width, under the composer. */
+  .nd-launch {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0);
+    padding-top: var(--space-1);
+  }
+  .btn.nd-launch__btn {
+    width: 100%;
+    height: 44px;
+  }
+  .nd-launch__why {
+    text-align: center;
+  }
+}
+
+/* « Critères de recherche » (option B): the field asked now is framed, an empty one is muted. */
+.nd-section--criteria {
+  gap: 6px;
+}
+.nd-fact.is-asking {
+  margin: 0 -10px;
+  padding: 9px 10px;
+  border-radius: var(--radius-element);
+  border-top-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--nd-tag-question);
+}
+.nd-fact__value.is-empty {
+  color: var(--color-ink-2);
+}

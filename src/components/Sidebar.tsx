@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Link, NavLink, useNavigate, useParams } from "react-router-dom";
-import { funnelOf } from "../data/campaign";
+import { Link, NavLink, useLocation, useNavigate, useParams } from "react-router-dom";
+import { funnelOf, selectedCandidates } from "../data/campaign";
 import { usePipeline } from "../data/pipeline";
+import type { Interview } from "../data/pipeline/types";
+import { dayDiff, formatTimeShort } from "../lib/dates";
 import { useSession } from "../data/session";
 import { useStore } from "../data/store";
 import { fullName, memberInitials } from "../data/team";
@@ -23,12 +25,44 @@ export function campaignPath(c: Campaign): string {
   return c.status === "scoping" ? `/campagnes/${c.id}/cadrage` : `/campagnes/${c.id}/candidats`;
 }
 
-function recentSubtitle(c: Campaign): { text: string; assistant?: boolean } {
-  if (c.status === "scoping") return { text: "En cours de cadrage", assistant: true };
+// RÉCENTES (Speedway 00, 00b, 01·0, 01, 01b, 01c, 01e): two campaigns, each with what waits next
+// (« Entretien à 14 h », « 3 réponses à lire »), the one on screen first.
+const RECENT_COUNT = 2;
+
+function nextInterviewToday(c: Campaign, interviews: Interview[], now: number): Interview | undefined {
+  return interviews
+    .filter((i) => i.campaignId === c.id && i.status !== "done" && i.start > now - 60 * 60_000 && dayDiff(i.start, now) === 0)
+    .sort((a, b) => a.start - b.start)[0];
+}
+
+function unreadReplies(c: Campaign): number {
+  return selectedCandidates(c).filter((x) => x.status === "replied" && !x.conversation?.replyRead).length;
+}
+
+function recentSubtitle(c: Campaign, interviews: Interview[], now: number): { text: string; assistant?: boolean } {
+  // The scoping is the assistant's work in progress: brick, like the mockups.
+  if (c.status === "scoping") return { text: c.meeting ? "Cadrage client" : "En cours de cadrage", assistant: true };
+  const next = nextInterviewToday(c, interviews, now);
+  // An interview under way says so (the home page gives the time it started).
+  if (next) return { text: next.status === "live" ? "Entretien en cours" : `Entretien à ${formatTimeShort(next.start)}` };
+  const unread = unreadReplies(c);
+  if (unread > 0) return { text: `${unread} ${unread > 1 ? "réponses" : "réponse"} à lire` };
   if (c.status === "searching") return { text: "Recherche en cours" };
   if (c.status === "closed") return { text: "Clôturée" };
   const f = funnelOf(c);
   return { text: `${f.aPlayers} A Players · ${f.replies} réponse${f.replies > 1 ? "s" : ""}` };
+}
+
+/** The campaign on screen, then the most pressing ones: an interview today, replies to read, a scoping. */
+function recentCampaigns(campaigns: Campaign[], currentId: string | undefined, interviews: Interview[], now: number): Campaign[] {
+  const urgency = (c: Campaign) => (nextInterviewToday(c, interviews, now) ? 0 : c.status !== "scoping" && unreadReplies(c) > 0 ? 1 : c.status === "scoping" ? 2 : 3);
+  const current = campaigns.find((c) => c.id === currentId);
+  const others = campaigns
+    .filter((c) => c.id !== currentId && c.status !== "closed")
+    .map((c) => ({ c, u: urgency(c) }))
+    .sort((a, b) => a.u - b.u || b.c.createdAt - a.c.createdAt)
+    .map((x) => x.c);
+  return [...(current ? [current] : []), ...others].slice(0, RECENT_COUNT);
 }
 
 const IconHome = () => (
@@ -71,11 +105,12 @@ export function Sidebar({ onNavigate, onHelp }: Props) {
   const createCampaign = useCreateCampaign();
   const navigate = useNavigate();
   const { id: currentId } = useParams();
+  const { pathname } = useLocation();
   const [menu, setMenu] = useState(false);
   useSettings(); // name and company come from Mon compte / Profil entreprise: re-render when they change
 
-  const recents = [...campaigns].sort((a, b) => b.createdAt - a.createdAt).slice(0, 3);
   const now = Date.now();
+  const recents = recentCampaigns(campaigns, currentId, pipeline.interviews, now);
   const upcoming = pipeline.interviews.filter((i) => i.status !== "done" && i.start > now - 60 * 60_000).length;
   const toResume = pipeline.relations.filter((r) => r.status === "active").length;
   const myDecisions = pipeline.interviews.filter((i) => i.interviewerId === me.id && (i.status !== "done" || !i.decision)).length;
@@ -94,7 +129,7 @@ export function Sidebar({ onNavigate, onHelp }: Props) {
         </button>
       </div>
 
-      <Link to="/entreprise" className="nav-org" aria-label="Entreprise : Diametral">
+      <NavLink to="/entreprise" className="nav-org" aria-label={`Entreprise : ${CURRENT_USER.organization}`}>
         <span aria-hidden="true" className="nav-org__logo">
           {CURRENT_USER.organization[0]}
         </span>
@@ -102,12 +137,15 @@ export function Sidebar({ onNavigate, onHelp }: Props) {
           <span>{CURRENT_USER.organization}</span>
           <span className="t-note muted">Compte entreprise</span>
         </span>
-      </Link>
+      </NavLink>
 
       {isRecruiter ? (
         <>
           <button
             className="btn btn--primary sidebar__new"
+            // 01·0 and 01c (/campagnes/nouvelle/reunion) show « Nouvelle campagne » as the current
+            // place (halo of the mockup): the campaign does not exist yet there.
+            aria-current={pathname === "/campagnes/nouvelle" || pathname.startsWith("/campagnes/nouvelle/") ? "page" : undefined}
             onClick={() => {
               createCampaign();
               onNavigate?.();
@@ -158,7 +196,7 @@ export function Sidebar({ onNavigate, onHelp }: Props) {
             <div className="sidebar__group">
               <div className="sidebar__label">RÉCENTES</div>
               {recents.map((c) => {
-                const sub = recentSubtitle(c);
+                const sub = recentSubtitle(c, pipeline.interviews, now);
                 return (
                   <Link key={c.id} to={campaignPath(c)} className="nav-recent" aria-current={c.id === currentId ? "page" : undefined}>
                     <span className={c.id === currentId ? "nav-recent__title is-current" : "nav-recent__title"}>{displayTitle(c.title) ?? "Sans titre"}</span>
@@ -213,7 +251,7 @@ export function Sidebar({ onNavigate, onHelp }: Props) {
                   Voir comme Marc Dupuis · démo
                 </button>
               ) : (
-                <button role="menuitem" onClick={() => { setMenu(false); viewAs("pierre"); navigate("/campagnes"); onNavigate?.(); }}>
+                <button role="menuitem" onClick={() => { setMenu(false); viewAs("pierre"); navigate("/accueil"); onNavigate?.(); }}>
                   Revenir à la vue recruteur · démo
                 </button>
               )}

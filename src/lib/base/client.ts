@@ -189,8 +189,13 @@ export function useBaseCampaigns(request: CampaignsRequest | null): Query<Campai
 
 /** 00b: a campaign of the team, shaped for the store; the caller adds it (`importCampaign`) and opens it. */
 export async function loadBaseCampaign(id: string): Promise<Campaign> {
-  const { campaign } = await call<BaseCampaignDetail>(`/campagnes/${encodeURIComponent(id)}`);
+  const { campaign } = await loadBaseCampaignDetail(id);
   return campaign;
+}
+
+/** The same, with who leads it and the profile of the base behind each candidate. */
+export function loadBaseCampaignDetail(id: string): Promise<BaseCampaignDetail> {
+  return call<BaseCampaignDetail>(`/campagnes/${encodeURIComponent(id)}`);
 }
 
 /** 01c « Ce que l’on sait déjà du client ». */

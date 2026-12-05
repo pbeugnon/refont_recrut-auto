@@ -40,8 +40,9 @@ export function UserBubble({ text }: { text: string }) {
   return <div className="msg-user">{text}</div>;
 }
 
-/** The recap of understood fields is a message of the thread, in chips (REC-214). */
-function Recap({ items }: { items: Reply["recap"] }) {
+/** The recap of understood fields is a message of the thread, in chips (REC-214). Also shown in the
+ * Speedway thread for conversations started before Speedway (components/chat/NeedThread.tsx). */
+export function Recap({ items }: { items: Reply["recap"] }) {
   if (items.length === 0) return null;
   return (
     <div className="recap">

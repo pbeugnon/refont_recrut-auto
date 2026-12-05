@@ -111,15 +111,18 @@ function Live({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
   };
   const coveredCount = questions.filter((q) => stateOf(q.id) === "done").length;
 
+  // The interview begins with the candidate's answer, whatever its scheduled time. Joined again
+  // while it is live (« Rejoindre »), it keeps its first start.
+  const startedAt = (at: number) => (i.status === "live" && i.startedAt !== undefined ? i.startedAt : at);
   const accept = () => {
     const at = Date.now();
     setConsent("accepted");
     setConsentAt(at);
-    dispatchPipeline({ type: "interviewUpdate", id: i.id, patch: { status: "live", consentAt: at, consentRefused: false } });
+    dispatchPipeline({ type: "interviewUpdate", id: i.id, patch: { status: "live", startedAt: startedAt(at), consentAt: at, consentRefused: false } });
   };
   const refuse = () => {
     setConsent("refused");
-    dispatchPipeline({ type: "interviewUpdate", id: i.id, patch: { status: "live", consentRefused: true, consentAt: undefined } });
+    dispatchPipeline({ type: "interviewUpdate", id: i.id, patch: { status: "live", startedAt: startedAt(Date.now()), consentRefused: true, consentAt: undefined } });
   };
 
   const onNotes = (value: string) => {

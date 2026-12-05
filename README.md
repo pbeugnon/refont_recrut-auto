@@ -16,11 +16,20 @@ une présentation : les horaires sont relatifs au moment de l’initialisation).
 
 ## Écrans
 
+Les écrans de la refonte Speedway (maquette « Speedway — Refonte UX », décembre 2026) remplacent
+l’accueil, la création de campagne et l’écran d’avant lancement de la passation précédente.
+
 | Palier | Écran | Route |
 |---|---|---|
-| Alpha | 00 Campagnes (accueil) | `/campagnes` |
-| Alpha | 01 Création de campagne (chat + portrait) | `/campagnes/:id/cadrage` |
-| Alpha | 02 Avant le lancement | `/campagnes/:id/lancement` |
+| Speedway | 00 Accueil · ma journée | `/accueil` (la racine y mène) |
+| Speedway | 00b Campagnes · toutes les campagnes de l’équipe | `/campagnes` (filtres dans l’URL : `?etat`, `?responsable`, `?tri`, `?q`) |
+| Speedway | 01·0 Nouvelle campagne : écrire, dicter, fiche de poste, réutiliser, réunion | `/campagnes/nouvelle` |
+| Speedway | 01 Le besoin challengé (conversation + fiche du besoin) | `/campagnes/:id/cadrage` |
+| Speedway | 01 Version vocale | `/campagnes/:id/cadrage/vocal` |
+| Speedway | 01b Le besoin qualifié · avant lancement | `/campagnes/:id/lancement` |
+| Speedway | 01c Réunion de cadrage · préparer | `/campagnes/nouvelle/reunion` |
+| Speedway | 01d Réunion de cadrage · pendant l’enregistrement | `/campagnes/:id/reunion` |
+| Speedway | 01e Réunion de cadrage · après, fiche pré-remplie | `/campagnes/:id/reunion/fiche` |
 | Alpha | 03 Candidats · 03c Retirés | `/campagnes/:id/candidats`, `…/candidats/retires` |
 | Alpha | 03b Affiner avec l’assistant | panneau `?affiner=1` sur les onglets de campagne |
 | Alpha | 04 Dossier candidat : profil + message d’approche ou parcours | `/campagnes/:id/candidats/:candidatId` |
@@ -41,10 +50,24 @@ une présentation : les horaires sont relatifs au moment de l’initialisation).
 | Transverse | 18 Aide et support | panneau depuis la barre latérale |
 | Transverse | 19 Monitoring | `/monitoring` |
 
-Référence visuelle : maquettes du dossier de passation design (non versionnées ici).
+Référence visuelle : maquettes du dossier de passation design et, pour Speedway, le fichier
+« Speedway — Refonte UX » découpé dans `.reference/speedway/` (`dc/` les planches, `shots/` leurs
+captures). Rien de tout cela n’est versionné.
 
 ## Parcours de démo
 
+- **Mission migration cloud** (Speedway) : la campagne de 01, en cours de cadrage. « Valider les
+  3 profils cibles » mène à 01b, puis « Lancer la recherche » aux candidats de la base.
+- **Nouvelle campagne** (01·0) : l’assistant rejoue la conversation de la maquette à partir de
+  « Je cherche un PO pour une mission de migration cloud chez un client, une banque. », puis qualifie
+  les critères de recherche (contrat, lieu, séniorité…) ; « Parler à l’assistant » fait la même
+  conversation à l’oral (Chrome ou Edge, micro autorisé) ; les quatre
+  exemples de l’arrivée, une fiche de poste collée ou une campagne réutilisée ouvrent chacun leur
+  conversation.
+- **Réunion de cadrage** : 01·0 → « Partir d’une réunion de cadrage » → la réunion avec la Caisse
+  Rhodanienne → « Démarrer maintenant » (01d, « Accélérer la démo » fait défiler la réunion) →
+  « Terminer et préparer la fiche » (01e) → « Affiner les profils avec l’assistant » ou « Lancer la
+  recherche ».
 - **Responsable data** : la campagne des maquettes. Sarah Morel a son entretien 1 dans ~25 min
   (préparer → démarrer → terminer → compte rendu), Yanis attend la décision de Marc, Karim n’a pas
   choisi son créneau, Inès Benali vient de répondre (→ proposer des créneaux), Hugo est mis de côté.
@@ -59,6 +82,8 @@ Référence visuelle : maquettes du dossier de passation design (non versionnée
 ## Structure
 
 ```
+server/            serveur de dev Vite : /api/scoping (Groq), /api/voix (Whisper) et /api/base (base SQLite, server/base/)
+scripts/base/      générateur de la base fictive (npm run base)
 src/
   data/            stores (campagnes, pipeline après la porte 1, session, préférences), seeds, types
   data/pipeline/   tranches : créneaux et entretiens, mises de côté, offres
@@ -69,9 +94,89 @@ src/
 docs/CONVENTIONS.md  règles de design et de code du projet
 ```
 
+## Base fictive (SQLite)
+
+`npm run base` génère `data/speedway.db` (Node 24, `node:sqlite`, ≈ 3 s) : 200 000 lignes fictives,
+dont 36 000 profils et leurs 95 000 expériences, 480 campagnes de l’équipe avec leurs candidats,
+messages, entretiens et offres, les réunions de cadrage, 460 entreprises clientes et 360 consultants
+de Diametral. Les dates sont relatives au jour de génération ; même graine, même base.
+`npm run dev` la régénère une fois par jour, ou quand la génération change (`VERSION` dans
+`scripts/base/generer.ts`). Elle n’est jamais commitée.
+
+```bash
+npm run base                         # régénère data/speedway.db
+npm run base -- --lignes 400000      # plus gros, au prorata
+npm run base -- --graine autre       # un autre jeu, tout aussi cohérent
+```
+
+Le serveur de dev la sert en lecture seule sur `/api/base` (`server/base.ts`, `server/base/`) :
+
+| Route | Écrans |
+|---|---|
+| `GET /etat` | disponibilité de la base, nombre de lignes par table |
+| `GET /facettes`, `POST /profils`, `GET /profils/:id` | 15 Base de profils, profil complet |
+| `GET /statistiques` | 00 Accueil (recrutements du trimestre), 19 Monitoring |
+| `POST /compter` | profils de la base pour chaque profil cible : 01, 01b, 01e |
+| `GET /campagnes`, `GET /campagnes/:id` | 00b Campagnes ; ouvrir une campagne de la base l’importe avec ses candidats |
+| `GET /consultants` | 01e « D’abord chez Diametral » |
+| `GET /clients?nom=` | 01c fiche du client de la réunion |
+
+Sans base, ces écrans reviennent aux données de démonstration (comptes estimés, consultants et
+client des maquettes).
+
+Les comptes de 01, 01b et 01e passent par la même requête pour un même profil cible
+(`src/lib/scoping/need/domains/migration.ts`, `src/data/seedSpeedway.ts`, `src/lib/reunion/need.ts`) :
+modifier l’une, c’est modifier les trois.
+
 ## Assistant de cadrage branché sur Groq
 
-Le chat de création (01) appelle Groq via le serveur de dev Vite (`server/scoping.ts`, route
+Dans Speedway (01, 01 vocal), l’assistant qui challenge le besoin est un moteur local et
+déterministe (`src/lib/scoping/need/`) : il connaît huit domaines (migration cloud, équipe data à
+reprendre, DAF, contrôle de gestion, développement, produit, commercial, RH ; `catalogue.ts`) et compte ses
+profils cibles dans la base. Pour une mission hors de ce catalogue, il demande à Groq le seul challenge
+(`POST /api/scoping`, `{ mode: "need" }`), une réponse JSON vérifiée côté serveur puis côté
+navigateur ; au moindre échec ou après 9 s, il joue son challenge local. Sans clé Groq, tout reste local.
+
+### Qualification des critères (option B)
+
+Une fois la mission comprise et les profils cibles classés, le même moteur qualifie les **11 critères
+de recherche** (`src/data/fields.ts`), à l’écrit comme à l’oral (`src/lib/scoping/need/criteria.ts`) :
+
+- l’**ordre est décidé dans le code** : contrat, lieu, séniorité, compétences, langues, diplôme
+  (seulement si le métier l’exige : expert-comptable, DSCG, avocat… ; sinon « Pas d’exigence » déduit),
+  puis les entreprises à viser ou à éviter (Diametral et Amaris Group exclues d’office), puis le type
+  d’entreprise ;
+- ce que le besoin dit déjà est **déduit** et soumis à confirmation, trois à la fois au plus ;
+- chaque message est lu pour **tous** les champs (« 6 mois à Lyon, anglais courant » en remplit trois) ;
+  la valeur est gardée telle que dite (REC-212) ;
+- « Je ne sais pas » → **à vérifier** avec le client ; « peu importe » est une réponse ; jamais plus de
+  deux fois la même question, 8 échanges au plus, puis « Vous pouvez valider… ».
+
+L’état vit dans `need.criteria` (événement `need.patch`), s’affiche dans la fiche (« Critères de
+recherche », `CriteriaSection.tsx`) et passe aux écrans d’après par `fieldsFromNeed`. Un besoin repris
+ou issu d’une réunion est d’abord confirmé, puis qualifié de la même façon. Conception :
+`docs/conception-qualification-vocal.md`.
+
+### Version vocale : Whisper sur Groq
+
+L’écran vocal (`CadrageVocal.tsx`) envoie chaque réponse dite à la **même conversation** que l’écrit.
+Avec une clé Groq, il écoute par **Whisper** (`whisper-large-v3`) :
+
+- le micro est capté dans la page (`src/lib/voice/whisper.ts`, worklet 16 kHz) ; une détection de fin
+  de parole (`src/lib/voice/vad.ts` : énergie + voisement, 1,2 s de silence, 300 ms gardées avant) coupe
+  les tours ; chaque tour part en WAV sur `POST /api/voix/transcrire` (`server/voix.ts`), avec le
+  vocabulaire de la campagne en amorce ; l’audio n’est **ni écrit ni journalisé** ;
+- pendant que l’assistant parle, seule une voix nettement au-dessus de la sienne coupe la parole ; si
+  le texte n’est que l’écho de l’assistant, il reprend et le seuil monte ;
+- « Vous pouvez répéter ? » fait redire la dernière question sans rien envoyer ; une transcription trop
+  incertaine fait demander de répéter ;
+- sans clé, quota atteint ou navigateur sans capture : la reconnaissance du navigateur prend le relais ;
+  dans un navigateur intégré (micro bloqué), l’écran propose Chrome ou Edge, ou l’écrit.
+
+Mesuré le 05/12 sur des voix synthétiques : un tour part ~0,8-1,1 s après la fin de la phrase,
+la transcription prend ~250 ms. `GROQ_WHISPER_MODEL` change le modèle.
+
+L’ancien chat de création appelait Groq via le serveur de dev Vite (`server/scoping.ts`, route
 `POST /api/scoping`) : la clé reste dans `.env` et n’arrive jamais au navigateur.
 
 ```bash
