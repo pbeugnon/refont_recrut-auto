@@ -133,6 +133,7 @@ Le serveur de dev la sert en lecture seule sur `/api/base` (`server/base.ts`, `s
 | `GET /facettes`, `POST /profils`, `GET /profils/:id` | 15 Base de profils, profil complet |
 | `GET /statistiques` | 00 Accueil (recrutements du trimestre), 19 Monitoring |
 | `POST /compter` | profils de la base pour chaque profil cible : 01, 01b, 01e |
+| `POST /filtres` | ce que retire chaque filtre d’une campagne lancée (sans lui, élargi) : 03b « Affiner la recherche » |
 | `GET /campagnes`, `GET /campagnes/:id` | 00b Campagnes ; ouvrir une campagne de la base l’importe avec ses candidats ; `masquees=` écarte les campagnes supprimées sur ce poste (« Supprimer… », gardées dans `recrutauto-poc:campagnes-supprimees:v1`, oubliées par `/reinitialiser`) |
 | `GET /consultants` | 01e « D’abord chez Diametral » |
 | `GET /clients?nom=` | 01c fiche du client de la réunion |
@@ -257,6 +258,19 @@ Avec une clé Groq, il écoute par **Whisper** (`whisper-large-v3`) :
 
 Mesuré le 05/12 sur des voix synthétiques : un tour part ~0,8-1,1 s après la fin de la phrase,
 la transcription prend ~250 ms. `GROQ_WHISPER_MODEL` change le modèle.
+
+### Affiner la recherche : parler de ses filtres (03b)
+
+Dans le panneau « Affiner la recherche » d’une campagne lancée, une question sur les filtres
+(« je n’ai pas assez de résultats », « quel filtre est le plus restrictif ? ») est lue comme une
+demande de conseil (`lib/refineAdvice.ts`), une demande de changement (« ajoute Snowflake ») suit
+le chemin habituel. Les filtres sont comptés dans la base (`POST /api/base/filtres`,
+`server/base/filters.ts`) : poste, expérience, ville (sa zone) ou région, compétences, langues
+avec niveau, secteur, freelance ; ce que la base ne connaît pas est cité sans filtrer. Groq répond
+à partir de ces chiffres (`server/conseil.ts`, mode `filtres` de `/api/scoping`) ; une réponse qui
+cite un chiffre absent est écartée et la réponse est alors écrite à partir des chiffres seuls, comme
+quand le quota gratuit est atteint. L’élargissement proposé (« Préparer cette modification »)
+passe par l’aperçu et « Mettre à jour la recherche », comme toute modification.
 
 ### Réunion de cadrage en direct (test)
 

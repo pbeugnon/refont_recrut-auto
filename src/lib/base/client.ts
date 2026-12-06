@@ -12,6 +12,8 @@ import type {
   ConsultantsRequest,
   ConsultantsResponse,
   CountRequest,
+  FiltersRequest,
+  FiltersResponse,
   CountResponse,
   ProfileDetail,
   SearchRequest,
@@ -151,6 +153,22 @@ export function useBaseCount(request: CountRequest | null): Query<CountResponse>
     key,
     (signal) =>
       call<CountResponse>("/compter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+        signal,
+      }),
+    150,
+  );
+}
+
+/** 03b « Affiner la recherche »: what each filter of a launched campaign removes in the base. */
+export function useBaseFilters(request: FiltersRequest | null): Query<FiltersResponse> {
+  const key = request ? `filtres:${JSON.stringify(request)}` : null;
+  return useQuery(
+    key,
+    (signal) =>
+      call<FiltersResponse>("/filtres", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(request),

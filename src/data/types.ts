@@ -67,11 +67,38 @@ export type Message =
       id: string;
       role: "assistant";
       kind: "refine";
-      status: "reading" | "pending" | "applied" | "cancelled" | "nothing";
+      /** « advised »: an answer about the filters (`advice`), no change proposed by itself. */
+      status: "reading" | "pending" | "applied" | "cancelled" | "nothing" | "advised";
       change?: PortraitChange;
       effect?: RefineEffect;
+      /** A question about the filters (« quel filtre est le plus restrictif ? ») rather than a change. */
+      mode?: "advice";
+      advice?: RefineAdvice;
       at: number;
     };
+
+/** A wider filter suggested by the assistant (03b), counted in the base. */
+export interface RefineSuggestion {
+  change: PortraitChange;
+  /** « Toute la région Auvergne-Rhône-Alpes » */
+  label: string;
+  /** « Localisation » */
+  filter: string;
+  /** Profiles of the base passing every filter now, and with the change. */
+  base: number;
+  total: number;
+}
+
+/** The assistant's answer about the filters of a launched campaign (03b, lib/refineAdvice.ts). */
+export interface RefineAdvice {
+  text: string;
+  source: "groq" | "local";
+  suggestion?: RefineSuggestion;
+  /** Set once « Préparer cette modification » was used. */
+  proposed?: boolean;
+  /** Why the answer was written from the numbers alone (quota). */
+  note?: string;
+}
 
 export type CandidateStatus = "to_approach" | "draft_ready" | "sent" | "replied";
 export type Intent = "interested" | "not_interested" | "later";

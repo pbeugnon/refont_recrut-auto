@@ -7,7 +7,7 @@ import type { FieldKey, FieldValues } from "./fields";
 import { emptyNeed, fieldsFromNeed, type Need } from "./need";
 import { isDeletedCampaign } from "./deletedCampaigns";
 import { seedCampaigns } from "./seed";
-import type { Campaign, Candidate, Draft, Intent, Message, PortraitChange, PortraitVersion, RefineEffect, Reading, Score, Segment } from "./types";
+import type { Campaign, Candidate, Draft, Intent, Message, PortraitChange, PortraitVersion, RefineAdvice, RefineEffect, Reading, Score, Segment } from "./types";
 import { CURRENT_USER } from "./user";
 
 // In-memory store for the POC, persisted in localStorage. In the target product this is
@@ -50,7 +50,11 @@ type Action =
   | { type: "replyRead"; campaignId: string; candidateId: string }
   | { type: "changeIntent"; campaignId: string; candidateId: string; intent: Intent; summary: string }
   | { type: "setScore"; campaignId: string; candidateId: string; score: Score | undefined }
-  | { type: "refineAsk"; campaignId: string; userId: string; replyId: string; text: string }
+  | { type: "refineAsk"; campaignId: string; userId: string; replyId: string; text: string; mode?: "advice" }
+  /** 03b: the answer about the filters (lib/refineAdvice.ts). */
+  | { type: "refineAdvised"; campaignId: string; replyId: string; advice: RefineAdvice }
+  /** 03b « Préparer cette modification »: the change suggested in an answer, proposed with its effect. */
+  | { type: "refinePropose"; campaignId: string; adviceId: string; replyId: string; change: PortraitChange; effect: RefineEffect }
   | { type: "refineResult"; campaignId: string; replyId: string; change?: PortraitChange; effect?: RefineEffect }
   | { type: "refineApply"; campaignId: string; replyId: string }
   | { type: "refineCancel"; campaignId: string; replyId: string }
@@ -429,7 +433,25 @@ function reducer(state: Campaign[], action: Action): Campaign[] {
         messages: [
           ...c.messages.map((m) => (m.role === "assistant" && m.kind === "refine" && m.status === "pending" ? { ...m, status: "cancelled" as const } : m)),
           { id: action.userId, role: "user", text: action.text },
-          { id: action.replyId, role: "assistant", kind: "refine", status: "reading", at: Date.now() },
+          { id: action.replyId, role: "assistant", kind: "refine", status: "reading", ...(action.mode ? { mode: action.mode } : {}), at: Date.now() },
+        ],
+      }));
+    case "refineAdvised":
+      return updateCampaign(state, action.campaignId, (c) => updateRefine(c, action.replyId, (m) => ({ ...m, status: "advised", advice: action.advice })));
+    case "refinePropose":
+      return updateCampaign(state, action.campaignId, (c) => ({
+        ...c,
+        messages: [
+          ...c.messages.map((m) =>
+            m.role !== "assistant" || m.kind !== "refine"
+              ? m
+              : m.id === action.adviceId && m.advice
+                ? { ...m, advice: { ...m.advice, proposed: true } }
+                : m.status === "pending"
+                  ? { ...m, status: "cancelled" as const }
+                  : m,
+          ),
+          { id: action.replyId, role: "assistant", kind: "refine", status: "pending", change: action.change, effect: action.effect, at: Date.now() },
         ],
       }));
     case "refineResult":

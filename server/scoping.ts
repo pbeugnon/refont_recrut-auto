@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { FIELDS, missingRequired, type FieldKey, type FieldValues } from "../src/data/fields";
 import { challengePrompt, challengeUser, parseChallengeRequest, validateChallenge } from "../src/lib/scoping/need/groqChallenge";
 import { parseReading, sayVerdict, readPrompt, sayPrompt, type Exchange, type ReadRequest, type SayRequest } from "../src/lib/scoping/need/converse";
+import { filtersAdvice } from "./conseil";
 
 // POST /api/scoping — the scoping assistant (01) backed by Groq, served by the Vite dev server so
 // that the key stays on the machine (.env, never sent to the browser). Streams the same events as
@@ -510,6 +511,11 @@ export function scopingHandler(env: GroqEnv) {
     }
     if (body.mode === "read") {
       await needRead(env, body as unknown as Record<string, unknown>, res);
+      return;
+    }
+    if (body.mode === "filtres") {
+      // 03b « Affiner la recherche »: advice on the filters of a launched campaign (server/conseil.ts).
+      await filtersAdvice(env, body as unknown as Record<string, unknown>, res);
       return;
     }
     if (body.mode === "say") {

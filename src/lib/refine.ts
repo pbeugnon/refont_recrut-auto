@@ -42,8 +42,11 @@ export function parseRefine(text: string, c: Campaign): PortraitChange | undefin
   return { key, kind, value, previous };
 }
 
-/** Mock of the re-scoring: arrivals, departures under 95 %, approached profiles kept (Q10). */
-export function previewEffect(c: Campaign, change: PortraitChange): RefineEffect {
+/**
+ * Mock of the re-scoring: arrivals, departures under 95 %, approached profiles kept (Q10). A wider
+ * filter suggested by the assistant (`opening`, 03b) only brings profiles: nobody leaves.
+ */
+export function previewEffect(c: Campaign, change: PortraitChange, o: { opening?: boolean } = {}): RefineEffect {
   const version = c.versions.length + 1;
   const rnd = seeded(`refine:${c.id}:${version}:${change.value}`);
   const selected = selectedCandidates(c);
@@ -53,7 +56,7 @@ export function previewEffect(c: Campaign, change: PortraitChange): RefineEffect
 
   // Two to three profiles drop under the threshold, the others move slightly.
   const fragile = new Set(
-    selected
+    (o.opening ? [] : selected)
       .filter((x) => x.match <= 97)
       .sort(() => rnd() - 0.5)
       .slice(0, 2 + Math.floor(rnd() * 2))

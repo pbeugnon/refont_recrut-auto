@@ -1,7 +1,10 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { firstName, formatDay } from "../../data/campaign";
 import { FIELD_BY_KEY } from "../../data/fields";
-import type { Campaign, Message } from "../../data/types";
+import type { Campaign, Message, RefineAdvice } from "../../data/types";
+import { useBaseFilters } from "../../lib/base/client";
+import { filtersRequestOf } from "../../lib/refineAdvice";
+import { formatNumber } from "../../lib/transverse/text";
 import { useRefine } from "../../lib/useRefine";
 import { AssistantReply, Composer, Greeting, UserBubble } from "../chat/Chat";
 import { IconCheck, IconClose } from "../Icons";
@@ -16,19 +19,80 @@ function plural(n: number, one: string, many: string) {
   return n > 1 ? many : one;
 }
 
-function RefineReply({ m, campaign, onApply, onCancel }: { m: Refine; campaign: Campaign; onApply: () => void; onCancel: () => void }) {
+/** The answer about the filters (« quel filtre est le plus restrictif ? »), and the wider filter it suggests. */
+function AdviceReply({ advice, latest, onPropose }: { advice: RefineAdvice; latest: boolean; onPropose: () => void }) {
+  const s = advice.suggestion;
+  return (
+    <div className="refine-reply">
+      {advice.text
+        .split(/\n{2,}/)
+        .filter(Boolean)
+        .map((p, i) => (
+          <p key={i}>{p}</p>
+        ))}
+      {advice.note && <p className="t-note muted">{advice.note}</p>}
+      {s && (
+        <>
+          <div className="refine-change">
+            <span className="refine-change__label">PROPOSITION · {s.filter.toLocaleUpperCase("fr")}</span>
+            <span className="refine-change__line">
+              {s.change.previous && (
+                <>
+                  <s className="muted" aria-label="avant">
+                    {s.change.previous}
+                  </s>
+                  <span aria-hidden="true">→</span>
+                </>
+              )}
+              <span className="refine-change__value">{s.label}</span>
+            </span>
+            <span className="t-note">
+              {formatNumber(s.total)} profils de la base au lieu de {formatNumber(s.base)} (+{formatNumber(s.total - s.base)})
+            </span>
+          </div>
+          {/* Only under the latest message: the numbers of an older answer may no longer hold. */}
+          {latest && !advice.proposed && (
+            <div className="refine-reply__actions">
+              <button className="btn btn--primary btn--small" style={{ height: 44 }} onClick={onPropose}>
+                Préparer cette modification
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function RefineReply({
+  m,
+  campaign,
+  latest,
+  onApply,
+  onCancel,
+  onPropose,
+}: {
+  m: Refine;
+  campaign: Campaign;
+  latest: boolean;
+  onApply: () => void;
+  onCancel: () => void;
+  onPropose: () => void;
+}) {
   if (m.status === "reading") {
+    const what = m.mode === "advice" ? "Je regarde vos filtres dans la base" : "Je relis le portrait";
     return (
       <span className="reading">
-        <span className="dots" role="status" aria-label="L’assistant relit le portrait">
+        <span className="dots" role="status" aria-label={`L’assistant : ${what.toLocaleLowerCase("fr")}`}>
           <span />
           <span />
           <span />
         </span>
-        <span className="t-note muted">Je relis le portrait</span>
+        <span className="t-note muted">{what}</span>
       </span>
     );
   }
+  if (m.status === "advised" && m.advice) return <AdviceReply advice={m.advice} latest={latest} onPropose={onPropose} />;
   if (m.status === "nothing" || !m.change || !m.effect) {
     return (
       <p>
@@ -120,7 +184,10 @@ function RefineReply({ m, campaign, onApply, onCancel }: { m: Refine; campaign: 
 }
 
 export function RefinePanel({ campaign, onClose }: { campaign: Campaign; onClose: () => void }) {
-  const { ask, apply, cancel, busy } = useRefine(campaign);
+  const { ask, apply, cancel, propose, busy } = useRefine(campaign);
+  // What each filter removes in the base, ready for a question about the filters (lib/refineAdvice.ts).
+  const request = useMemo(() => filtersRequestOf(campaign), [campaign.fields, campaign.additions, campaign.need, campaign.title]);
+  const filters = useBaseFilters(request);
   const [showScoping, setShowScoping] = useState(false);
   const thread = useRef<HTMLDivElement>(null);
 
@@ -146,7 +213,11 @@ export function RefinePanel({ campaign, onClose }: { campaign: Campaign; onClose
           r
         </span>
         <div className="msg-assistant__body" style={{ gap: 12 }}>
-          <RefineReply m={m} campaign={campaign} onApply={() => apply(m.id)} onCancel={() => cancel(m.id)} />
+          <RefineReply
+            m={m}
+            campaign={campaign}
+            latest={m.id === campaign.messages.at(-1)?.id}
+            onApply={() => apply(m.id)} onCancel={() => cancel(m.id)} onPropose={() => m.advice?.suggestion && propose(m.id, m.advice.suggestion)} />
         </div>
       </div>
     );
@@ -176,14 +247,14 @@ export function RefinePanel({ campaign, onClose }: { campaign: Campaign; onClose
         {showScoping && <div className="refine-panel__scoping">{scoping.map(render)}</div>}
         {refining.length === 0 && (
           <p className="t-note muted" style={{ margin: 0, textAlign: "center" }}>
-            Ajoutez, retirez ou précisez un critère : je vous montre l’effet sur la liste avant de mettre à jour la recherche.
+            Ajoutez, retirez ou précisez un critère : je vous montre l’effet sur la liste avant de mettre à jour la recherche. Vous pouvez aussi me demander quel filtre est le plus restrictif, ou comment ouvrir la recherche.
           </p>
         )}
         {refining.map(render)}
       </div>
 
       <div className="refine-panel__composer">
-        <Composer busy={busy} onSend={ask} placeholder="Ajoutez, retirez ou précisez un critère…" />
+        <Composer busy={busy} onSend={(text) => ask(text, filters.data)} placeholder="Un critère ou une question sur vos filtres…" />
       </div>
     </aside>
   );

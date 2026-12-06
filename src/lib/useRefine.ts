@@ -1,8 +1,10 @@
 import { useCallback, useRef } from "react";
 import { useToast } from "../components/Toast";
 import { newId, useStore } from "../data/store";
-import type { Campaign, Message } from "../data/types";
+import type { Campaign, Message, RefineSuggestion } from "../data/types";
+import type { FiltersResponse } from "./base/types";
 import { parseRefine, previewEffect } from "./refine";
+import { askAdvice, isAdviceQuestion, type AdviceTurn } from "./refineAdvice";
 
 type Refine = Extract<Message, { kind: "refine" }>;
 
@@ -20,10 +22,24 @@ export function useRefine(campaign: Campaign | undefined) {
   ref.current = campaign;
 
   const ask = useCallback(
-    (text: string) => {
+    (text: string, filters?: FiltersResponse) => {
       const c = ref.current;
       if (!c || !text.trim()) return;
       const replyId = newId("r");
+      // A question about the filters (« je n’ai pas assez de résultats ») is answered from the base.
+      if (isAdviceQuestion(text)) {
+        dispatch({ type: "refineAsk", campaignId: c.id, userId: newId("u"), replyId, text, mode: "advice" });
+        const started = Date.now();
+        const answer = filters
+          ? askAdvice(c, text, filters, adviceHistory(c))
+          : Promise.resolve({ text: "Je n’arrive pas à compter vos filtres dans la base pour l’instant. Réessayez dans un moment.", source: "local" as const });
+        void answer.then(async (advice) => {
+          // The dots stay a moment, as for a change, even when the numbers answer at once.
+          await new Promise((r) => setTimeout(r, Math.max(0, 700 - (Date.now() - started))));
+          dispatch({ type: "refineAdvised", campaignId: c.id, replyId, advice });
+        });
+        return;
+      }
       dispatch({ type: "refineAsk", campaignId: c.id, userId: newId("u"), replyId, text });
       setTimeout(() => {
         const change = parseRefine(text, c);
@@ -56,6 +72,16 @@ export function useRefine(campaign: Campaign | undefined) {
     toast({ text: "Modification annulée : le portrait revient à la version précédente." });
   }, [dispatch, toast]);
 
+  /** « Préparer cette modification » under an answer: the suggested change, with its effect, waits for confirmation. */
+  const propose = useCallback(
+    (adviceId: string, suggestion: RefineSuggestion) => {
+      const c = ref.current;
+      if (!c) return;
+      dispatch({ type: "refinePropose", campaignId: c.id, adviceId, replyId: newId("r"), change: suggestion.change, effect: previewEffect(c, suggestion.change, { opening: true }) });
+    },
+    [dispatch],
+  );
+
   const cancel = useCallback(
     (replyId: string) => {
       const c = ref.current;
@@ -65,5 +91,17 @@ export function useRefine(campaign: Campaign | undefined) {
   );
 
   const busy = !!campaign?.messages.some((m) => m.role === "assistant" && m.kind === "refine" && m.status === "reading");
-  return { ask, apply, cancel, undo, busy };
+  return { ask, apply, cancel, undo, propose, busy };
+}
+
+/** The questions about the filters asked so far, and the answers (for Groq to follow the thread). */
+function adviceHistory(c: Campaign): AdviceTurn[] {
+  const out: AdviceTurn[] = [];
+  c.messages.forEach((m, i) => {
+    const before = c.messages[i - 1];
+    if (m.role === "assistant" && m.kind === "refine" && m.advice && before?.role === "user") {
+      out.push({ role: "user", text: before.text }, { role: "assistant", text: m.advice.text });
+    }
+  });
+  return out.slice(-6);
 }

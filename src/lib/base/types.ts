@@ -339,3 +339,54 @@ export interface BaseClient {
   /** Campaigns in progress for this client (scoping, search or approach), with who leads them. */
   liveCampaigns?: { id: string; title: string; kind: "cdi" | "mission"; owner: string }[];
 }
+
+// ---------- Speedway 03b « Affiner la recherche »: what each filter of a launched campaign removes ----------
+
+/** POST /filtres. The criteria of the campaign as it stands (fields as typed, targets of the need). */
+export interface FiltersRequest {
+  targets: { id: string; title: string; roles: string[]; skills?: string[]; checked: boolean }[];
+  /** Years asked; max 20 means « 20 ans et plus ». */
+  experience?: { min: number; max: number };
+  /** Values as typed (REC-212): the server reads in them what the base knows (cities, regions, languages, sectors). */
+  location?: string;
+  languages?: string;
+  sectors?: string;
+  contract?: string;
+}
+
+export type FilterKey = "profile" | "experience" | "skills" | "location" | "languages" | "sectors" | "contract";
+
+/** A wider version of one filter, counted with every other filter kept. */
+export interface FilterRelax {
+  /** « Toute la région Auvergne-Rhône-Alpes », « 3 à 13 ans », « Sans exiger de secteur ». */
+  label: string;
+  /** What the field would become (`kind` "replace"), or the value removed ("remove"). */
+  value: string;
+  kind: "replace" | "remove";
+  total: number;
+}
+
+export interface FilterLine {
+  key: FilterKey;
+  /** « Localisation » */
+  label: string;
+  /** The value as the campaign says it. */
+  value: string;
+  /** What the base reads in it (« Lyon et environs »), or why it does not filter (« la base ne connaît pas le type de contrat »). */
+  read: string;
+  applied: boolean;
+  /** Profiles that would pass without this filter, every other one kept (absent for the target profiles). */
+  without?: number;
+  relax?: FilterRelax;
+}
+
+export interface FiltersResponse {
+  /** Profiles of the base passing every filter. */
+  total: number;
+  /** Profiles of the base holding one of the target roles, before any other filter. */
+  roles: number;
+  lines: FilterLine[];
+  /** Target profiles not checked: the total if one were checked too. */
+  planB: { id: string; title: string; total: number }[];
+  ms: number;
+}

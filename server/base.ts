@@ -10,6 +10,7 @@ import type {
   BaseStage,
   BaseStatus,
   CountRequest,
+  FiltersRequest,
   FacetOption,
   ProfileDetail,
   SearchRequest,
@@ -25,6 +26,7 @@ import { campaignDetail, campaignsBase } from "./base/campaigns";
 import { clientBase } from "./base/clients";
 import { consultantsBase } from "./base/consultants";
 import { countBase } from "./base/count";
+import { filtersBase } from "./base/filters";
 import { BadRequest, DAY, DB_PATH, NotFound, dayNumber, hash, moveDays, placeholders, withDb, type Snapshot } from "./base/shared";
 
 // /api/base — read-only API over data/speedway.db, the fictitious Speedway base (npm run base),
@@ -795,6 +797,12 @@ export function baseHandler() {
           throw new BadRequest(`Requête illisible : ${e.message}`);
         });
         return send(res, 200, countBase(snap, body));
+      }
+      if (req.method === "POST" && path === "/filtres") {
+        const body = await readJson<Partial<FiltersRequest>>(req).catch((e: Error) => {
+          throw new BadRequest(`Requête illisible : ${e.message}`);
+        });
+        return send(res, 200, filtersBase(snap, body));
       }
       if (req.method === "GET" && path === "/consultants") return send(res, 200, consultantsBase(snap, url.searchParams));
       if (req.method === "GET" && path === "/campagnes") return send(res, 200, campaignsBase(snap, url.searchParams));
