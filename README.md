@@ -14,6 +14,18 @@ npm run dev        # http://localhost:5173
 Données de démo dans le `localStorage`. **`/reinitialiser`** remet toute la démo à zéro (à faire avant
 une présentation : les horaires sont relatifs au moment de l’initialisation).
 
+### En ligne sur Vercel (projet `speedway-poc`)
+
+```bash
+vercel deploy      # aperçu, protégé par la connexion Vercel (pas de --prod : l’adresse publique resterait ouverte)
+```
+
+Le build (`vercel.json` → `scripts/vercel/build.mjs`) génère la base fictive sur place, construit le
+front et regroupe les routes `/api` de `vite.config.ts` en une fonction (`server/vercel.ts`). La clé
+Groq est la variable d’environnement `GROQ_API_KEY` du projet Vercel (Preview) ; sans elle, l’assistant
+passe sur sa simulation. `.vercelignore` n’envoie ni `.env` ni `data/`. Pour essayer la sortie en local :
+`node scripts/vercel/build.mjs && node scripts/vercel/serve.mjs` (http://localhost:4178).
+
 ## Écrans
 
 Les écrans de la refonte Speedway (maquette « Speedway — Refonte UX », décembre 2026) remplacent

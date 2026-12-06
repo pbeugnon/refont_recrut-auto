@@ -8,3 +8,8 @@ dist
 # Base fictive Speedway (npm run base)
 data/*.db
 data/*.db.tmp
+
+# Vercel (sortie de build, lien du projet)
+.vercel
+
+.vercel
