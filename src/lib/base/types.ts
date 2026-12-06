@@ -388,5 +388,7 @@ export interface FiltersResponse {
   lines: FilterLine[];
   /** Target profiles not checked: the total if one were checked too. */
   planB: { id: string; title: string; total: number }[];
+  /** Two filters dropped together, the pairs bringing the most first (at most 6). */
+  pairs: { keys: [FilterKey, FilterKey]; without: number }[];
   ms: number;
 }

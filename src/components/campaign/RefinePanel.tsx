@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { firstName, formatDay } from "../../data/campaign";
 import { FIELD_BY_KEY } from "../../data/fields";
-import type { Campaign, Message, RefineAdvice } from "../../data/types";
+import type { AdviceChart, Campaign, Message, RefineAdvice } from "../../data/types";
 import { useBaseFilters } from "../../lib/base/client";
 import { filtersRequestOf } from "../../lib/refineAdvice";
 import { formatNumber } from "../../lib/transverse/text";
@@ -19,6 +19,37 @@ function plural(n: number, one: string, many: string) {
   return n > 1 ? many : one;
 }
 
+/** « Tu peux me sortir un graphique ? »: profiles of the base without each filter, against today. */
+function FiltersChart({ chart }: { chart: AdviceChart }) {
+  const max = Math.max(chart.total, ...chart.bars.map((b) => b.without), 1);
+  const pct = (v: number) => `${Math.max(2, Math.round((v / max) * 100))}%`;
+  return (
+    <figure className="advice-chart">
+      <figcaption className="t-note muted">
+        Profils de la base qui passeraient sans chaque filtre · aujourd’hui {formatNumber(chart.total)}
+      </figcaption>
+      <ul className="advice-chart__rows">
+        {chart.bars.map((b) => (
+          <li key={b.key} className="advice-chart__row">
+            <span className="advice-chart__label">
+              {b.label} <span className="muted">« {b.value} »</span>
+            </span>
+            <span className="advice-chart__track" aria-hidden="true">
+              <span className="advice-chart__fill" style={{ width: pct(b.without) }} />
+              <span className="advice-chart__now" style={{ width: pct(chart.total) }} />
+            </span>
+            <span className="advice-chart__n">
+              <span className="sr-only">sans ce filtre, </span>
+              {formatNumber(b.without)}
+              <span className="sr-only"> profils au lieu de {formatNumber(chart.total)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </figure>
+  );
+}
+
 /** The answer about the filters (« quel filtre est le plus restrictif ? »), and the wider filter it suggests. */
 function AdviceReply({ advice, latest, onPropose }: { advice: RefineAdvice; latest: boolean; onPropose: () => void }) {
   const s = advice.suggestion;
@@ -30,6 +61,7 @@ function AdviceReply({ advice, latest, onPropose }: { advice: RefineAdvice; late
         .map((p, i) => (
           <p key={i}>{p}</p>
         ))}
+      {advice.chart && advice.chart.bars.length > 0 && <FiltersChart chart={advice.chart} />}
       {advice.note && <p className="t-note muted">{advice.note}</p>}
       {s && (
         <>
@@ -254,7 +286,7 @@ export function RefinePanel({ campaign, onClose }: { campaign: Campaign; onClose
       </div>
 
       <div className="refine-panel__composer">
-        <Composer busy={busy} onSend={(text) => ask(text, filters.data)} placeholder="Un critère ou une question sur vos filtres…" />
+        <Composer busy={busy} onSend={(text) => ask(text, filters.data)} placeholder="Un critère, une question…" />
       </div>
     </aside>
   );

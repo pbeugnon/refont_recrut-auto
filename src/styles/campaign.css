@@ -614,6 +614,64 @@
   font-weight: 600;
 }
 
+/* 03b · graphique sous une réponse sur les filtres : sans chaque filtre (clair), aujourd’hui (foncé) */
+.advice-chart {
+  margin: 0;
+  padding: 14px;
+  background: var(--color-paper);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.advice-chart__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.advice-chart__row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  align-items: center;
+}
+.advice-chart__label {
+  grid-column: 1 / -1;
+  font-size: var(--text-note);
+  font-weight: 600;
+  min-width: 0;
+}
+.advice-chart__track {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--color-line);
+  overflow: hidden;
+}
+.advice-chart__fill,
+.advice-chart__now {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 6px;
+}
+.advice-chart__fill {
+  background: var(--color-ink-2);
+  opacity: 0.45;
+}
+.advice-chart__now {
+  background: var(--color-ink);
+}
+.advice-chart__n {
+  font-size: var(--text-note);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 2.5ch;
+  text-align: right;
+}
+
 /* ---------- Toast (retour d’action) ---------- */
 .toast-region {
   position: fixed;

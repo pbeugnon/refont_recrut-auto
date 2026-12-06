@@ -98,6 +98,14 @@ export interface RefineAdvice {
   proposed?: boolean;
   /** Why the answer was written from the numbers alone (quota). */
   note?: string;
+  /** « Tu peux me sortir un graphique ? »: what each filter removes, drawn under the answer. */
+  chart?: AdviceChart;
+}
+
+/** Profiles of the base that would pass without each filter, against those passing today (03b). */
+export interface AdviceChart {
+  total: number;
+  bars: { key: string; label: string; value: string; without: number }[];
 }
 
 export type CandidateStatus = "to_approach" | "draft_ready" | "sent" | "replied";

@@ -352,8 +352,8 @@ export function filtersBase(snap: Snapshot, body: Partial<FiltersRequest>): Filt
     }
   }
 
-  /** Profiles passing with these targets, skills on or off, one filter dropped or relaxed. */
-  const count = (among: Target[], o: { skills?: boolean; drop?: FilterKey; relax?: FilterKey } = {}): number => {
+  /** Profiles passing with these targets, skills on or off, filters dropped or one relaxed. */
+  const count = (among: Target[], o: { skills?: boolean; drop?: FilterKey[]; relax?: FilterKey } = {}): number => {
     const skillsOn = o.skills !== false;
     let n = 0;
     for (const i of pool) {
@@ -361,7 +361,7 @@ export function filtersBase(snap: Snapshot, body: Partial<FiltersRequest>): Filt
       if (!among.some((t) => t.members.has(i) && (!skillsOn || t.skills.length === 0 || hasSkill(p, t.skills)))) continue;
       let ok = true;
       for (const f of filters) {
-        if (f.key === o.drop) continue;
+        if (o.drop?.includes(f.key)) continue;
         if (!(f.key === o.relax && f.relaxed ? f.relaxed.check(p) : f.ok(p))) {
           ok = false;
           break;
@@ -394,7 +394,7 @@ export function filtersBase(snap: Snapshot, body: Partial<FiltersRequest>): Filt
   for (const line of lines) {
     if (!line.applied || line.key === "skills") continue;
     const f = filters.find((x) => x.key === line.key);
-    line.without = count(checked, { drop: line.key });
+    line.without = count(checked, { drop: [line.key] });
     if (f?.relaxed) line.relax = { label: f.relaxed.label, value: f.relaxed.value, kind: f.relaxed.kind, total: count(checked, { relax: line.key }) };
   }
 
@@ -409,5 +409,17 @@ export function filtersBase(snap: Snapshot, body: Partial<FiltersRequest>): Filt
   lines.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
 
   const planB = targets.filter((t) => !t.checked).map((t) => ({ id: t.id, title: t.title, total: count([...checked, t]) }));
-  return { total, roles: rolesOnly.size, lines, planB, ms: Math.round(performance.now() - started) };
+
+  // Two filters dropped together (« sans le contrat ni le secteur »): the assistant may weigh them as a pair.
+  const dropped = lines.filter((l) => l.applied && l.without !== undefined).map((l) => l.key);
+  const pairs: FiltersResponse["pairs"] = [];
+  for (let a = 0; a < dropped.length; a++) {
+    for (let b = a + 1; b < dropped.length; b++) {
+      const keys: [FilterKey, FilterKey] = [dropped[a], dropped[b]];
+      const skills = !keys.includes("skills");
+      pairs.push({ keys, without: count(checked, { skills, drop: keys.filter((k) => k !== "skills") }) });
+    }
+  }
+  pairs.sort((x, y) => y.without - x.without);
+  return { total, roles: rolesOnly.size, lines, planB, pairs: pairs.slice(0, 6), ms: Math.round(performance.now() - started) };
 }

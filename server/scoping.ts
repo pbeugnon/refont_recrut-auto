@@ -313,7 +313,7 @@ function seconds(v: string | null): number | undefined {
  * One call, on the first model that has quota left: a 429 moves to the next model at once rather
  * than waiting, and that model rests until Groq lets it answer again.
  */
-export async function groqOnce(env: GroqEnv, models: string[], messages: { role: string; content: string }[], o: { json: boolean; temperature: number; signal: AbortSignal; max?: number }): Promise<{ content: string; model: string }> {
+export async function groqOnce(env: GroqEnv, models: string[], messages: { role: string; content: string }[], o: { json: boolean; temperature: number; signal: AbortSignal; max?: number; effort?: "low" | "medium" }): Promise<{ content: string; model: string }> {
   let last: Error | undefined;
   for (const model of [...new Set(models.filter(Boolean))]) {
     const rest = (restingUntil.get(model) ?? 0) - Date.now();
@@ -329,7 +329,7 @@ export async function groqOnce(env: GroqEnv, models: string[], messages: { role:
         model,
         temperature: o.temperature,
         ...(o.json ? { response_format: { type: "json_object" } } : {}),
-        ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
+        ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: o.effort ?? "low" } : {}),
         ...(model.startsWith("qwen/") ? { reasoning_effort: "none" } : {}),
         max_completion_tokens: o.max ?? 1200,
         messages,

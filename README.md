@@ -266,10 +266,15 @@ Dans le panneau « Affiner la recherche » d’une campagne lancée, une questio
 demande de conseil (`lib/refineAdvice.ts`), une demande de changement (« ajoute Snowflake ») suit
 le chemin habituel. Les filtres sont comptés dans la base (`POST /api/base/filtres`,
 `server/base/filters.ts`) : poste, expérience, ville (sa zone) ou région, compétences, langues
-avec niveau, secteur, freelance ; ce que la base ne connaît pas est cité sans filtrer. Groq répond
-à partir de ces chiffres (`server/conseil.ts`, mode `filtres` de `/api/scoping`) ; une réponse qui
-cite un chiffre absent est écartée et la réponse est alors écrite à partir des chiffres seuls, comme
-quand le quota gratuit est atteint. L’élargissement proposé (« Préparer cette modification »)
+avec niveau, secteur, freelance ; ce que la base ne connaît pas est cité sans filtrer, et deux
+filtres enlevés ensemble sont comptés aussi. Groq répond à partir de ces chiffres et de ce que dit
+la campagne (mission, client, profils cibles et plan B, critères, budget) : `server/conseil.ts`,
+mode `filtres` de `/api/scoping`. Il argumente comme un recruteur senior : la réponse chiffrée, ce
+que le filtre protège dans cette mission, puis son avis (garder, ouvrir, ou ouvrir autre chose). Il
+termine par `[[propose:CLÉ]]` et `[[graphique]]`, que le serveur retire du texte. Une réponse qui
+cite un chiffre absent lui est renvoyée une fois ; au second écart, ou au quota gratuit, la réponse
+est écrite à partir des chiffres seuls. « Tu peux me sortir un graphique ? » dessine sous la réponse
+ce que chaque filtre retire (`FiltersChart`). L’élargissement proposé (« Préparer cette modification »)
 passe par l’aperçu et « Mettre à jour la recherche », comme toute modification.
 
 ### Réunion de cadrage en direct (test)
