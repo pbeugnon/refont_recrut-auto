@@ -121,7 +121,7 @@ Le serveur de dev la sert en lecture seule sur `/api/base` (`server/base.ts`, `s
 | `GET /facettes`, `POST /profils`, `GET /profils/:id` | 15 Base de profils, profil complet |
 | `GET /statistiques` | 00 Accueil (recrutements du trimestre), 19 Monitoring |
 | `POST /compter` | profils de la base pour chaque profil cible : 01, 01b, 01e |
-| `GET /campagnes`, `GET /campagnes/:id` | 00b Campagnes ; ouvrir une campagne de la base l’importe avec ses candidats |
+| `GET /campagnes`, `GET /campagnes/:id` | 00b Campagnes ; ouvrir une campagne de la base l’importe avec ses candidats ; `masquees=` écarte les campagnes supprimées sur ce poste (« Supprimer… », gardées dans `recrutauto-poc:campagnes-supprimees:v1`, oubliées par `/reinitialiser`) |
 | `GET /consultants` | 01e « D’abord chez Diametral » |
 | `GET /clients?nom=` | 01c fiche du client de la réunion |
 

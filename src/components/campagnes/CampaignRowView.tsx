@@ -26,6 +26,7 @@ function RowMenu({ row, actions, limited }: { row: CampaignRow; actions: RowActi
     if (!row.live) items.push({ key: "reopen", label: "Rouvrir", onSelect: () => actions.reopen(row) });
     if (row.reusable)
       items.push({ key: "duplicate", label: "Dupliquer", hint: "Un nouveau cadrage à partir de son besoin", onSelect: () => actions.duplicate(row) });
+    items.push({ key: "delete", label: "Supprimer…", onSelect: () => actions.askDelete(row) });
   }
   return (
     <MenuButton

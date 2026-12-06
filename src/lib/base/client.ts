@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { extendSkills } from "../transverse/search";
+import { useHiddenBase } from "../../data/deletedCampaigns";
 import type { Campaign } from "../../data/types";
 import type {
   BaseCampaignDetail,
@@ -172,8 +173,9 @@ export function useBaseConsultants(request: ConsultantsRequest | null): Query<Co
   return useQuery(params !== null ? `consultants:${params}` : null, (signal) => call<ConsultantsResponse>(`/consultants?${params}`, { signal }));
 }
 
-/** 00b « Toute l’équipe » and « Les miennes », with the base. */
+/** 00b « Toute l’équipe » and « Les miennes », with the base; campaigns deleted here are left out. */
 export function useBaseCampaigns(request: CampaignsRequest | null): Query<CampaignsResponse> {
+  const hidden = useHiddenBase();
   const params = request
     ? new URLSearchParams({
         etat: request.state,
@@ -181,6 +183,7 @@ export function useBaseCampaigns(request: CampaignsRequest | null): Query<Campai
         ...(request.q ? { q: request.q } : {}),
         ...(request.sort ? { tri: request.sort } : {}),
         ...(request.offset ? { decalage: String(request.offset) } : {}),
+        ...(hidden.length ? { masquees: hidden.join(",") } : {}),
         ...(request.limit ? { limite: String(request.limit) } : {}),
       }).toString()
     : null;

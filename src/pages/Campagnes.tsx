@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { AppShell } from "../components/AppShell";
 import { CampaignRowView } from "../components/campagnes/CampaignRowView";
 import { CloseDialog } from "../components/campagnes/CloseDialog";
+import { DeleteDialog } from "../components/campagnes/DeleteDialog";
 import { ME, PAGE, type CampaignRow, type Counts, type ListFilters } from "../components/campagnes/model";
 import { Toolbar } from "../components/campagnes/Toolbar";
 import { useCampaignList } from "../components/campagnes/useCampaignList";
@@ -132,7 +133,7 @@ export function Campagnes() {
   const wanted = paging.key === filterKey ? paging.pages : 1;
   const list = useCampaignList(filters, wanted);
 
-  const { actions, opening, closing, cancelClose } = useRowActions();
+  const { actions, opening, closing, cancelClose, deleting, cancelDelete } = useRowActions();
   const { isRecruiter } = useSession();
   const createCampaign = useCreateCampaign();
 
@@ -290,6 +291,7 @@ export function Campagnes() {
         </div>
       </main>
       {closing && <CloseDialog row={closing} onConfirm={() => actions.close(closing)} onCancel={cancelClose} />}
+      {deleting && <DeleteDialog row={deleting} onConfirm={() => actions.remove(deleting)} onCancel={cancelDelete} />}
     </AppShell>
   );
 }

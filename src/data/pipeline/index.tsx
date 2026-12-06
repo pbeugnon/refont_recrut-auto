@@ -14,7 +14,26 @@ export interface PipelineState {
   offers: Offer[];
 }
 
-export type PipelineAction = InterviewsAction | RelationsAction | OffersAction | { type: "pipelineReset" };
+export type PipelineAction =
+  | InterviewsAction
+  | RelationsAction
+  | OffersAction
+  | { type: "pipelineReset" }
+  /** A campaign deleted from 00b: its slots, interviews, relations and offers go with it. */
+  | { type: "pipelineDropCampaign"; campaignId: string }
+  /** « Annuler » the deletion: what was dropped comes back. */
+  | { type: "pipelineRestore"; items: PipelineState };
+
+/** What a campaign holds in the pipeline (kept by 00b to undo a deletion). */
+export function pipelineOf(p: PipelineState, campaignId: string): PipelineState {
+  const mine = <T extends { campaignId: string }>(xs: T[]) => xs.filter((x) => x.campaignId === campaignId);
+  return { proposals: mine(p.proposals), interviews: mine(p.interviews), relations: mine(p.relations), offers: mine(p.offers) };
+}
+
+function restore<T extends { id: string }>(xs: T[], back: T[]): T[] {
+  const known = new Set(xs.map((x) => x.id));
+  return [...xs, ...back.filter((x) => !known.has(x.id))];
+}
 
 const KEY = "recrutauto-poc:pipeline:v1";
 
@@ -25,6 +44,19 @@ export function seedPipeline(): PipelineState {
 
 function reducer(state: PipelineState, action: PipelineAction): PipelineState {
   if (action.type === "pipelineReset") return seedPipeline();
+  if (action.type === "pipelineDropCampaign") {
+    const other = <T extends { campaignId: string }>(xs: T[]) => xs.filter((x) => x.campaignId !== action.campaignId);
+    return { proposals: other(state.proposals), interviews: other(state.interviews), relations: other(state.relations), offers: other(state.offers) };
+  }
+  if (action.type === "pipelineRestore") {
+    const back = action.items;
+    return {
+      proposals: restore(state.proposals, back.proposals),
+      interviews: restore(state.interviews, back.interviews),
+      relations: restore(state.relations, back.relations),
+      offers: restore(state.offers, back.offers),
+    };
+  }
   if (action.type.startsWith("proposal") || action.type.startsWith("interview")) {
     const next = interviewsReducer({ proposals: state.proposals, interviews: state.interviews }, action as InterviewsAction);
     return { ...state, ...next };

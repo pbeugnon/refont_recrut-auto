@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { forgetDeleted, rememberDeleted } from "../../data/deletedCampaigns";
+import { pipelineOf, usePipeline } from "../../data/pipeline";
 import { newId, useStore } from "../../data/store";
 import type { Campaign } from "../../data/types";
 import { loadBaseCampaign } from "../../lib/base/client";
@@ -10,7 +12,8 @@ import { closedAtOf, forgetClose, rememberBaseRows, rememberClose } from "./memo
 import type { CampaignRow } from "./model";
 
 // Speedway 00b · what a row does: open its campaign, its settings, close it (after a confirmation),
-// reopen it, or start a new scoping from its need (as 01·0 « Reprendre une campagne »).
+// reopen it, start a new scoping from its need (as 01·0 « Reprendre une campagne »), or delete it
+// (after a confirmation; a toast offers « Annuler »).
 // A campaign of the base is opened in the store first (GET /api/base/campagnes/:id, `importCampaign`);
 // if the base does not answer, a toast says so and nothing else changes.
 
@@ -22,6 +25,9 @@ export interface RowActions {
   close: (row: CampaignRow) => void;
   reopen: (row: CampaignRow) => void;
   duplicate: (row: CampaignRow) => void;
+  /** « Supprimer… »: asks first (DeleteDialog). */
+  askDelete: (row: CampaignRow) => void;
+  remove: (row: CampaignRow) => void;
 }
 
 export interface RowActionsState {
@@ -32,19 +38,24 @@ export interface RowActionsState {
   /** The row « Clôturer… » asks about. */
   closing?: CampaignRow;
   cancelClose: () => void;
+  /** The row « Supprimer… » asks about. */
+  deleting?: CampaignRow;
+  cancelDelete: () => void;
 }
 
 export function useRowActions(): RowActionsState {
   const { campaigns, dispatch } = useStore();
+  const { pipeline, dispatchPipeline } = usePipeline();
   const navigate = useNavigate();
   const toast = useToast();
   const [opening, setOpening] = useState<string>();
   const [closing, setClosing] = useState<CampaignRow>();
+  const [deleting, setDeleting] = useState<CampaignRow>();
   // After a close or a reopen, the row moves to the other group: its « … » gets the focus back.
   const [focusId, setFocusId] = useState<string>();
 
-  const latest = useRef({ campaigns, dispatch, navigate, toast });
-  latest.current = { campaigns, dispatch, navigate, toast };
+  const latest = useRef({ campaigns, dispatch, pipeline, dispatchPipeline, navigate, toast });
+  latest.current = { campaigns, dispatch, pipeline, dispatchPipeline, navigate, toast };
   const busy = useRef(false);
   const alive = useRef(true);
   useEffect(() => {
@@ -152,9 +163,42 @@ export function useRowActions(): RowActionsState {
           latest.current.dispatch({ type: "create", id, need, title: need.name });
           latest.current.navigate(`/campagnes/${id}/cadrage`);
         }),
+      askDelete: (row) => setDeleting(row),
+      // The campaign leaves the store with what the pipeline holds for it; a campaign of the base
+      // (read-only) is hidden by the server from now on. « Annuler » puts everything back.
+      remove: (row) => {
+        setDeleting(undefined);
+        const { dispatch, dispatchPipeline, pipeline, toast } = latest.current;
+        const c = find(row);
+        const ref = { campaignId: c?.id ?? row.campaignId, baseId: row.baseId ?? c?.baseId };
+        const items = c ? pipelineOf(pipeline, c.id) : undefined;
+        const closedAt = c ? closedAtOf(c) : undefined;
+        rememberDeleted(ref);
+        if (c) {
+          forgetClose(c.id);
+          dispatch({ type: "deleteCampaign", campaignId: c.id });
+          dispatchPipeline({ type: "pipelineDropCampaign", campaignId: c.id });
+        }
+        // The row is gone: the focus goes to the table.
+        setFocusId(" ");
+        toast({
+          text: `Campagne ${row.title} supprimée.`,
+          action: {
+            label: "Annuler",
+            onClick: () => {
+              forgetDeleted(ref);
+              if (!c) return;
+              latest.current.dispatch({ type: "importCampaign", campaign: c });
+              if (items) latest.current.dispatchPipeline({ type: "pipelineRestore", items });
+              if (closedAt !== undefined) rememberClose(c.id, closedAt);
+            },
+          },
+        });
+      },
     };
   }, []);
 
   const cancelClose = useMemo(() => () => setClosing(undefined), []);
-  return { actions, opening, closing, cancelClose };
+  const cancelDelete = useMemo(() => () => setDeleting(undefined), []);
+  return { actions, opening, closing, cancelClose, deleting, cancelDelete };
 }

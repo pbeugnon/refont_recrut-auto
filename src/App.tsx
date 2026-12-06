@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { clearDeleted, isHiddenBase } from "./data/deletedCampaigns";
 import { useStore } from "./data/store";
 import { loadBaseCampaign } from "./lib/base/client";
 import { resetSettings } from "./data/settings";
@@ -46,6 +47,7 @@ function Reset() {
   useEffect(() => {
     // Settings first: the seeded drafts are written with the default account.
     resetSettings();
+    clearDeleted();
     viewAs("pierre");
     dispatch({ type: "reset" });
     dispatchPipeline({ type: "pipelineReset" });
@@ -68,6 +70,11 @@ function useBaseCampaignImport(): boolean {
   const missing = id !== undefined && !campaigns.some((c) => c.id === `base-${id}`);
   useEffect(() => {
     if (!missing || id === undefined) return;
+    // Deleted on this computer (00b « Supprimer… »): it does not come back through its address.
+    if (isHiddenBase(decodeURIComponent(id))) {
+      navigate("/campagnes", { replace: true });
+      return;
+    }
     let live = true;
     loadBaseCampaign(decodeURIComponent(id)).then(
       (campaign) => live && dispatch({ type: "importCampaign", campaign }),

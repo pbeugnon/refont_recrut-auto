@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePipeline, type PipelineState } from "../../data/pipeline";
+import { useHiddenBase } from "../../data/deletedCampaigns";
 import { useStore } from "../../data/store";
 import type { Campaign } from "../../data/types";
 import { useBaseCampaigns, useBaseStatus } from "../../lib/base/client";
@@ -123,7 +124,9 @@ export function useCampaignList(filters: ListFilters, wanted: number): CampaignL
   const enabled = !!status;
   const q = filters.q.trim();
 
-  const key = JSON.stringify([filters.state, filters.owner, q, filters.sort]);
+  // A campaign deleted here changes the pages of the base: they are asked again.
+  const hidden = useHiddenBase();
+  const key = JSON.stringify([filters.state, filters.owner, q, filters.sort, hidden]);
   const tokens = useMemo(() => searchTokens(q), [q]);
   const cmp = useMemo(() => comparator(filters.sort), [filters.sort]);
 

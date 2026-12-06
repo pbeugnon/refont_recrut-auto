@@ -5,6 +5,7 @@ import type { ScopingEvent } from "../lib/scoping/protocol";
 import { filledCount, selectedCandidates } from "./campaign";
 import type { FieldKey, FieldValues } from "./fields";
 import { emptyNeed, fieldsFromNeed, type Need } from "./need";
+import { isDeletedCampaign } from "./deletedCampaigns";
 import { seedCampaigns } from "./seed";
 import type { Campaign, Candidate, Draft, Intent, Message, PortraitChange, PortraitVersion, RefineEffect, Reading, Score, Segment } from "./types";
 import { CURRENT_USER } from "./user";
@@ -27,6 +28,8 @@ type Action =
   | { type: "importCampaign"; campaign: Campaign }
   | { type: "closeCampaign"; campaignId: string }
   | { type: "reopenCampaign"; campaignId: string }
+  /** 00b « Supprimer… »: the campaign leaves the store (« Annuler » puts it back with `importCampaign`). */
+  | { type: "deleteCampaign"; campaignId: string }
   | { type: "addCandidate"; campaignId: string; candidate: Candidate }
   | { type: "userMessage"; campaignId: string; userId: string; replyId: string; text: string }
   | { type: "retry"; campaignId: string; replyId: string }
@@ -349,6 +352,8 @@ function reducer(state: Campaign[], action: Action): Campaign[] {
       });
     case "closeCampaign":
       return updateCampaign(state, action.campaignId, (c) => ({ ...c, status: "closed" }));
+    case "deleteCampaign":
+      return state.filter((c) => c.id !== action.campaignId);
     case "reopenCampaign":
       return updateCampaign(state, action.campaignId, (c) => ({ ...c, status: "active" }));
     case "addCandidate":
@@ -459,7 +464,7 @@ function load(): Campaign[] {
     const stored = JSON.parse(raw) as Campaign[];
     // Seeds added after the browser stored its campaigns (Speedway) join them once.
     const known = new Set(stored.map((c) => c.id));
-    const campaigns = [...stored, ...seedCampaigns().filter((c) => LATE_SEEDS.has(c.id) && !known.has(c.id))];
+    const campaigns = [...stored, ...seedCampaigns().filter((c) => LATE_SEEDS.has(c.id) && !known.has(c.id) && !isDeletedCampaign(c.id))];
     // An exchange interrupted by a reload becomes a retryable error; a draft being written is kept as is.
     return campaigns.map((c) => ({
       ...c,

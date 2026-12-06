@@ -7,7 +7,8 @@ import { profilesWithRole } from "./count";
 import { NotFound, intParam, moveDays, moveMaybe, perSnapshot, withDb, type Snapshot } from "./shared";
 import { count, dayLabel, dayOffset, firstWord, initialsOf, ofName, unique, whenLabel } from "./text";
 
-// GET /campagnes?etat=all|live|closed&responsable=all|<id>&q=&tri=activity|created|title&decalage=0&limite=50
+// GET /campagnes?etat=all|live|closed&responsable=all|<id>&q=&tri=activity|created|title&decalage=0&limite=50&masquees=<id>,<id>
+//   (masquees: campaigns deleted on the recruiter's computer, left out of rows and counts)
 //   → CampaignsResponse: 00b « Campagnes », « Toute l’équipe » and « Les miennes », with the base.
 // GET /campagnes/:id → BaseCampaignDetail: a campaign of the base shaped for the store (opened
 //   from 00b, or reused from 01·0): its fiche, its need, its A Players and their conversations.
@@ -459,7 +460,9 @@ export function campaignsBase(snap: Snapshot, params: URLSearchParams): Campaign
 
   const inState = (f: CampaignFacts) => state === "all" || (state === "live") === isLive(f);
   const matchesQuery = (f: CampaignFacts) => tokens.every((t) => f.haystack.includes(t));
-  const asked = [...factsOf(snap).values()].filter(matchesQuery);
+  // Campaigns deleted on this computer (00b « Supprimer… »): the base is read-only, the screen says which.
+  const hidden = new Set((params.get("masquees") ?? "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 1000));
+  const asked = [...factsOf(snap).values()].filter((f) => !hidden.has(f.id) && matchesQuery(f));
   const ofOwner = owner === "all" ? asked : asked.filter((f) => f.owner.id === owner);
 
   // In progress first, then finished (« En cours », « Terminées »), each in the order asked. The last
