@@ -22,6 +22,8 @@ import type {
 import type { Experience, Profile } from "../../../packages/socle/domaine/profiles";
 import { NO_FILTERS, SENIORITY_BUCKETS, entryKey, extendSkills, search, type BaseEntry } from "../domaine/transverse/search";
 import { dayMonthOrdinal } from "../../../packages/socle/domaine/transverse/text";
+import type { GroqEnv } from "../../../packages/socle/api/groq";
+import { filtersAdvice } from "./conseil";
 import { campaignDetail, campaignsBase } from "./base/campaigns";
 import { clientBase } from "./base/clients";
 import { consultantsBase } from "./base/consultants";
@@ -769,11 +771,17 @@ function readJson<T>(req: IncomingMessage): Promise<T> {
   });
 }
 
-export function baseHandler() {
+/** `groq`: for the advice on the filters (POST /conseil); without a key the client answers alone. */
+export function baseHandler(groq?: GroqEnv) {
   return async (req: IncomingMessage, res: ServerResponse) => {
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
       const path = url.pathname.replace(/\/+$/, "") || "/";
+      // 03b « Affiner la recherche » : the client sends the filters already counted; the base is not read.
+      if (req.method === "POST" && path === "/conseil") {
+        if (!groq?.apiKey) return send(res, 503, { message: "GROQ_API_KEY manquante" });
+        return await filtersAdvice(groq, await readJson<Record<string, unknown>>(req), res);
+      }
       const snap = load();
       if (!snap) {
         send(res, 404, { available: false, message: "Base Speedway absente : lancez « npm run base »." });

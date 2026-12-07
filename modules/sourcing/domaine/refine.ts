@@ -1,8 +1,8 @@
 import { fieldText, isApproached, selectedCandidates, A_PLAYER_THRESHOLD } from "../../../packages/socle/domaine/data/campaign";
 import type { FieldKey } from "../../../packages/socle/domaine/data/fields";
 import type { Campaign, PortraitChange, RefineEffect } from "../../../packages/socle/domaine/data/types";
-import { makeCandidates, seeded } from "../../scoring/domaine/candidates";
-import { extractFields } from "../../scoping/domaine/scoping/mockTransport";
+import { makeCandidates, seeded } from "../../scoring/contrat";
+import { extractFields } from "../../scoping/contrat";
 
 // Refining a launched campaign (03b): the assistant reads the request, proposes one change
 // of the portrait and previews its effect before anything is applied. Local stand-in for the LLM.

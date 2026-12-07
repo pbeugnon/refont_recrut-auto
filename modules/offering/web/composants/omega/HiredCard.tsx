@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { selectedCandidates } from "../../../../../packages/socle/domaine/data/campaign";
-import type { useOfferActions } from "../../../domaine/omega/actions";
-import type { OfferData } from "../../../domaine/omega/offer";
+import type { useOfferActions } from "../../lib/omega/actions";
+import type { OfferData } from "../../lib/omega/offer";
 
 // EtatsOmega · « Embauche confirmée »: a sober moment of success. One sentence, two choices.
 

@@ -1,7 +1,7 @@
-import { fieldText, firstName } from "../../../packages/socle/domaine/data/campaign";
-import { getSettings, type Tone } from "../../../packages/socle/web/data/settings";
-import type { Campaign, Candidate, Draft, Segment } from "../../../packages/socle/domaine/data/types";
-import { profileOf } from "../../../packages/socle/domaine/profiles";
+import { fieldText, firstName } from "../../../../packages/socle/domaine/data/campaign";
+import { getSettings, type Tone } from "../../../../packages/socle/web/data/settings";
+import type { Campaign, Candidate, Draft, Segment } from "../../../../packages/socle/domaine/data/types";
+import { profileOf } from "../../../../packages/socle/domaine/profiles";
 
 // Approach drafts, written per profile from the campaign and the profile (04).
 // Personalised sentences are the assistant's (highlighted until retouched); the

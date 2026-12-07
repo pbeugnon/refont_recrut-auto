@@ -11,12 +11,12 @@ import { DAY } from "../../../../packages/socle/domaine/data/seed";
 import { useCampaign } from "../../../../packages/socle/web/data/store";
 import { TEAM, fullName, member, memberInitials } from "../../../../packages/socle/domaine/data/team";
 import type { Campaign, Candidate, Segment } from "../../../../packages/socle/domaine/data/types";
-import { CURRENT_USER } from "../../../../packages/socle/domaine/data/user";
+import { CURRENT_USER } from "../../../../packages/socle/web/data/user";
 import { useSettings } from "../../../../packages/socle/web/data/settings";
 import { formatDayLong, formatTime, formatTimeShort, nextFollowUp, relativeDay } from "../../../../packages/socle/domaine/dates";
 import { displayTitle } from "../../../../packages/socle/web/composants/portrait/Portrait";
 import { countWord } from "../../../../packages/socle/domaine/beta/format";
-import { interviewFromProposal, nextInterviewNumber } from "../../../processing/web/lib/beta/interviews";
+import { interviewFromProposal, nextInterviewNumber } from "../../../processing/contrat/web";
 import { paragraphText, slotLine, slotMessage } from "../../domaine/beta/message";
 import {
   RECRUITER_ID,

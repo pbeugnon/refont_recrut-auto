@@ -3,7 +3,7 @@ import type { PoolProfile } from "../data/pool";
 import type { Campaign, Candidate } from "../../../../packages/socle/domaine/data/types";
 import type { BaseInfo } from "../base/types";
 import { profileOf } from "../../../../packages/socle/domaine/profiles";
-import { extractFields } from "../../../scoping/domaine/scoping/mockTransport";
+import { extractFields } from "../../../scoping/contrat";
 import { containsWord, fold, joinFr, wordIndex } from "../../../../packages/socle/domaine/transverse/text";
 
 // 15 · Base de profils: natural-language search over every profile known to Speedway.

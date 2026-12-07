@@ -2,13 +2,13 @@ import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Avatar, CandidateStatusPill, NewTag } from "../../../../packages/socle/web/composants/campaign/bits";
 import { CampaignLayout, useRefinePanel } from "../../../../packages/socle/web/composants/campaign/CampaignLayout";
-import { GroupSendDialog } from "../../../hunting/web/composants/campaign/GroupSendDialog";
+import { GroupSendDialog } from "../../../hunting/contrat/web";
 import { IconRemove, IconSearch } from "../../../../packages/socle/web/composants/Icons";
 import { formatDay, outCandidates, removedCandidates, selectedCandidates, toApproach } from "../../../../packages/socle/domaine/data/campaign";
 import { undoableVersion, useCampaign } from "../../../../packages/socle/web/data/store";
 import type { Campaign, Candidate } from "../../../../packages/socle/domaine/data/types";
-import { useCandidateActions } from "../../../hunting/web/lib/actions";
-import { pendingRefine, useRefine } from "../../../sourcing/web/lib/useRefine";
+import { useCandidateActions } from "../../../hunting/contrat/web";
+import { pendingRefine, useRefine } from "../../../sourcing/contrat/web";
 import { stageAction, stageLabel } from "../../../../packages/socle/web/composants/pipeline/stage";
 import { stageOf, usePipeline } from "../../../../packages/socle/web/data/pipeline";
 import type { PipelineStage } from "../../../../packages/socle/domaine/data/pipeline/types";

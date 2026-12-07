@@ -3,7 +3,7 @@ import type { FieldKey } from "../../../../../packages/socle/domaine/data/fields
 import { newId, useStore } from "../../../../../packages/socle/web/data/store";
 import { dropOwnQuestion, keepOwnQuestion } from "../../../domaine/data/myQuestions";
 import type { Campaign } from "../../../../../packages/socle/domaine/data/types";
-import { groqTransport } from "../../../domaine/scoping/groqTransport";
+import { groqTransport } from "./groqTransport";
 import type { ScopingEvent } from "../../../domaine/scoping/protocol";
 
 // Runs one exchange at a time and feeds every streamed event into the store as it arrives,

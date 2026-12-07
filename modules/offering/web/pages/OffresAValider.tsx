@@ -10,9 +10,9 @@ import type { OfferConditions } from "../../../../packages/socle/domaine/data/pi
 import { useSession } from "../../../../packages/socle/web/data/session";
 import { useStore } from "../../../../packages/socle/web/data/store";
 import { fullName, member } from "../../../../packages/socle/domaine/data/team";
-import { useOfferActions } from "../../domaine/omega/actions";
+import { useOfferActions } from "../lib/omega/actions";
 import { firstSentence, whenSent } from "../../domaine/omega/format";
-import { RECRUITER, letterOf, offerData, type OfferData } from "../../domaine/omega/offer";
+import { RECRUITER, letterOf, offerData, type OfferData } from "../lib/omega/offer";
 
 // 12 · Validation interne de l’offre. The validator's view (Business Manager, Q18), with limited
 // rights: conditions summarised first, then the letter and a reminder of the interviews.

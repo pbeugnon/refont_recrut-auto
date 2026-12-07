@@ -7,7 +7,7 @@ import { Facts, GuideList, Transcript, reducedMotion, revealLine } from "../comp
 import { GUIDE_TOPICS, agendaMeeting, clock, initialsOf, type AgendaMeeting, type MeetingPerson, type MeetingRun } from "../../domaine/data/meeting";
 import { useCampaign } from "../../../../packages/socle/web/data/store";
 import type { Campaign } from "../../../../packages/socle/domaine/data/types";
-import { CURRENT_USER } from "../../../../packages/socle/domaine/data/user";
+import { CURRENT_USER } from "../../../../packages/socle/web/data/user";
 import { stripMarks } from "../lib/marks";
 import { useMeetingActions } from "../lib/reunion/actions";
 import { liveState, plainTopics, type LiveTopic } from "../../domaine/reunion/live";

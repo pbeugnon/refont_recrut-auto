@@ -1,4 +1,4 @@
-import { getSettings } from "../../web/data/settings";
+import { getSettings } from "./settings";
 
 // The signed-in recruiter, read from Mon compte (16) and Profil entreprise (20) at each use, so
 // that a change there shows everywhere: greeting, drafts, sidebar.

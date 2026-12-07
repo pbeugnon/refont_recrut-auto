@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { firstName } from "../../../../../packages/socle/domaine/data/campaign";
 import { interviewsOf, usePipeline, type PipelineState } from "../../../../../packages/socle/web/data/pipeline";
-import { defaultSteps } from "../../../../farming/domaine/data/pipeline/relations";
+import { defaultSteps } from "../../../../farming/contrat";
 import type { Interview, InterviewDecision, InterviewReport, SlotProposal } from "../../../../../packages/socle/domaine/data/pipeline/types";
 import { DAY } from "../../../../../packages/socle/domaine/data/seed";
 import { useStore } from "../../../../../packages/socle/web/data/store";
 import { member, type TeamMember } from "../../../../../packages/socle/domaine/data/team";
 import type { Campaign, Candidate } from "../../../../../packages/socle/domaine/data/types";
 import { generateQuestions } from "../../../domaine/beta/questions";
-import { RECRUITER_ID } from "../../../../scheduling/domaine/beta/slots";
+import { RECRUITER_ID } from "../../../../scheduling/contrat";
 
 // Shared data access and actions for the interview screens (07 → 09b).
 

@@ -1,7 +1,7 @@
 import { fieldText } from "../../../../packages/socle/domaine/data/campaign";
 import { FIELD_BY_KEY, REQUIRED_FIELDS, type FieldKey } from "../../../../packages/socle/domaine/data/fields";
 import type { Interview, Question } from "../../../../packages/socle/domaine/data/pipeline/types";
-import { newId } from "../../../../packages/socle/web/data/store";
+import { newId } from "../../../../packages/socle/domaine/ids";
 import type { Campaign, Candidate } from "../../../../packages/socle/domaine/data/types";
 import { techsIn } from "./portrait";
 

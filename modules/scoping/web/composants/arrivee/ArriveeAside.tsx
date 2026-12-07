@@ -4,7 +4,7 @@ import { understoodCount } from "../../../domaine/data/need";
 import { useSession } from "../../../../../packages/socle/web/data/session";
 import { useStore } from "../../../../../packages/socle/web/data/store";
 import type { Campaign } from "../../../../../packages/socle/domaine/data/types";
-import { useBaseStatus } from "../../../../sourcing/web/lib/base/client";
+import { useBaseStatus } from "../../../../sourcing/contrat/web";
 import { relativeDay } from "../../../../../packages/socle/domaine/dates";
 import { formatNumber, plural } from "../../../../../packages/socle/domaine/transverse/text";
 import { campaignPath } from "../../../../../packages/socle/web/composants/Sidebar";

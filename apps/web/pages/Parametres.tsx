@@ -3,7 +3,7 @@ import { CampaignLayout, useRefinePanel } from "../../../packages/socle/web/comp
 import { displayTitle } from "../../../packages/socle/web/composants/portrait/Portrait";
 import { formatDate, formatDay } from "../../../packages/socle/domaine/data/campaign";
 import { FIELD_BY_KEY, OPTIONAL_FIELDS, REQUIRED_FIELDS, type FieldDef } from "../../../packages/socle/domaine/data/fields";
-import { CURRENT_USER } from "../../../packages/socle/domaine/data/user";
+import { CURRENT_USER } from "../../../packages/socle/web/data/user";
 import { undoableVersion, useCampaign } from "../../../packages/socle/web/data/store";
 import type { Campaign, PortraitVersion } from "../../../packages/socle/domaine/data/types";
 import { useRefine } from "../../../modules/sourcing/web/lib/useRefine";

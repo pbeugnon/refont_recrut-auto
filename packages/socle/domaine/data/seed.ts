@@ -1,9 +1,9 @@
 import { makeCandidates } from "../../../../modules/scoring/domaine/candidates";
-import { composeDraft, draftText, newDraft } from "../../../../modules/hunting/domaine/drafts";
+import { composeDraft, draftText, newDraft } from "../../../../modules/hunting/web/lib/drafts";
 import { readReply } from "../../../../modules/hunting/domaine/replies";
 import { speedwaySeeds } from "./seedSpeedway";
 import type { Campaign, Candidate, Intent } from "./types";
-import { CURRENT_USER } from "./user";
+import { CURRENT_USER } from "../../web/data/user";
 
 export { CURRENT_USER };
 

@@ -7,7 +7,7 @@ import { BarList, SplitBar, WeeklyBars, type Week } from "../../../packages/socl
 import { MenuButton } from "../../../packages/socle/web/composants/transverse/Menus";
 import { useStore } from "../../../packages/socle/web/data/store";
 import { useBaseStats, useBaseStatus } from "../../../modules/sourcing/web/lib/base/client";
-import type { BaseSituation, Stats, StatsPeriod } from "../../../modules/sourcing/domaine/base/types";
+import type { BaseSituation, Stats, StatsPeriod } from "../../../modules/sourcing/contrat";
 import { formatDayMonth } from "../../../packages/socle/domaine/dates";
 import { formatNumber } from "../../../packages/socle/domaine/transverse/text";
 

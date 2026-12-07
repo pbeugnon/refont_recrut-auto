@@ -2,7 +2,7 @@
 // over data/speedway.db, the fictitious Speedway base (npm run base). Shared by the server and
 // the screens; every timestamp is already moved to today's calendar by the server.
 
-import type { TargetQuery } from "../../../scoping/domaine/data/need";
+import type { TargetQuery } from "../../../scoping/contrat";
 import type { Campaign, Candidate } from "../../../../packages/socle/domaine/data/types";
 import type { Profile } from "../../../../packages/socle/domaine/profiles";
 import type { BaseEntry, Criterion, Filters, Hits } from "../transverse/search";

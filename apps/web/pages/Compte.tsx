@@ -6,7 +6,7 @@ import { SupportPanel } from "../../../packages/socle/web/composants/SupportPane
 import { useToast } from "../../../packages/socle/web/composants/Toast";
 import { Segments, Switch, readImage, useSavedFlash } from "../../../packages/socle/web/composants/transverse/controls";
 import { ACCOUNT_EMAIL, useSettings, type AccountSettings, type NotifEvent } from "../../../packages/socle/web/data/settings";
-import { CURRENT_USER } from "../../../packages/socle/domaine/data/user";
+import { CURRENT_USER } from "../../../packages/socle/web/data/user";
 
 // 16 · Mon compte et préférences. Saved automatically (data/settings.tsx), no « Enregistrer ».
 // Connections are simulated: « Déconnecter » / « Connecter » only change the stored state.

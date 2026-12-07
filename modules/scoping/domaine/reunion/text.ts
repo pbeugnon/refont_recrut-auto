@@ -1,6 +1,6 @@
 import { NOTE_TAKER, type AgendaMeeting, type ClientFacts, type MeetingPerson, type MeetingRun } from "../data/meeting";
 import { dayDiff, formatDayLong, formatTime } from "../../../../packages/socle/domaine/dates";
-import type { BaseClient } from "../../../sourcing/domaine/base/types";
+import type { BaseClient } from "../../../sourcing/contrat";
 import { joinFr } from "../../../../packages/socle/domaine/transverse/text";
 import { DEMO_DURATION } from "./script";
 

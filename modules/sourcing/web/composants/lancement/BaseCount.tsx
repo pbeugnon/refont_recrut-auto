@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { inBaseFor, type Need, type TargetProfile } from "../../../../scoping/domaine/data/need";
-import { CURRENT_USER } from "../../../../../packages/socle/domaine/data/user";
+import { inBaseFor, type Need, type TargetProfile } from "../../../../scoping/contrat";
+import { CURRENT_USER } from "../../../../../packages/socle/web/data/user";
 import type { NeedCounts } from "../../lib/base/needCounts";
 import { formatNumber } from "../../../../../packages/socle/domaine/transverse/text";
 

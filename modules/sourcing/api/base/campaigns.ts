@@ -1,5 +1,5 @@
 import type { FieldValues } from "../../../../packages/socle/domaine/data/fields";
-import type { Need } from "../../../scoping/domaine/data/need";
+import type { Need } from "../../../scoping/contrat";
 import type { Campaign, Candidate, CandidateStatus, Conversation, Intent, PortraitVersion, Score } from "../../../../packages/socle/domaine/data/types";
 import type { BaseCampaignDetail, BaseCampaignRow, CampaignsResponse, CampaignsSort, CampaignsState } from "../../domaine/base/types";
 import { fold, formatNumber, joinFr } from "../../../../packages/socle/domaine/transverse/text";

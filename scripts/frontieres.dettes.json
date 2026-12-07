@@ -1,0 +1,23 @@
+[
+  "modules/hunting/domaine/replies.ts → packages/socle/web/data/user.ts · domaine n’importe pas socle/web",
+  "modules/processing/domaine/beta/script.ts → packages/socle/web/data/user.ts · domaine n’importe pas socle/web",
+  "modules/scoping/web/composants/arrivee/ArriveeAside.tsx → apps/web/composants/campagnes/model.ts · apps/ ne s’importe pas",
+  "packages/socle/domaine/data/seed.ts → modules/hunting/domaine/replies.ts · le socle n’importe aucun module",
+  "packages/socle/domaine/data/seed.ts → modules/hunting/web/lib/drafts.ts · le socle n’importe aucun module",
+  "packages/socle/domaine/data/seed.ts → modules/scoring/domaine/candidates.ts · le socle n’importe aucun module",
+  "packages/socle/domaine/data/seed.ts → packages/socle/web/data/user.ts · socle/domaine n’importe que socle/domaine",
+  "packages/socle/domaine/data/seedSpeedway.ts → modules/scoping/domaine/data/need.ts · le socle n’importe aucun module",
+  "packages/socle/domaine/data/types.ts → modules/scoping/domaine/data/meeting.ts · le socle n’importe aucun module",
+  "packages/socle/domaine/data/types.ts → modules/scoping/domaine/data/need.ts · le socle n’importe aucun module",
+  "packages/socle/domaine/data/types.ts → modules/scoping/domaine/scoping/need/converse.ts · le socle n’importe aucun module",
+  "packages/socle/domaine/profiles.ts → modules/scoring/domaine/candidates.ts · le socle n’importe aucun module",
+  "packages/socle/web/composants/campaign/CampaignLayout.tsx → modules/sourcing/web/composants/campaign/RefinePanel.tsx · le socle n’importe aucun module",
+  "packages/socle/web/composants/campaign/CampaignLayout.tsx → modules/sourcing/web/lib/useRefine.ts · le socle n’importe aucun module",
+  "packages/socle/web/composants/campaign/bits.tsx → modules/scoring/domaine/candidates.ts · le socle n’importe aucun module",
+  "packages/socle/web/data/pipeline/index.tsx → modules/farming/domaine/data/pipeline/relations.ts · le socle n’importe aucun module",
+  "packages/socle/web/data/pipeline/index.tsx → modules/offering/domaine/data/pipeline/offers.ts · le socle n’importe aucun module",
+  "packages/socle/web/data/pipeline/index.tsx → modules/processing/domaine/data/pipeline/interviews.ts · le socle n’importe aucun module",
+  "packages/socle/web/data/store.tsx → modules/hunting/web/lib/drafts.ts · le socle n’importe aucun module",
+  "packages/socle/web/data/store.tsx → modules/scoping/domaine/data/need.ts · le socle n’importe aucun module",
+  "packages/socle/web/data/store.tsx → modules/scoping/domaine/scoping/protocol.ts · le socle n’importe aucun module"
+]

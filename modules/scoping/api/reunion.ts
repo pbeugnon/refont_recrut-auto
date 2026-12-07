@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { LiveLine, MeetingPerson } from "../domaine/data/meeting";
 import { emptyNotes, notesPrompt, notesUser, parseNotes, type NotesRequest } from "../domaine/reunion/liveNotes";
-import { groqOnce, restingFor, type GroqEnv } from "./scoping";
+import { groqOnce, restingFor, type GroqEnv } from "../../../packages/socle/api/groq";
 
 // /api/reunion — a real scoping meeting recorded live (01d, test): the browser transcribes the
 // sentences through /api/voix and sends the new ones here about every minute.

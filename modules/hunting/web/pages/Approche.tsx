@@ -10,7 +10,7 @@ import { firstName, toApproach } from "../../../../packages/socle/domaine/data/c
 import { useCampaign, useStore } from "../../../../packages/socle/web/data/store";
 import type { Campaign, Candidate, Segment } from "../../../../packages/socle/domaine/data/types";
 import { useCandidateActions } from "../lib/actions";
-import { draftLength, draftText, newDraft, revealDraft } from "../../domaine/drafts";
+import { draftLength, draftText, newDraft, revealDraft } from "../lib/drafts";
 import { profileOf } from "../../../../packages/socle/domaine/profiles";
 
 // ---------- Message (right) ----------

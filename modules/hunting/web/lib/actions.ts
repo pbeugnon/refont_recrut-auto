@@ -3,7 +3,7 @@ import { useToast } from "../../../../packages/socle/web/composants/Toast";
 import { firstName } from "../../../../packages/socle/domaine/data/campaign";
 import { useStore } from "../../../../packages/socle/web/data/store";
 import type { Campaign, Candidate, Score } from "../../../../packages/socle/domaine/data/types";
-import { newDraft } from "../../domaine/drafts";
+import { newDraft } from "./drafts";
 
 // Recruiter actions on candidates. They apply at once on screen; the simulated server
 // confirms afterwards (« Instantané » in the system mockup).

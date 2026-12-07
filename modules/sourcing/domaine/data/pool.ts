@@ -1,4 +1,4 @@
-import { makeCandidates, seeded, type CandidateContext } from "../../../scoring/domaine/candidates";
+import { makeCandidates, seeded, type CandidateContext } from "../../../scoring/contrat";
 import { dayAt, seedCampaigns } from "../../../../packages/socle/domaine/data/seed";
 import type { Candidate } from "../../../../packages/socle/domaine/data/types";
 

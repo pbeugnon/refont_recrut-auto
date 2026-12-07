@@ -1,11 +1,11 @@
-import { useToast } from "../../../../packages/socle/web/composants/Toast";
-import { usePipeline } from "../../../../packages/socle/web/data/pipeline";
-import { isoIn, isoToTs } from "../data/pipeline/offers";
-import { defaultSteps } from "../../../farming/domaine/data/pipeline/relations";
-import type { Offer, OfferConditions, Signer } from "../../../../packages/socle/domaine/data/pipeline/types";
-import { newId, useStore } from "../../../../packages/socle/web/data/store";
-import { fullName, member } from "../../../../packages/socle/domaine/data/team";
-import { addMonths, dayMonth, deName, isoLong } from "./format";
+import { useToast } from "../../../../../packages/socle/web/composants/Toast";
+import { usePipeline } from "../../../../../packages/socle/web/data/pipeline";
+import { isoIn, isoToTs } from "../../../domaine/data/pipeline/offers";
+import { defaultSteps } from "../../../../farming/contrat";
+import type { Offer, OfferConditions, Signer } from "../../../../../packages/socle/domaine/data/pipeline/types";
+import { newId, useStore } from "../../../../../packages/socle/web/data/store";
+import { fullName, member } from "../../../../../packages/socle/domaine/data/team";
+import { addMonths, dayMonth, deName, isoLong } from "../../../domaine/omega/format";
 import { DIAMETRAL_PLACEHOLDER, RECRUITER, currentSignerIndex, newEnvelope, type OfferData } from "./offer";
 
 // Every change of an offer (11 → 14), with its history entry and its feedback.

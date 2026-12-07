@@ -8,7 +8,7 @@ import { useToast } from "../../../../packages/socle/web/composants/Toast";
 import { agenda, DEMO_MEETING_ID, type AgendaMeeting } from "../../domaine/data/meeting";
 import { useStore } from "../../../../packages/socle/web/data/store";
 import type { Campaign } from "../../../../packages/socle/domaine/data/types";
-import { CURRENT_USER } from "../../../../packages/socle/domaine/data/user";
+import { CURRENT_USER } from "../../../../packages/socle/web/data/user";
 import { dayDiff } from "../../../../packages/socle/domaine/dates";
 import { useMeetingActions } from "../lib/reunion/actions";
 import { plainTopics } from "../../domaine/reunion/live";

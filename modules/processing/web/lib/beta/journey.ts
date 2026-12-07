@@ -1,11 +1,11 @@
-import { INTENT_LABEL } from "../../../../packages/socle/domaine/data/campaign";
-import { interviewsOf, offerOf, proposalOf, type PipelineState } from "../../../../packages/socle/web/data/pipeline";
-import type { InterviewDecision } from "../../../../packages/socle/domaine/data/pipeline/types";
-import { member } from "../../../../packages/socle/domaine/data/team";
-import type { Candidate } from "../../../../packages/socle/domaine/data/types";
-import type { Step } from "../../../../packages/socle/web/composants/pipeline/Stepper";
-import { formatDayMonthShort } from "../../../../packages/socle/domaine/dates";
-import { dayShortCap } from "../../../../packages/socle/domaine/beta/format";
+import { INTENT_LABEL } from "../../../../../packages/socle/domaine/data/campaign";
+import { interviewsOf, offerOf, proposalOf, type PipelineState } from "../../../../../packages/socle/web/data/pipeline";
+import type { InterviewDecision } from "../../../../../packages/socle/domaine/data/pipeline/types";
+import { member } from "../../../../../packages/socle/domaine/data/team";
+import type { Candidate } from "../../../../../packages/socle/domaine/data/types";
+import type { Step } from "../../../../../packages/socle/web/composants/pipeline/Stepper";
+import { formatDayMonthShort } from "../../../../../packages/socle/domaine/dates";
+import { dayShortCap } from "../../../../../packages/socle/domaine/beta/format";
 
 // The candidate's journey bar for the interview screens (08, 09):
 // Approche · Entretien 1 · 2 · 3 · Offre, each with its state written in words.

@@ -1,8 +1,8 @@
 import { A_PLAYER_THRESHOLD, fieldText } from "../../../../packages/socle/domaine/data/campaign";
-import { checkedTargets, type Need, type TargetProfile } from "../../../scoping/domaine/data/need";
+import { checkedTargets, type Need, type TargetProfile } from "../../../scoping/contrat";
 import type { Campaign, Candidate } from "../../../../packages/socle/domaine/data/types";
 import type { SearchRequest, SearchResponse, SearchResult } from "../base/types";
-import { makeCandidate, type CandidateContext } from "../../../scoring/domaine/candidates";
+import { makeCandidate, type CandidateContext } from "../../../scoring/contrat";
 import { NO_FILTERS, entryKey, skillsInText, type BaseEntry, type Criterion } from "../transverse/search";
 import { fold, joinFr, wordIndex } from "../../../../packages/socle/domaine/transverse/text";
 

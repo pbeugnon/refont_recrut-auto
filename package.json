@@ -6,7 +6,8 @@
   "scripts": {
     "predev": "node --no-warnings scripts/base/generer.ts --si-perimee || echo Base Speedway non generee, la base de profils reste en mode demo",
     "dev": "vite",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run typecheck && npm run frontieres && vite build",
+    "frontieres": "node scripts/frontieres.mjs",
     "prepreview": "node --no-warnings scripts/base/generer.ts --si-perimee || echo Base Speedway non generee, la base de profils reste en mode demo",
     "preview": "vite preview",
     "base": "node --no-warnings scripts/base/generer.ts",

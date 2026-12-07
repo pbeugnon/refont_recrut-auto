@@ -8,10 +8,10 @@ import { ExpiredLink, SignerAvatar } from "../composants/omega/Signers";
 import { Stepper } from "../../../../packages/socle/web/composants/pipeline/Stepper";
 import type { Signer } from "../../../../packages/socle/domaine/data/pipeline/types";
 import { TEAM, fullName } from "../../../../packages/socle/domaine/data/team";
-import { useOfferActions } from "../../domaine/omega/actions";
+import { useOfferActions } from "../lib/omega/actions";
 import { dayAndTime, dayMonth, deName } from "../../domaine/omega/format";
 import { composeContract } from "../../domaine/omega/letter";
-import { currentSignerIndex, offerSteps, signedCount, useOfferData, type OfferData } from "../../domaine/omega/offer";
+import { currentSignerIndex, offerSteps, signedCount, useOfferData, type OfferData } from "../lib/omega/offer";
 
 // 14 · Signature (DocuSign). The contract is generated from the validated offer; signing order:
 // the candidate, then the Diametral signer (Q19: still to name). Envelope follow-up, automatic

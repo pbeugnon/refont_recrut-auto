@@ -4,7 +4,7 @@ import { stageAction, stageLabel } from "../../../../packages/socle/web/composan
 import { useToast } from "../../../../packages/socle/web/composants/Toast";
 import { stageOf, usePipeline } from "../../../../packages/socle/web/data/pipeline";
 import { formatDayMonth } from "../../../../packages/socle/domaine/dates";
-import { relationFor, resumeFromReply } from "../../../farming/domaine/setAside";
+import { relationFor, resumeFromReply } from "../../../farming/contrat";
 import { ScorePill } from "../../../../packages/socle/web/composants/campaign/bits";
 import { CampaignLayout } from "../../../../packages/socle/web/composants/campaign/CampaignLayout";
 import { IconBack, IconCheck } from "../../../../packages/socle/web/composants/Icons";

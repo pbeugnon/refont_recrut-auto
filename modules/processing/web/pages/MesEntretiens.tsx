@@ -16,7 +16,7 @@ import type { Campaign, Candidate } from "../../../../packages/socle/domaine/dat
 import { formatDayLong, formatWhen, relativeDay, untilLabel } from "../../../../packages/socle/domaine/dates";
 import { replyBody, slotRange } from "../../../../packages/socle/domaine/beta/format";
 import { useDecide, useReportWriter } from "../lib/beta/interviews";
-import { DECISION_LABEL } from "../../domaine/beta/journey";
+import { DECISION_LABEL } from "../lib/beta/journey";
 
 // 09b · Décision de l’intervieweur. The interviewer's own view (Q11): their interviews only.
 // They read the assistant's report, give their opinion (required) and decide at porte 2 (Q14).

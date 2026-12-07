@@ -1,6 +1,6 @@
-import { FIT_LABEL, checkedTargets, experienceLabel, needLine, rankOrdinal, type CommonPoint, type Need, type NeedLine, type TargetProfile } from "../data/need";
-import type { Campaign } from "../../../../packages/socle/domaine/data/types";
-import { stripMarks } from "../../web/lib/marks";
+import { FIT_LABEL, checkedTargets, experienceLabel, needLine, rankOrdinal, type CommonPoint, type Need, type NeedLine, type TargetProfile } from "../../../domaine/data/need";
+import type { Campaign } from "../../../../../packages/socle/domaine/data/types";
+import { stripMarks } from "../marks";
 
 // Speedway 01b « Le besoin qualifié (avant lancement) »: what the screen reads from the need.
 // A need written in the conversation (01) comes with its tasks, evolution, common points and

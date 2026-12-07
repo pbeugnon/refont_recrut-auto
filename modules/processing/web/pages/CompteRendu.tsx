@@ -15,11 +15,11 @@ import { DAY } from "../../../../packages/socle/domaine/data/seed";
 import { useSession } from "../../../../packages/socle/web/data/session";
 import { fullName, member, memberInitials } from "../../../../packages/socle/domaine/data/team";
 import type { Campaign, Candidate } from "../../../../packages/socle/domaine/data/types";
-import { useCandidateActions } from "../../../hunting/web/lib/actions";
+import { useCandidateActions } from "../../../hunting/contrat/web";
 import { formatDayLong, formatDayMonth, formatTime, relativeDay } from "../../../../packages/socle/domaine/dates";
 import { endedAt } from "../../../../packages/socle/domaine/beta/format";
 import { useInterviewContext, useReportWriter } from "../lib/beta/interviews";
-import { journeySteps } from "../../domaine/beta/journey";
+import { journeySteps } from "../lib/beta/journey";
 import { reportFromNotes } from "../../domaine/beta/script";
 import { MissingInterview } from "./EntretienPrep";
 

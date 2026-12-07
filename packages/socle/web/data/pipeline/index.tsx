@@ -2,17 +2,12 @@ import { createContext, useContext, useEffect, useReducer, type ReactNode } from
 import { interviewsReducer, seedInterviews, type InterviewsAction } from "../../../../../modules/processing/domaine/data/pipeline/interviews";
 import { offersReducer, seedOffers, type OffersAction } from "../../../../../modules/offering/domaine/data/pipeline/offers";
 import { relationsReducer, seedRelations, type RelationsAction } from "../../../../../modules/farming/domaine/data/pipeline/relations";
-import type { Interview, Offer, PipelineStage, Relation, SlotProposal } from "../../../domaine/data/pipeline/types";
+import type { Interview, Offer, PipelineStage, PipelineState, Relation, SlotProposal } from "../../../domaine/data/pipeline/types";
 
 // Store for what happens after porte 1 (Beta, Omega). One reducer per slice, each in its
 // own file; this provider combines them and persists the whole in localStorage.
 
-export interface PipelineState {
-  proposals: SlotProposal[];
-  interviews: Interview[];
-  relations: Relation[];
-  offers: Offer[];
-}
+export type { PipelineState } from "../../../domaine/data/pipeline/types";
 
 export type PipelineAction =
   | InterviewsAction

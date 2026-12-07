@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useReducer, useRef, type ReactNode } from "react";
-import { composeDraft } from "../../../../modules/hunting/domaine/drafts";
+import { composeDraft } from "../../../../modules/hunting/web/lib/drafts";
 import { useSettings } from "./settings";
 import type { ScopingEvent } from "../../../../modules/scoping/domaine/scoping/protocol";
 import { filledCount, selectedCandidates } from "../../domaine/data/campaign";
@@ -8,7 +8,7 @@ import { emptyNeed, fieldsFromNeed, type Need } from "../../../../modules/scopin
 import { isDeletedCampaign } from "./deletedCampaigns";
 import { seedCampaigns } from "../../domaine/data/seed";
 import type { Campaign, Candidate, Draft, Intent, Message, PortraitChange, PortraitVersion, RefineAdvice, RefineEffect, Reading, Score, Segment } from "../../domaine/data/types";
-import { CURRENT_USER } from "../../domaine/data/user";
+import { CURRENT_USER } from "./user";
 
 // In-memory store for the POC, persisted in localStorage. In the target product this is
 // server state (React Query); the reducer shape stays the same for the streaming part.
@@ -545,6 +545,4 @@ export function useCampaign(id: string | undefined): Campaign | undefined {
   return useStore().campaigns.find((c) => c.id === id);
 }
 
-export function newId(prefix = "id"): string {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-}
+export { newId } from "../../domaine/ids";

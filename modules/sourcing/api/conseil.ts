@@ -1,7 +1,7 @@
 import type { ServerResponse } from "node:http";
-import { groqOnce, restingFor, type GroqEnv } from "../../scoping/api/scoping";
+import { groqOnce, restingFor, type GroqEnv } from "../../../packages/socle/api/groq";
 
-// POST /api/scoping { mode: "filtres" } — Speedway 03b « Affiner la recherche » : the recruiter talks
+// POST /api/base/conseil — Speedway 03b « Affiner la recherche » : the recruiter talks
 // about the filters of a launched campaign (« je n’ai pas assez de résultats », « quel filtre est le
 // plus restrictif ? », « et les autres ? »). The client sends the filters as counted in the base
 // (POST /api/base/filtres, written as a sheet) and what the campaign is about (the mission, the

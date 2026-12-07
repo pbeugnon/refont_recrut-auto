@@ -1,4 +1,4 @@
-import type { BaseConsultant, ConsultantsRequest } from "../../../sourcing/domaine/base/types";
+import type { BaseConsultant, ConsultantsRequest } from "../../../sourcing/contrat";
 
 // Speedway 01e « D’abord chez Diametral »: the agency's consultants free for the start of the
 // mission. The meeting said « début janvier »: the first working day of the coming January, and a

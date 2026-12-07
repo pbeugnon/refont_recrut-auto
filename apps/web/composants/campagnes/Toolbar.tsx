@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { CampaignsSort, CampaignsState } from "../../../../modules/sourcing/domaine/base/types";
+import type { CampaignsSort, CampaignsState } from "../../../../modules/sourcing/contrat";
 import { formatNumber } from "../../../../packages/socle/domaine/transverse/text";
 import { IconSearch } from "../../../../packages/socle/web/composants/Icons";
 import { MenuButton } from "../../../../packages/socle/web/composants/transverse/Menus";

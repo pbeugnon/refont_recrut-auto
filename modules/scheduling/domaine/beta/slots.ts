@@ -1,6 +1,6 @@
-import type { PipelineState } from "../../../../packages/socle/web/data/pipeline";
+import type { PipelineState } from "../../../../packages/socle/domaine/data/pipeline/types";
 import { MIN } from "../../../../packages/socle/domaine/data/seed";
-import { seeded } from "../../../scoring/domaine/candidates";
+import { seeded } from "../../../scoring/contrat";
 import { formatDayLong } from "../../../../packages/socle/domaine/dates";
 import { capitalize } from "../../../../packages/socle/domaine/beta/format";
 

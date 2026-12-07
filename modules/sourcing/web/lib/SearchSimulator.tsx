@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 import { fieldText } from "../../../../packages/socle/domaine/data/campaign";
-import { checkedTargets } from "../../../scoping/domaine/data/need";
+import { checkedTargets } from "../../../scoping/contrat";
 import { useStore } from "../../../../packages/socle/web/data/store";
 import type { Campaign, Candidate } from "../../../../packages/socle/domaine/data/types";
 import { useBaseStatus } from "./base/client";
-import { makeCandidate, type CandidateContext } from "../../../scoring/domaine/candidates";
+import { makeCandidate, type CandidateContext } from "../../../scoring/contrat";
 import { harvestBase, linkedinCandidate, personKey } from "../../domaine/launch/baseSearch";
 import { launchPlanOf } from "../../domaine/launch/plan";
 

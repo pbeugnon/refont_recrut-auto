@@ -1,6 +1,6 @@
 import type { Offer, Signer } from "../../../../../packages/socle/domaine/data/pipeline/types";
 import { deName, shortDay } from "../../../domaine/omega/format";
-import { currentSignerIndex, signerInitials } from "../../../domaine/omega/offer";
+import { currentSignerIndex, signerInitials } from "../../lib/omega/offer";
 import { IconCheck, IconError } from "../../../../../packages/socle/web/composants/Icons";
 
 // Signers of the DocuSign envelope, as summarised in the offer follow-up (13), and the

@@ -13,9 +13,9 @@ import { usePipeline } from "../../../../packages/socle/web/data/pipeline";
 import { isoToTs } from "../../domaine/data/pipeline/offers";
 import { memberInitials } from "../../../../packages/socle/domaine/data/team";
 import { dayDiff } from "../../../../packages/socle/domaine/dates";
-import { useOfferActions } from "../../domaine/omega/actions";
+import { useOfferActions } from "../lib/omega/actions";
 import { dayMonth, deadlinePhrase, historyMoment, isoLong } from "../../domaine/omega/format";
-import { RECRUITER, currentSignerIndex, demoAnswer, letterOf, offerSteps, signedCount, suggestsAside, useOfferData, type OfferData } from "../../domaine/omega/offer";
+import { RECRUITER, currentSignerIndex, demoAnswer, letterOf, offerSteps, signedCount, suggestsAside, useOfferData, type OfferData } from "../lib/omega/offer";
 
 // 13 · Offre envoyée · décision et signature. Journey in steps; porte 3: accepted → electronic
 // signature → hire; refused → set aside or end of the relation. The candidate's answer is read by

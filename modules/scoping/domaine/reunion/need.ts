@@ -1,6 +1,6 @@
 import type { AgendaMeeting } from "../data/meeting";
 import { emptyNeed, type InternalConsultant, type Need, type NeedLine, type TargetProfile } from "../data/need";
-import type { BaseConsultant } from "../../../sourcing/domaine/base/types";
+import type { BaseConsultant } from "../../../sourcing/contrat";
 import { AT, SUCCESS_QUOTE } from "./script";
 
 // Speedway 01e · the need Speedway writes at the end of the scoping meeting with the Caisse

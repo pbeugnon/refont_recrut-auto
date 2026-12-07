@@ -8,9 +8,9 @@ import type { OfferConditions } from "../../../../packages/socle/domaine/data/pi
 import { useSession } from "../../../../packages/socle/web/data/session";
 import { fullName, memberInitials } from "../../../../packages/socle/domaine/data/team";
 import { formatTime } from "../../../../packages/socle/domaine/dates";
-import { useOfferActions } from "../../domaine/omega/actions";
+import { useOfferActions } from "../lib/omega/actions";
 import { whenSent } from "../../domaine/omega/format";
-import { journeyLine, letterOf, noticeNote, offerSteps, useOfferData, type OfferData } from "../../domaine/omega/offer";
+import { journeyLine, letterOf, noticeNote, offerSteps, useOfferData, type OfferData } from "../lib/omega/offer";
 
 // 11 · Rédiger l’offre. Left, the conditions (what the interviews already told, the rest to
 // complete); right, the letter written by the assistant, updated live. The offer goes to the

@@ -11,10 +11,10 @@ import { meetingMinutes, meetingOf, type MeetingRun } from "../../domaine/data/m
 import { FIT_LABEL, type Need, type NeedLine } from "../../domaine/data/need";
 import { useCampaign } from "../../../../packages/socle/web/data/store";
 import type { Campaign } from "../../../../packages/socle/domaine/data/types";
-import { CURRENT_USER } from "../../../../packages/socle/domaine/data/user";
-import { useBaseConsultants, useBaseStatus } from "../../../sourcing/web/lib/base/client";
-import { useNeedCounts } from "../../../sourcing/web/lib/base/needCounts";
-import type { BaseConsultant } from "../../../sourcing/domaine/base/types";
+import { CURRENT_USER } from "../../../../packages/socle/web/data/user";
+import { useBaseConsultants, useBaseStatus } from "../../../sourcing/contrat/web";
+import { useNeedCounts } from "../../../sourcing/contrat/web";
+import type { BaseConsultant } from "../../../sourcing/contrat";
 import { formatDayLong } from "../../../../packages/socle/domaine/dates";
 import { renderMarks } from "../lib/marks";
 import { useMeetingActions } from "../lib/reunion/actions";

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { inBaseFor, matchingInBase, type Need, type TargetProfile } from "../../../../scoping/domaine/data/need";
+import { inBaseFor, matchingInBase, type Need, type TargetProfile } from "../../../../scoping/contrat";
 import { useBaseCount, useBaseStatus } from "./client";
 import type { CountRequest } from "../../../domaine/base/types";
 

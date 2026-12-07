@@ -305,11 +305,11 @@ export async function askAdvice(c: Campaign, question: string, data: FiltersResp
   const giveUp = new AbortController();
   const timer = setTimeout(() => giveUp.abort(), WAIT_MS);
   try {
-    const res = await fetch("/api/scoping", {
+    const res = await fetch("/api/base/conseil", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: giveUp.signal,
-      body: JSON.stringify({ mode: "filtres", question, title: c.title ?? "", context: contextOf(c), sheet: sheetOf(data), open, history: history.slice(-8) }),
+      body: JSON.stringify({ question, title: c.title ?? "", context: contextOf(c), sheet: sheetOf(data), open, history: history.slice(-8) }),
     });
     if (res.status === 429) {
       const body = (await res.json().catch(() => ({}))) as { retryAfter?: number };

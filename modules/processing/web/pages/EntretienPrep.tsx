@@ -14,7 +14,7 @@ import type { Campaign, Candidate } from "../../../../packages/socle/domaine/dat
 import { formatDayLong } from "../../../../packages/socle/domaine/dates";
 import { replyBody, slotRange } from "../../../../packages/socle/domaine/beta/format";
 import { useInterviewContext } from "../lib/beta/interviews";
-import { DECISION_LABEL, journeySteps } from "../../domaine/beta/journey";
+import { DECISION_LABEL, journeySteps } from "../lib/beta/journey";
 import { toVerify, verifiedOnProfile } from "../../domaine/beta/portrait";
 import { Summary } from "../composants/beta/ReportCard";
 

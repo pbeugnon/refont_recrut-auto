@@ -9,7 +9,7 @@ import { A_PLAYER_THRESHOLD } from "../../../packages/socle/domaine/data/campaig
 import { useSession } from "../../../packages/socle/web/data/session";
 import { MEMBER_ROLE_LABEL, useSettings, type CompanyMember, type CompanySettings, type MemberRole } from "../../../packages/socle/web/data/settings";
 import { newId } from "../../../packages/socle/web/data/store";
-import { initials } from "../../../modules/scoring/domaine/candidates";
+import { initials } from "../../../modules/scoring/contrat";
 import { joinFr } from "../../../packages/socle/domaine/transverse/text";
 
 // 20 · Profil entreprise. Editable by the administrators, read-only for the others (the demo

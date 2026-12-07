@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import type { AgendaMeeting } from "../../../domaine/data/meeting";
-import type { BaseConsultant } from "../../../../sourcing/domaine/base/types";
+import type { BaseConsultant } from "../../../../sourcing/contrat";
 import type { ScriptLine } from "../../../domaine/reunion/script";
 import { joinFr } from "../../../../../packages/socle/domaine/transverse/text";
 import { IconClose } from "./icons";

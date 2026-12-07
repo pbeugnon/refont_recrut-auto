@@ -11,7 +11,7 @@ import { useRowActions, type RowActions } from "../composants/campagnes/useRowAc
 import { IconPlus } from "../../../packages/socle/web/composants/Icons";
 import { useCreateCampaign } from "../../../packages/socle/web/composants/Sidebar";
 import { useSession } from "../../../packages/socle/web/data/session";
-import type { CampaignsSort, CampaignsState } from "../../../modules/sourcing/domaine/base/types";
+import type { CampaignsSort, CampaignsState } from "../../../modules/sourcing/contrat";
 import { formatNumber } from "../../../packages/socle/domaine/transverse/text";
 
 // Speedway 00b · Campagnes (toutes les campagnes).

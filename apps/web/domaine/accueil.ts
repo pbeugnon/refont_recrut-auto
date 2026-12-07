@@ -5,12 +5,12 @@
 
 import { filledCount, firstName, isApproached, selectedCandidates } from "../../../packages/socle/domaine/data/campaign";
 import { FIELDS } from "../../../packages/socle/domaine/data/fields";
-import { understoodCount } from "../../../modules/scoping/domaine/data/need";
+import { understoodCount } from "../../../modules/scoping/contrat";
 import { stageOf, type PipelineState } from "../../../packages/socle/web/data/pipeline";
 import type { CandidateRef, Interview, Offer, Relation, SlotProposal } from "../../../packages/socle/domaine/data/pipeline/types";
 import { fullName, member, type TeamMember } from "../../../packages/socle/domaine/data/team";
 import type { Campaign, Candidate } from "../../../packages/socle/domaine/data/types";
-import type { BaseCampaignRow, Stats } from "../../../modules/sourcing/domaine/base/types";
+import type { BaseCampaignRow, Stats } from "../../../modules/sourcing/contrat";
 import { dayDiff, formatDayLong, formatDayMonthShort, formatTime, formatTimeShort, nextFollowUp } from "../../../packages/socle/domaine/dates";
 import { dayMonthOrdinal, formatNumber, plural } from "../../../packages/socle/domaine/transverse/text";
 

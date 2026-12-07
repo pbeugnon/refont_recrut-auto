@@ -8,7 +8,7 @@ import { useSession } from "../data/session";
 import { useStore } from "../data/store";
 import { fullName, memberInitials } from "../../domaine/data/team";
 import type { Campaign } from "../../domaine/data/types";
-import { CURRENT_USER } from "../../domaine/data/user";
+import { CURRENT_USER } from "../data/user";
 import { useSettings } from "../data/settings";
 import { IconBase, IconCalendar, IconCampaigns, IconChart, IconHelp, IconPlus, IconSearch, IconSettings, IconSidebar } from "./Icons";
 import { SpeedwayLogo } from "./Logo";

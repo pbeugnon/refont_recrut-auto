@@ -5,7 +5,7 @@ import { IconPause, IconPlay, IconWarning } from "../composants/reunion/icons";
 import { Facts, GuideList, Transcript, revealLine } from "../composants/reunion/parts";
 import { GUIDE_TOPICS, clock, initialsOf, meetingOf, type LiveLine, type LiveMeeting, type MeetingRun } from "../../domaine/data/meeting";
 import type { Campaign } from "../../../../packages/socle/domaine/data/types";
-import { CURRENT_USER } from "../../../../packages/socle/domaine/data/user";
+import { CURRENT_USER } from "../../../../packages/socle/web/data/user";
 import { useMeetingActions } from "../lib/reunion/actions";
 import type { LiveTopic } from "../../domaine/reunion/live";
 import { mergeNotes } from "../../domaine/reunion/liveNotes";

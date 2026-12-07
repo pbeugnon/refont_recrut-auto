@@ -5,8 +5,8 @@ import { checkedTargets, type Need, type TargetProfile } from "../../../domaine/
 import { useSettings } from "../../../../../packages/socle/web/data/settings";
 import { useStore } from "../../../../../packages/socle/web/data/store";
 import type { Campaign } from "../../../../../packages/socle/domaine/data/types";
-import { useNeedCounts } from "../../../../sourcing/web/lib/base/needCounts";
-import { rememberLaunchPlan } from "../../../../sourcing/domaine/launch/plan";
+import { useNeedCounts } from "../../../../sourcing/contrat/web";
+import { rememberLaunchPlan } from "../../../../sourcing/contrat";
 import {
   cardOf,
   commonOf,
@@ -19,10 +19,10 @@ import {
   qualifiedTitle,
   targetsLabel,
   tasksOf,
-} from "../../../domaine/launch/qualified";
+} from "../../lib/launch/qualified";
 import { renderMarks } from "../../lib/marks";
 import { formatNumber } from "../../../../../packages/socle/domaine/transverse/text";
-import { BaseCount, CountFigure, targetCount } from "../../../../sourcing/web/composants/lancement/BaseCount";
+import { BaseCount, CountFigure, targetCount } from "../../../../sourcing/contrat/web";
 
 // Speedway 01b · Le besoin qualifié (avant lancement).
 // Reference: .reference/speedway/dc/03-01b-Le-besoin-qualifie-avant-lancement.dc.html

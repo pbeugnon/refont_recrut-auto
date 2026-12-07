@@ -1,4 +1,4 @@
-import type { TargetQuery } from "../../../scoping/domaine/data/need";
+import type { TargetQuery } from "../../../scoping/contrat";
 import type { CountRequest, CountResponse } from "../../domaine/base/types";
 import { fold, wordIndex } from "../../../../packages/socle/domaine/transverse/text";
 import { BadRequest, perSnapshot, withDb, type Snapshot } from "./shared";

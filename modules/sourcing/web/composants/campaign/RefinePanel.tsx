@@ -6,7 +6,7 @@ import { useBaseFilters } from "../../lib/base/client";
 import { filtersRequestOf } from "../../../domaine/refineAdvice";
 import { formatNumber } from "../../../../../packages/socle/domaine/transverse/text";
 import { useRefine } from "../../lib/useRefine";
-import { AssistantReply, Composer, Greeting, UserBubble } from "../../../../scoping/web/composants/chat/Chat";
+import { AssistantReply, Composer, Greeting, UserBubble } from "../../../../scoping/contrat/web";
 import { IconCheck, IconClose } from "../../../../../packages/socle/web/composants/Icons";
 
 type Refine = Extract<Message, { kind: "refine" }>;

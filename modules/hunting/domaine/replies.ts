@@ -1,7 +1,7 @@
 import { firstName } from "../../../packages/socle/domaine/data/campaign";
-import { CURRENT_USER } from "../../../packages/socle/domaine/data/user";
+import { CURRENT_USER } from "../../../packages/socle/web/data/user";
 import type { Candidate, Intent, Reading, Score } from "../../../packages/socle/domaine/data/types";
-import { seeded } from "../../scoring/domaine/candidates";
+import { seeded } from "../../scoring/contrat";
 
 // Simulated LinkedIn replies and the assistant's reading of them (porte 1).
 // The reading applies by itself (Q5); the recruiter can change it.

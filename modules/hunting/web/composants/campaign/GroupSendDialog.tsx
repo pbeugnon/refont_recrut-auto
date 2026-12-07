@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { toApproach } from "../../../../../packages/socle/domaine/data/campaign";
 import type { Campaign } from "../../../../../packages/socle/domaine/data/types";
 import { useCandidateActions } from "../../lib/actions";
-import { draftPreview, draftText } from "../../../domaine/drafts";
+import { draftPreview, draftText } from "../../lib/drafts";
 import { IconClose } from "../../../../../packages/socle/web/composants/Icons";
 
 type SendState = "waiting" | "sending" | "sent" | "failed" | "kept";

@@ -1,14 +1,14 @@
-import { getSettings } from "../../../../packages/socle/web/data/settings";
-import { mockTransport, needReply, planNeed, type MockRequest } from "./mockTransport";
-import { FIELD_BY_KEY } from "../../../../packages/socle/domaine/data/fields";
-import type { Need } from "../data/need";
-import type { Exchange, MessageReading, PendingQuestion } from "./need/converse";
-import { pendingOf } from "./need/engine";
-import { challengeRequest, validateChallenge, type GroqChallenge, type GroqKind } from "./need/groqChallenge";
-import { planEvents, replyText, sleep } from "./need/stream";
-import { stripMarks } from "./need/text";
-import type { Plan } from "./need/types";
-import type { ScopingEvent, ScopingRequest, ScopingTransport } from "./protocol";
+import { getSettings } from "../../../../../packages/socle/web/data/settings";
+import { mockTransport, needReply, planNeed, type MockRequest } from "../../../domaine/scoping/mockTransport";
+import { FIELD_BY_KEY } from "../../../../../packages/socle/domaine/data/fields";
+import type { Need } from "../../../domaine/data/need";
+import type { Exchange, MessageReading, PendingQuestion } from "../../../domaine/scoping/need/converse";
+import { pendingOf } from "../../../domaine/scoping/need/engine";
+import { challengeRequest, validateChallenge, type GroqChallenge, type GroqKind } from "../../../domaine/scoping/need/groqChallenge";
+import { planEvents, replyText, sleep } from "../../../domaine/scoping/need/stream";
+import { stripMarks } from "../../../domaine/scoping/need/text";
+import type { Plan } from "../../../domaine/scoping/need/types";
+import type { ScopingEvent, ScopingRequest, ScopingTransport } from "../../../domaine/scoping/protocol";
 
 // The scoping assistant backed by Groq (server/scoping.ts, behind the Vite dev server).
 // Same events as the mock, in SSE. Falls back to the mock when the server has no key or cannot

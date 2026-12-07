@@ -1,6 +1,6 @@
 import { checkedTargets, understoodCount } from "../../../domaine/data/need";
 import type { Campaign } from "../../../../../packages/socle/domaine/data/types";
-import { useNeedCounts } from "../../../../sourcing/web/lib/base/needCounts";
+import { useNeedCounts } from "../../../../sourcing/contrat/web";
 import { exchangeStart, isFresh } from "./fresh";
 import { formatCount } from "./TargetList";
 

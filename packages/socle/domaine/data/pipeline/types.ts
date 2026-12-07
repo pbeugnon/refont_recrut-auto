@@ -204,3 +204,11 @@ export type PipelineStage =
   | { kind: "ended" };
 
 export type { Score };
+
+/** Everything after porte 1, in the browser (data/pipeline). */
+export interface PipelineState {
+  proposals: SlotProposal[];
+  interviews: Interview[];
+  relations: Relation[];
+  offers: Offer[];
+}

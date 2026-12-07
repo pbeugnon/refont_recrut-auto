@@ -1,6 +1,6 @@
 import type { ClientFacts } from "../../../domaine/data/meeting";
-import { CURRENT_USER } from "../../../../../packages/socle/domaine/data/user";
-import { useBaseClient, useBaseStatus } from "../../../../sourcing/web/lib/base/client";
+import { CURRENT_USER } from "../../../../../packages/socle/web/data/user";
+import { useBaseClient, useBaseStatus } from "../../../../sourcing/contrat/web";
 import { clientCardText, factsOfBase } from "../../../domaine/reunion/text";
 import { fold } from "../../../../../packages/socle/domaine/transverse/text";
 

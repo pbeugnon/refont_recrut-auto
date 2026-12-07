@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { checkedTargets, emptyNeed, experienceLabel, inBaseFor, type Need, type NeedLine } from "../../../domaine/data/need";
 import { useStore } from "../../../../../packages/socle/web/data/store";
 import type { Campaign } from "../../../../../packages/socle/domaine/data/types";
-import { useNeedCounts, type NeedCounts } from "../../../../sourcing/web/lib/base/needCounts";
+import { useNeedCounts, type NeedCounts } from "../../../../sourcing/contrat/web";
 import { displayTitle } from "../../../../../packages/socle/web/composants/portrait/Portrait";
 import { CriteriaSection } from "./CriteriaSection";
 import { ExperienceRange, rangeMarker } from "./ExperienceRange";

@@ -13,7 +13,7 @@ import type { Candidate } from "../../../../packages/socle/domaine/data/types";
 import { useBaseFacets, useBaseSearch, useBaseStatus } from "../lib/base/client";
 import { membershipText, relationText } from "../../domaine/base/labels";
 import type { FacetOption, SearchRequest } from "../../domaine/base/types";
-import { initials } from "../../../scoring/domaine/candidates";
+import { initials } from "../../../scoring/contrat";
 import {
   NO_FILTERS,
   SENIORITY_BUCKETS,

@@ -7,13 +7,15 @@ import { voixHandler } from "./modules/scoping/api/voix";
 
 // The scoping assistant calls Groq through the dev (and preview) server: GROQ_API_KEY is read
 // from .env on this machine and never reaches the browser. Without a key, the chat uses the mock.
+const groqEnv = (env: Record<string, string>) => ({
+  apiKey: env.GROQ_API_KEY,
+  model: env.GROQ_MODEL || "openai/gpt-oss-120b",
+  extractModel: env.GROQ_EXTRACT_MODEL || "openai/gpt-oss-20b",
+  spareModel: env.GROQ_SPARE_MODEL || "qwen/qwen3.8-27b",
+});
+
 function groqApi(env: Record<string, string>): Plugin {
-  const groq = {
-    apiKey: env.GROQ_API_KEY,
-    model: env.GROQ_MODEL || "openai/gpt-oss-120b",
-    extractModel: env.GROQ_EXTRACT_MODEL || "openai/gpt-oss-20b",
-    spareModel: env.GROQ_SPARE_MODEL || "qwen/qwen3.8-27b",
-  };
+  const groq = groqEnv(env);
   const handler = scopingHandler(groq);
   // A scoping meeting recorded live (01d, test): the notes of the fiche as the transcript grows.
   const reunion = reunionHandler(groq);
@@ -37,8 +39,8 @@ function groqApi(env: Record<string, string>): Plugin {
 // The fictitious Speedway base (data/speedway.db, npm run base), read-only, for the screens that
 // show the whole team's data (15 · Base de profils, 19 · Monitoring). Without the file, they fall
 // back to their demo data.
-function baseApi(): Plugin {
-  const handler = baseHandler();
+function baseApi(env: Record<string, string>): Plugin {
+  const handler = baseHandler(groqEnv(env));
   return {
     name: "speedway-base-api",
     configureServer(server) {
@@ -51,7 +53,7 @@ function baseApi(): Plugin {
 }
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), groqApi(loadEnv(mode, process.cwd(), "")), baseApi()],
+  plugins: [react(), groqApi(loadEnv(mode, process.cwd(), "")), baseApi(loadEnv(mode, process.cwd(), ""))],
   // The base is regenerated in place: not a source file to watch.
   server: { port: 5173, watch: { ignored: ["**/data/**"] } },
 }));

@@ -1,12 +1,12 @@
-import type { Step } from "../../../../packages/socle/web/composants/pipeline/Stepper";
-import { firstName } from "../../../../packages/socle/domaine/data/campaign";
-import { usePipeline } from "../../../../packages/socle/web/data/pipeline";
-import type { Interview, Offer, Signer } from "../../../../packages/socle/domaine/data/pipeline/types";
-import { useStore } from "../../../../packages/socle/web/data/store";
-import { fullName, member, type TeamMember } from "../../../../packages/socle/domaine/data/team";
-import type { Campaign, Candidate } from "../../../../packages/socle/domaine/data/types";
-import { earliestStart, numberWord, shortDay } from "./format";
-import { composeLetter, type LetterParagraph } from "./letter";
+import type { Step } from "../../../../../packages/socle/web/composants/pipeline/Stepper";
+import { firstName } from "../../../../../packages/socle/domaine/data/campaign";
+import { usePipeline } from "../../../../../packages/socle/web/data/pipeline";
+import type { Interview, Offer, Signer } from "../../../../../packages/socle/domaine/data/pipeline/types";
+import { useStore } from "../../../../../packages/socle/web/data/store";
+import { fullName, member, type TeamMember } from "../../../../../packages/socle/domaine/data/team";
+import type { Campaign, Candidate } from "../../../../../packages/socle/domaine/data/types";
+import { earliestStart, numberWord, shortDay } from "../../../domaine/omega/format";
+import { composeLetter, type LetterParagraph } from "../../../domaine/omega/letter";
 
 // Everything the offer screens (11 → 14) read about one offer, plus the shared derivations
 // (journey bar, notice period, signatures).

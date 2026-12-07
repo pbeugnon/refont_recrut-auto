@@ -4,7 +4,7 @@ import { useHiddenBase } from "../../../../packages/socle/web/data/deletedCampai
 import { useStore } from "../../../../packages/socle/web/data/store";
 import type { Campaign } from "../../../../packages/socle/domaine/data/types";
 import { useBaseCampaigns, useBaseStatus } from "../../../../modules/sourcing/web/lib/base/client";
-import type { BaseCampaignRow, CampaignsRequest, CampaignsResponse } from "../../../../modules/sourcing/domaine/base/types";
+import type { BaseCampaignRow, CampaignsRequest, CampaignsResponse } from "../../../../modules/sourcing/contrat";
 import { closedAtOf, knownBaseRow, pruneMemo, rememberBaseRows } from "./memo";
 import {
   NO_COUNTS,
