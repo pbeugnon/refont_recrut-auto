@@ -257,7 +257,11 @@ Avec une clé Groq, il écoute par **Whisper** (`whisper-large-v3`) :
   dans un navigateur intégré (micro bloqué), l’écran propose Chrome ou Edge, ou l’écrit.
 
 Mesuré le 05/12 sur des voix synthétiques : un tour part ~0,8-1,1 s après la fin de la phrase,
-la transcription prend ~250 ms. `GROQ_WHISPER_MODEL` change le modèle.
+la transcription prend ~250 ms. `GROQ_WHISPER_MODEL` change le modèle. Chaque modèle Whisper a son
+propre quota gratuit : quand le principal répond « quota atteint », il se repose le temps que Groq
+demande et la phrase part sur la relève (`whisper-large-v3-turbo`, `GROQ_WHISPER_SPARE_MODEL`). Si les
+deux se reposent, le cadrage vocal écoute avec la reconnaissance du navigateur. `npm run quota` dit
+aussi si les deux Whisper sont prêts.
 
 ### Affiner la recherche : parler de ses filtres (03b)
 

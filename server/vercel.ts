@@ -23,7 +23,7 @@ type Handler = (req: IncomingMessage, res: ServerResponse) => unknown;
 const routes: Record<string, Handler> = {
   scoping: scopingHandler(groq),
   reunion: reunionHandler(groq),
-  voix: voixHandler({ apiKey: env.GROQ_API_KEY, model: env.GROQ_WHISPER_MODEL || "whisper-large-v3" }),
+  voix: voixHandler({ apiKey: env.GROQ_API_KEY, model: env.GROQ_WHISPER_MODEL || "whisper-large-v3", spareModel: env.GROQ_WHISPER_SPARE_MODEL || "whisper-large-v3-turbo" }),
   base: baseHandler(),
 };
 

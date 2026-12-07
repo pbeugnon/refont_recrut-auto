@@ -42,6 +42,42 @@ for (const [model, role] of models) {
     console.log(`✓ ${model} (${role}) : prêt — ${h("x-ratelimit-remaining-tokens")}/${h("x-ratelimit-limit-tokens")} jetons cette minute, ${h("x-ratelimit-remaining-requests")}/${h("x-ratelimit-limit-requests")} requêtes aujourd’hui`);
   }
 }
+// Whisper (vocal, réunion en direct): each model has its own quota too. The check sends one second
+// of silence (Groq counts at least 10 s of audio per request).
+const silence = (() => {
+  const rate = 16000, n = rate, b = Buffer.alloc(44 + n * 2);
+  b.write("RIFF", 0); b.writeUInt32LE(36 + n * 2, 4); b.write("WAVE", 8); b.write("fmt ", 12);
+  b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(rate, 24);
+  b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 2, 40);
+  return b;
+})();
+const ears = [
+  [env.GROQ_WHISPER_MODEL || "whisper-large-v3", "vocal, principal"],
+  [env.GROQ_WHISPER_SPARE_MODEL || "whisper-large-v3-turbo", "vocal, relève"],
+];
+let earsReady = 0;
+for (const [model, role] of ears) {
+  const form = new FormData();
+  form.append("file", new Blob([silence], { type: "audio/wav" }), "silence.wav");
+  form.append("model", model);
+  form.append("language", "fr");
+  const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", { method: "POST", headers: { Authorization: `Bearer ${key}` }, body: form }).catch(
+    (e) => ({ ok: false, status: 0, headers: new Headers(), text: async () => String(e) }),
+  );
+  const h = (k) => res.headers.get(k);
+  if (res.status === 429) {
+    const wait = Number(h("retry-after")) || 0;
+    console.log(`✗ ${model} (${role}) : au repos encore ${wait >= 60 ? `${Math.ceil(wait / 60)} min` : `${wait} s`}`);
+  } else if (!res.ok) {
+    console.log(`✗ ${model} (${role}) : erreur ${res.status} ${(await res.text()).slice(0, 120)}`);
+  } else {
+    earsReady++;
+    const left = h("x-ratelimit-remaining-requests");
+    console.log(`✓ ${model} (${role}) : prêt${left ? ` — ${left}/${h("x-ratelimit-limit-requests")} requêtes aujourd’hui` : ""}`);
+  }
+}
+if (!earsReady) console.log("Aucun Whisper prêt : le cadrage vocal écoutera avec la reconnaissance du navigateur.");
+
 console.log(
   ready === models.length
     ? "\nTout est prêt. Groq ne dit pas combien de jetons du jour il reste : évitez les longues séries de tests dans les 24 h avant la démo."

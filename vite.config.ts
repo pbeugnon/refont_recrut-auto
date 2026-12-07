@@ -18,7 +18,7 @@ function groqApi(env: Record<string, string>): Plugin {
   // A scoping meeting recorded live (01d, test): the notes of the fiche as the transcript grows.
   const reunion = reunionHandler(groq);
   // The voice version of 01 hears through Whisper on Groq (server/voix.ts); the audio is not kept.
-  const voix = voixHandler({ apiKey: env.GROQ_API_KEY, model: env.GROQ_WHISPER_MODEL || "whisper-large-v3" });
+  const voix = voixHandler({ apiKey: env.GROQ_API_KEY, model: env.GROQ_WHISPER_MODEL || "whisper-large-v3", spareModel: env.GROQ_WHISPER_SPARE_MODEL || "whisper-large-v3-turbo" });
   return {
     name: "recrutauto-groq-api",
     configureServer(server) {
