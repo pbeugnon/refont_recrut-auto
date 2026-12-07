@@ -1,7 +1,7 @@
 // Vercel build (vercel.json → buildCommand): writes .vercel/output (Build Output API v3).
 //
 //   static/            the Vite build (dist/), with a fallback to index.html for the app's routes
-//   functions/api.func the /api routes of vite.config.ts (server/vercel.ts), bundled with esbuild,
+//   functions/api.func the /api routes of vite.config.ts (apps/api/vercel.ts), bundled with esbuild,
 //                      and the fictional base data/speedway.db they read (read-only)
 //
 // Run locally: `node scripts/vercel/build.mjs`, then `node scripts/vercel/serve.mjs` to try the output.
@@ -26,7 +26,7 @@ cpSync("dist", `${out}/static`, { recursive: true });
 const fn = `${out}/functions/api.func`;
 mkdirSync(`${fn}/data`, { recursive: true });
 await build({
-  entryPoints: ["server/vercel.ts"],
+  entryPoints: ["apps/api/vercel.ts"],
   outfile: `${fn}/index.mjs`,
   bundle: true,
   format: "esm",

@@ -10,7 +10,8 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "noUnusedLocals": true,
-    "noUnusedParameters": true
+    "noUnusedParameters": true,
+    "types": []
   },
-  "include": ["src"]
+  "include": ["apps/web", "packages/socle", "modules/*/web", "modules/*/domaine", "modules/*/contrat"]
 }

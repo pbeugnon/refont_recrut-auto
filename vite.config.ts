@@ -1,9 +1,9 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
-import { baseHandler } from "./server/base";
-import { reunionHandler } from "./server/reunion";
-import { scopingHandler } from "./server/scoping";
-import { voixHandler } from "./server/voix";
+import { baseHandler } from "./modules/sourcing/api/base";
+import { reunionHandler } from "./modules/scoping/api/reunion";
+import { scopingHandler } from "./modules/scoping/api/scoping";
+import { voixHandler } from "./modules/scoping/api/voix";
 
 // The scoping assistant calls Groq through the dev (and preview) server: GROQ_API_KEY is read
 // from .env on this machine and never reaches the browser. Without a key, the chat uses the mock.
@@ -17,7 +17,7 @@ function groqApi(env: Record<string, string>): Plugin {
   const handler = scopingHandler(groq);
   // A scoping meeting recorded live (01d, test): the notes of the fiche as the transcript grows.
   const reunion = reunionHandler(groq);
-  // The voice version of 01 hears through Whisper on Groq (server/voix.ts); the audio is not kept.
+  // The voice version of 01 hears through Whisper on Groq (modules/scoping/api/voix.ts); the audio is not kept.
   const voix = voixHandler({ apiKey: env.GROQ_API_KEY, model: env.GROQ_WHISPER_MODEL || "whisper-large-v3", spareModel: env.GROQ_WHISPER_SPARE_MODEL || "whisper-large-v3-turbo" });
   return {
     name: "recrutauto-groq-api",
