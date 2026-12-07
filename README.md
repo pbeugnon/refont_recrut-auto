@@ -21,7 +21,7 @@ vercel deploy      # aperçu, protégé par la connexion Vercel (pas de --prod :
 ```
 
 Le build (`vercel.json` → `scripts/vercel/build.mjs`) génère la base fictive sur place, construit le
-front et regroupe les routes `/api` de `vite.config.ts` en une fonction (`server/vercel.ts`). La clé
+front et regroupe les routes `/api` de `vite.config.ts` en une fonction (`apps/api/vercel.ts`). La clé
 Groq est la variable d’environnement `GROQ_API_KEY` du projet Vercel (Preview) ; sans elle, l’assistant
 passe sur sa simulation. `.vercelignore` n’envoie ni `.env` ni `data/`. Pour essayer la sortie en local :
 `node scripts/vercel/build.mjs && node scripts/vercel/serve.mjs` (http://localhost:4178).
@@ -97,18 +97,28 @@ captures). Rien de tout cela n’est versionné.
 
 ## Structure
 
+Speedway est découpé par étape du recrutement : une étape = un module = un propriétaire
+(`docs/ARCHITECTURE.md`).
+
 ```
-server/            serveur de dev Vite : /api/scoping (Groq), /api/voix (Whisper), /api/reunion (notes d’une réunion en direct) et /api/base (base SQLite, server/base/)
-scripts/base/      générateur de la base fictive (npm run base)
-src/
-  data/            stores (campagnes, pipeline après la porte 1, session, préférences), seeds, types
-  data/pipeline/   tranches : créneaux et entretiens, mises de côté, offres
-  lib/             simulations (faux LLM, recherche, réponses), brouillons, dates, logique par zone
-  components/      coque, barre latérale, chat, portrait, profil, parcours, composants par zone
-  pages/           00 → 06 ; beta/, omega/, transverse/
-  styles/          tokens.css (système de design) + une feuille par zone
-docs/CONVENTIONS.md  règles de design et de code du projet
+apps/web/            la coquille : routes, accueil, liste des projets, Compte, Entreprise, Monitoring
+apps/api/            routes.ts (toutes les routes /api, montées par Vite et par Vercel), vercel.ts
+packages/socle/      ce qui sert à toutes les étapes : web/ (coque, état partagé), domaine/ (types,
+                     équipe, dates), api/ (client Groq, squelette d’étape), styles/ (tokens.css)
+modules/<étape>/     scoping, sourcing, scoring, hunting, farming, scheduling, processing, offering :
+                     web/ (écrans), domaine/ (règles), api/ (routes), contrat/ (ce que les autres
+                     peuvent utiliser), README.md (état, simulé, à construire, reprise de recrutauto)
+scripts/base/        générateur de la base fictive (npm run base)
+scripts/frontieres.mjs  contrôle des imports entre modules (npm run frontieres, lancé par le build)
+docs/ARCHITECTURE.md    découpage, règles d’import, événements, équipe, reprise de recrutauto
+docs/CONVENTIONS.md     règles de design et de code du projet
+CODEOWNERS              qui relit quoi (identifiants à compléter)
 ```
+
+Routes `/api` : `scoping` (assistant, Groq), `reunion` (notes d’une réunion en direct), `voix`
+(Whisper), `base` (base fictive en lecture, conseils sur les filtres), et une par étape à construire
+(`scoring`, `hunting`, `farming`, `scheduling`, `processing`, `offering`), qui répond déjà
+`GET /api/<étape>/etat`.
 
 ## Base fictive (SQLite)
 
@@ -125,7 +135,7 @@ npm run base -- --lignes 400000      # plus gros, au prorata
 npm run base -- --graine autre       # un autre jeu, tout aussi cohérent
 ```
 
-Le serveur de dev la sert en lecture seule sur `/api/base` (`server/base.ts`, `server/base/`) :
+Le serveur de dev la sert en lecture seule sur `/api/base` (`modules/sourcing/api/base.ts`, `modules/sourcing/api/base/`) :
 
 | Route | Écrans |
 |---|---|
@@ -142,13 +152,13 @@ Sans base, ces écrans reviennent aux données de démonstration (comptes estim�
 client des maquettes).
 
 Les comptes de 01, 01b et 01e passent par la même requête pour un même profil cible
-(`src/lib/scoping/need/domains/migration.ts`, `src/data/seedSpeedway.ts`, `src/lib/reunion/need.ts`) :
+(`modules/scoping/domaine/scoping/need/domains/migration.ts`, `packages/socle/domaine/data/seedSpeedway.ts`, `modules/scoping/domaine/reunion/need.ts`) :
 modifier l’une, c’est modifier les trois.
 
 ## Assistant de cadrage branché sur Groq
 
 Dans Speedway (01, 01 vocal), l’assistant qui challenge le besoin est un moteur local et
-déterministe (`src/lib/scoping/need/`) : il connaît huit domaines (migration cloud, équipe data à
+déterministe (`modules/scoping/domaine/scoping/need/`) : il connaît huit domaines (migration cloud, équipe data à
 reprendre, DAF, contrôle de gestion, développement, produit, commercial, RH ; `catalogue.ts`) et compte ses
 profils cibles dans la base. Pour une mission hors de ce catalogue, il demande à Groq le seul challenge
 (`POST /api/scoping`, `{ mode: "need" }`), une réponse JSON vérifiée côté serveur puis côté
@@ -205,7 +215,7 @@ qui précèdent la démo.
 ### Qualification des critères (option B)
 
 Une fois la mission comprise et les profils cibles classés, le même moteur qualifie les **11 critères
-de recherche** (`src/data/fields.ts`), à l’écrit comme à l’oral (`src/lib/scoping/need/criteria.ts`) :
+de recherche** (`packages/socle/domaine/data/fields.ts`), à l’écrit comme à l’oral (`modules/scoping/domaine/scoping/need/criteria.ts`) :
 
 - l’**ordre est décidé dans le code** : contrat, lieu, séniorité, compétences, langues, diplôme
   (seulement si le métier l’exige : expert-comptable, DSCG, avocat… ; sinon « Pas d’exigence » déduit),
@@ -235,7 +245,7 @@ nous n’avons pas abordé ? »** (`criteria.ts`, `planClosing`).
 - Un critère dit à ce moment (« ah, et anglais courant ») va dans les critères, pas dans les questions.
 - Trois points au plus, puis le besoin peut être validé.
 
-Les questions gardées sont propres à chaque recruteur (`src/data/myQuestions.ts`, localStorage
+Les questions gardées sont propres à chaque recruteur (`modules/scoping/domaine/data/myQuestions.ts`, localStorage
 `recrutauto-poc:questions-cadrage:v1:<recruteur>`) : aux cadrages suivants, l’assistant les pose une à
 une avant « autre chose ? », la réponse va sous « Vos points », et **« Ne plus la poser »** la retire.
 Chacun se construit ainsi son propre entretien de cadrage.
@@ -245,9 +255,9 @@ Chacun se construit ainsi son propre entretien de cadrage.
 L’écran vocal (`CadrageVocal.tsx`) envoie chaque réponse dite à la **même conversation** que l’écrit.
 Avec une clé Groq, il écoute par **Whisper** (`whisper-large-v3`) :
 
-- le micro est capté dans la page (`src/lib/voice/whisper.ts`, worklet 16 kHz) ; une détection de fin
-  de parole (`src/lib/voice/vad.ts` : énergie + voisement, 1,2 s de silence, 300 ms gardées avant) coupe
-  les tours ; chaque tour part en WAV sur `POST /api/voix/transcrire` (`server/voix.ts`), avec le
+- le micro est capté dans la page (`modules/scoping/domaine/voice/whisper.ts`, worklet 16 kHz) ; une détection de fin
+  de parole (`modules/scoping/domaine/voice/vad.ts` : énergie + voisement, 1,2 s de silence, 300 ms gardées avant) coupe
+  les tours ; chaque tour part en WAV sur `POST /api/voix/transcrire` (`modules/scoping/api/voix.ts`), avec le
   vocabulaire de la campagne en amorce ; l’audio n’est **ni écrit ni journalisé** ;
 - pendant que l’assistant parle, seule une voix nettement au-dessus de la sienne coupe la parole ; si
   le texte n’est que l’écho de l’assistant, il reprend et le seuil monte ;
@@ -267,12 +277,12 @@ aussi si les deux Whisper sont prêts.
 
 Dans le panneau « Affiner la recherche » d’une campagne lancée, une question sur les filtres
 (« je n’ai pas assez de résultats », « quel filtre est le plus restrictif ? ») est lue comme une
-demande de conseil (`lib/refineAdvice.ts`), une demande de changement (« ajoute Snowflake ») suit
+demande de conseil (`modules/sourcing/domaine/refineAdvice.ts`), une demande de changement (« ajoute Snowflake ») suit
 le chemin habituel. Les filtres sont comptés dans la base (`POST /api/base/filtres`,
-`server/base/filters.ts`) : poste, expérience, ville (sa zone) ou région, compétences, langues
+`modules/sourcing/api/base/filters.ts`) : poste, expérience, ville (sa zone) ou région, compétences, langues
 avec niveau, secteur, freelance ; ce que la base ne connaît pas est cité sans filtrer, et deux
 filtres enlevés ensemble sont comptés aussi. Groq répond à partir de ces chiffres et de ce que dit
-la campagne (mission, client, profils cibles et plan B, critères, budget) : `server/conseil.ts`,
+la campagne (mission, client, profils cibles et plan B, critères, budget) : `modules/sourcing/api/conseil.ts`,
 mode `filtres` de `/api/scoping`. Il argumente comme un recruteur senior : la réponse chiffrée, ce
 que le filtre protège dans cette mission, puis son avis (garder, ouvrir, ou ouvrir autre chose). Il
 termine par `[[propose:CLÉ]]` et `[[graphique]]`, que le serveur retire du texte. Une réponse qui
@@ -293,9 +303,9 @@ En 01c, « Réunion en direct (test) » enregistre une vraie réunion avec le mi
   que le vocal, avec 1,5 s de silence (une réunion n’est pas un dialogue), puis écrite par Whisper.
   Whisper ne distingue pas les voix : le recruteur **touche la tuile de qui parle** et les phrases
   suivantes portent son nom (« Participant » sinon). Toutes les 4 phrases ou 45 s,
-  `POST /api/reunion/notes` (`server/reunion.ts`) lit les nouvelles phrases : rubriques de la fiche,
+  `POST /api/reunion/notes` (`modules/scoping/api/reunion.ts`) lit les nouvelles phrases : rubriques de la fiche,
   sujets du guide abordés, points à clarifier. Une valeur n’est gardée que si ses mots ont été dits
-  (`saidIn`, `src/lib/reunion/liveNotes.ts`). L’audio n’est jamais conservé, seule la transcription ;
+  (`saidIn`, `modules/scoping/domaine/reunion/liveNotes.ts`). L’audio n’est jamais conservé, seule la transcription ;
 - **après** (01e) : la fiche, la transcription, et « Continuer le cadrage avec l’assistant », qui
   ouvre 01 avec le compte rendu de la réunion comme premier message (`briefOf`).
 
@@ -307,7 +317,7 @@ requêtes par minute, une par phrase.
 Test sans fenêtre du 06/12 : faux micro joué par un WAV de 8 phrases (voix SAPI), 8 phrases sur 8
 transcrites et attribuées à la bonne personne, fiche et guide remplis, puis 01e et 01.
 
-L’ancien chat de création appelait Groq via le serveur de dev Vite (`server/scoping.ts`, route
+L’ancien chat de création appelait Groq via le serveur de dev Vite (`modules/scoping/api/scoping.ts`, route
 `POST /api/scoping`) : la clé reste dans `.env` et n’arrive jamais au navigateur.
 
 ```bash
@@ -315,7 +325,7 @@ cp .env.example .env   # puis renseigner GROQ_API_KEY (et GROQ_MODEL si besoin)
 npm run dev
 ```
 
-Le serveur renvoie en SSE les événements du protocole (`src/lib/scoping/protocol.ts`) :
+Le serveur renvoie en SSE les événements du protocole (`modules/scoping/domaine/scoping/protocol.ts`) :
 `title` → `field.extracting` → `field.understood` → `text.delta` → `done | error`. Il ne garde que les
 valeurs copiées **mot pour mot** du message (REC-212) : une valeur reformulée par le modèle est écartée.
 Sans clé, ou si Groq ne répond pas, le chat repasse sur la simulation locale (`mockTransport`).

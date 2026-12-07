@@ -1,0 +1,38 @@
+# Scoping
+
+Cadrer le besoin avec le client : la mission, les profils cibles, les critères de recherche, à l’écrit, à la voix ou en réunion.
+
+**État : construit.** Propriétaire : un développeur à 100 % (voir `CODEOWNERS`).
+
+## Ce que contient le module
+
+| Dossier | Contenu | Lu par |
+|---|---|---|
+| `web/` | écrans, composants, hooks de l’étape | l’application (`apps/web`) |
+| `domaine/` | types et règles de l’étape, sans React ni Node | `web/` et `api/` du module |
+| `api/` | les routes de l’étape | `apps/api/routes.ts` |
+| `contrat/` | ce que les autres modules ont le droit d’utiliser : `index.ts` (types, fonctions pures), `web.ts` (composants, réservé aux fronts) | les autres modules |
+
+Écrans : 01·0 `/campagnes/nouvelle`, 01 `…/cadrage` (et `…/cadrage/vocal`), 01b `…/lancement`, 01c `/campagnes/nouvelle/reunion`, 01d `…/reunion`, 01e `…/reunion/fiche`.
+
+API : `/api/scoping` (assistant Groq), `/api/reunion` (notes d’une réunion en direct), `/api/voix` (Whisper ; l’audio n’est jamais gardé)
+
+## Aujourd’hui simulé dans le front
+
+- le moteur de cadrage est local (`domaine/scoping/need/`) : Groq lit et reformule, le moteur décide l’ordre et la fiche
+
+## À construire
+
+- enregistrer le besoin côté serveur (aujourd’hui : localStorage)
+
+Événement publié : « besoin validé » (lu par Sourcing). Les événements ne sont pas encore câblés : aujourd’hui les étapes se passent la main par l’état partagé du socle (`packages/socle/web/data/`). Voir `docs/ARCHITECTURE.md`.
+
+## Reprise de recrutauto
+
+Le dépôt actuel (DiametralGroup/recrutauto, branche `develop`) est découpé par fonction. Il se calera sur les étapes. Ce qui viendra se brancher ici :
+
+- `back/src/features/campaign_assist/` (brief, extraction des champs, readiness, affinage)
+- la partie « réunion » de `back/src/features/interview/` (bot de réunion, transcription en direct)
+- front : `front/src/app/projects/new/`, `components/campaign/FramingPanel.tsx`, `AssistantColumn.tsx`
+
+Correspondance établie d’après les noms de dossiers du dépôt, le 07/12 : à confirmer module par module au moment de la reprise.

@@ -7,10 +7,10 @@ dans le moteur.
 ## 1. Moteur de qualification (option B)
 
 ### Deux couches, un seul fil
-1. **Couche mission** (existante, `src/lib/scoping/need/engine.ts`) : question mission → challenge +
+1. **Couche mission** (existante, `modules/scoping/domaine/scoping/need/engine.ts`) : question mission → challenge +
    profils cibles → question qui départage → dernier point. Inchangée.
 2. **Couche critères** (nouvelle, `src/lib/scoping/qualify/`) : prend le relais après l'étape `final`
-   (et dès le 1er message pour ce qui est déjà dit). Tient les 11 champs de `src/data/fields.ts`.
+   (et dès le 1er message pour ce qui est déjà dit). Tient les 11 champs de `packages/socle/domaine/data/fields.ts`.
 
 ### Grille (`qualify/grid.ts`)
 ```ts
@@ -70,10 +70,10 @@ interface Criterion { key: FieldKey; state: CriterionState; value?: string /* ve
 ## 3. Découpage (fichiers disjoints)
 | Lot | Fichiers |
 |---|---|
-| A · grille + planner | `src/lib/scoping/qualify/*`, `src/data/need.ts` (criteria, fieldsFromNeed), protocol.ts |
-| B · Groq qualify | `server/scoping.ts` (mode qualify), `groqTransport.ts` |
+| A · grille + planner | `src/lib/scoping/qualify/*`, `modules/scoping/domaine/data/need.ts` (criteria, fieldsFromNeed), protocol.ts |
+| B · Groq qualify | `modules/scoping/api/scoping.ts` (mode qualify), `groqTransport.ts` |
 | C · affichage | `NeedSheet.tsx` (section « Critères de recherche »), 01b `QualifiedNeed.tsx` |
-| D · vocal | `server/voix.ts`, `vite.config.ts`, `components/voice/recorder.ts`, `CadrageVocal.tsx` |
+| D · vocal | `modules/scoping/api/voix.ts`, `vite.config.ts`, `components/voice/recorder.ts`, `CadrageVocal.tsx` |
 
 ## 4. Tests
 - Écrit : démo migration (plan-5) inchangée jusqu'au `final`, puis critères ; 2 autres domaines ;

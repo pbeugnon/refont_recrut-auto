@@ -13,5 +13,5 @@
     "noUnusedParameters": true,
     "types": []
   },
-  "include": ["apps/web", "packages/socle", "modules/*/web", "modules/*/domaine", "modules/*/contrat"]
+  "include": ["apps/web", "packages/socle/web", "packages/socle/domaine", "modules/*/web", "modules/*/domaine", "modules/*/contrat"]
 }
