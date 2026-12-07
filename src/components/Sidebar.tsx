@@ -48,7 +48,7 @@ function recentSubtitle(c: Campaign, interviews: Interview[], now: number): { te
   const unread = unreadReplies(c);
   if (unread > 0) return { text: `${unread} ${unread > 1 ? "réponses" : "réponse"} à lire` };
   if (c.status === "searching") return { text: "Recherche en cours" };
-  if (c.status === "closed") return { text: "Clôturée" };
+  if (c.status === "closed") return { text: "Clôturé" };
   const f = funnelOf(c);
   return { text: `${f.aPlayers} A Players · ${f.replies} réponse${f.replies > 1 ? "s" : ""}` };
 }
@@ -152,7 +152,7 @@ export function Sidebar({ onNavigate, onHelp }: Props) {
             }}
           >
             <IconPlus />
-            Nouvelle campagne
+            Nouveau projet
           </button>
 
           <div className="sidebar__group" style={{ marginTop: -8 }}>
@@ -183,7 +183,7 @@ export function Sidebar({ onNavigate, onHelp }: Props) {
           <div className="sidebar__group">
             <NavLink to="/campagnes" end className="nav-item">
               <IconCampaigns />
-              Campagnes
+              Projets
             </NavLink>
             <NavLink to="/a-reprendre" className="nav-item">
               <IconResume />

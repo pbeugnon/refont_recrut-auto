@@ -126,11 +126,11 @@ function Fiche({ campaign, run }: { campaign: Campaign; run: MeetingRun }) {
   const header = (
     <>
       <nav aria-label="Fil d’Ariane" className="breadcrumb">
-        <Link to="/campagnes">Campagnes</Link>
+        <Link to="/campagnes">Projets</Link>
         <span aria-hidden="true" className="rc-crumb-sep">
           ›
         </span>
-        <span aria-current="page">Nouvelle campagne · {name}</span>
+        <span aria-current="page">Nouveau projet · {name}</span>
       </nav>
       <span className="rc-note rc-crumb-note">Fiche pré-remplie à partir de la réunion</span>
     </>

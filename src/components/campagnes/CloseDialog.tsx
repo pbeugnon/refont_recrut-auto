@@ -46,8 +46,7 @@ export function CloseDialog({ row, onConfirm, onCancel }: Props) {
           Clôturer « {row.title} » ?
         </h2>
         <p id={textId} className="cp-confirm__text">
-          La campagne passe dans « Terminées ». Ses candidats restent dans la base de profils et peuvent être repris dans une
-          nouvelle campagne. Vous pourrez la rouvrir ensuite.
+          Le projet passe dans « Terminés ». Ses candidats restent dans la base de profils et peuvent être repris dans un nouveau projet. Vous pourrez le rouvrir ensuite.
         </p>
       </div>
       <div className="cp-confirm__foot">
@@ -55,7 +54,7 @@ export function CloseDialog({ row, onConfirm, onCancel }: Props) {
           Annuler
         </button>
         <button type="button" className="btn btn--primary" onClick={() => leave(onConfirm)}>
-          Clôturer la campagne
+          Clôturer le projet
         </button>
       </div>
     </dialog>

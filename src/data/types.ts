@@ -8,8 +8,8 @@ export type CampaignStatus = "scoping" | "searching" | "active" | "closed";
 export const STATUS_LABEL: Record<CampaignStatus, string> = {
   scoping: "En cadrage",
   searching: "Recherche en cours",
-  active: "Active",
-  closed: "Clôturée",
+  active: "Actif",
+  closed: "Clôturé",
 };
 
 export interface RecapItem {

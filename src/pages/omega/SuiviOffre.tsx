@@ -197,9 +197,9 @@ function AfterRefusal({ d, actions }: { d: OfferData; actions: Actions }) {
     return (
       <section className="om-card" aria-labelledby="om-after-title">
         <h2 id="om-after-title" className="h-sub">
-          Relation terminée pour cette campagne.
+          Relation terminée pour ce projet.
         </h2>
-        <span className="muted">{first} ne recevra plus de message de cette campagne.</span>
+        <span className="muted">{first} ne recevra plus de message de ce projet.</span>
       </section>
     );
   }
@@ -270,7 +270,7 @@ function SignatureBlock({ d, actions }: { d: OfferData; actions: Actions }) {
             Confirmer l’embauche
           </button>
           <span id="om-hire-help" className="t-note muted">
-            {all ? "Les deux signatures sont posées. La campagne pourra ensuite être clôturée." : "Disponible dès que les deux signatures sont posées. La campagne pourra alors être clôturée."}
+            {all ? "Les deux signatures sont posées. Le projet pourra ensuite être clôturé." : "Disponible dès que les deux signatures sont posées. Le projet pourra alors être clôturé."}
           </span>
         </div>
       )}

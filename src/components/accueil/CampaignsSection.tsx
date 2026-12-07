@@ -25,13 +25,13 @@ function useCampaignTotal(): number | null {
 export function CampaignsSection({ digests }: { digests: CampaignDigest[] }) {
   const total = useCampaignTotal();
   const create = useCreateCampaign();
-  const all = total === null ? "Voir toutes les campagnes" : total === 1 ? "Voir la campagne" : `Voir les ${formatNumber(total)} campagnes`;
+  const all = total === null ? "Voir tous les projets" : total === 1 ? "Voir le projet" : `Voir les ${formatNumber(total)} projets`;
 
   return (
     <section className="ac-zone ac-camps-sec" aria-labelledby="ac-camp-t">
       <div className="ac-zone__head">
         <h2 id="ac-camp-t" className="ac-h2">
-          Où en sont vos campagnes
+          Où en sont vos projets
         </h2>
         <Link to="/campagnes" className="ac-link">
           {all}
@@ -61,9 +61,9 @@ export function CampaignsSection({ digests }: { digests: CampaignDigest[] }) {
         </>
       ) : (
         <div className="ac-empty ac-empty--action">
-          <span>Aucune campagne lancée pour l’instant.</span>
+          <span>Aucun projet lancé pour l’instant.</span>
           <button type="button" className="btn btn--secondary btn--small" onClick={create}>
-            Nouvelle campagne
+            Nouveau projet
           </button>
         </div>
       )}

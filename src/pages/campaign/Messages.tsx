@@ -145,7 +145,7 @@ function NextAction({ c, x }: { c: Campaign; x: Candidate }) {
     return (
       <div className="next-action">
         <span className="t-note muted" style={{ flex: 1 }}>
-          {first} est écarté·e du parcours (C) et ne recevra plus de message de cette campagne.
+          {first} est écarté·e du parcours (C) et ne recevra plus de message de ce projet.
         </span>
         <button className="link-btn link-btn--muted" onClick={() => setScore(x, reading.intent === "interested" ? "A" : "B")}>
           Réintégrer au parcours
@@ -199,7 +199,7 @@ function NextAction({ c, x }: { c: Campaign; x: Candidate }) {
         </>
       )}
       {reading.intent === "not_interested" && (
-        <span className="t-note muted next-action__note">Fin de relation pour cette campagne : aucune action n’est nécessaire.</span>
+        <span className="t-note muted next-action__note">Fin de relation pour ce projet : aucune action n’est nécessaire.</span>
       )}
       <button className="link-btn link-btn--muted" onClick={() => setScore(x, "C")}>
         Écarter {first} (C)
@@ -310,7 +310,7 @@ export function Messages() {
             <Conversation key={current.id} c={campaign} x={current} />
           ) : (
             <section className="ms-conv">
-              <p className="muted">Cette conversation n’existe plus dans la campagne.</p>
+              <p className="muted">Cette conversation n’existe plus dans le projet.</p>
             </section>
           )}
         </main>

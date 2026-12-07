@@ -80,9 +80,9 @@ export function Accueil() {
 
           {scope.mine.length === 0 ? (
             <div className="ac-first">
-              <p className="ac-first__text">Aucune campagne. Décrivez votre premier besoin.</p>
+              <p className="ac-first__text">Aucun projet. Décrivez votre premier besoin.</p>
               <button type="button" className="btn btn--primary" onClick={create}>
-                Nouvelle campagne
+                Nouveau projet
               </button>
             </div>
           ) : (

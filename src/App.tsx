@@ -96,7 +96,7 @@ export function App() {
       <ReplySimulator />
       {importing ? (
         <p className="app-opening" role="status">
-          Ouverture de la campagne…
+          Ouverture du projet…
         </p>
       ) : (
         <Routes>

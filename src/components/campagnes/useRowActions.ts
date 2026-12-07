@@ -126,7 +126,7 @@ export function useRowActions(): RowActionsState {
           dispatch({ type: "closeCampaign", campaignId: c.id });
           setFocusId(c.id);
           toast({
-            text: `Campagne ${row.title} clôturée.`,
+            text: `Projet ${row.title} clôturée.`,
             action: {
               label: "Annuler",
               onClick: () => {
@@ -145,7 +145,7 @@ export function useRowActions(): RowActionsState {
           dispatch({ type: "reopenCampaign", campaignId: c.id });
           setFocusId(c.id);
           toast({
-            text: `Campagne ${row.title} rouverte.`,
+            text: `Projet ${row.title} rouverte.`,
             action: {
               label: "Annuler",
               onClick: () => {
@@ -182,7 +182,7 @@ export function useRowActions(): RowActionsState {
         // The row is gone: the focus goes to the table.
         setFocusId(" ");
         toast({
-          text: `Campagne ${row.title} supprimée.`,
+          text: `Projet ${row.title} supprimée.`,
           action: {
             label: "Annuler",
             onClick: () => {

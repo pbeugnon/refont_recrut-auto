@@ -67,7 +67,7 @@ export function NeedSheet({ campaign, onValidate, variant = "page" }: NeedSheetP
           <h2 id={`${uid}-pf`} className="nd-h2">
             Qui peut tenir ce rôle · classés pour cette mission
           </h2>
-          {need.targets.length > 0 && <span className="nd-note">Cochez les profils à chercher dans la même campagne</span>}
+          {need.targets.length > 0 && <span className="nd-note">Cochez les profils à chercher dans le même projet</span>}
         </div>
         {need.targets.length > 0 ? (
           <TargetList
@@ -190,7 +190,7 @@ function SheetFooter({ need, counts, describedBy, onValidate }: { need: Need; co
   const hasTargets = need.targets.length > 0;
   const total = counts.total;
   const note =
-    blocked ?? `${checked > 1 ? `Une seule campagne pour les ${checked} profils. ` : ""}Les candidats seront classés par adéquation à la mission, pas au titre.`;
+    blocked ?? `${checked > 1 ? `Un seul projet pour les ${checked} profils. ` : ""}Les candidats seront classés par adéquation à la mission, pas au titre.`;
 
   return (
     <div className="nd-foot">

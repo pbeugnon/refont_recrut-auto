@@ -110,7 +110,7 @@ function CadragePage({ id }: { id: string | undefined }) {
   // A need taken from a past campaign (01·0 « Reprendre une campagne ») or written from a scoping
   // meeting (01e « Affiner les profils avec l’assistant ») is already in the sheet.
   const origin = campaign.need?.origin;
-  const from = origin === "reuse" ? "du besoin d’une campagne passée" : origin === "meeting" ? "de la fiche de la réunion de cadrage" : undefined;
+  const from = origin === "reuse" ? "du besoin d’un projet passé" : origin === "meeting" ? "de la fiche de la réunion de cadrage" : undefined;
   const intro = from ? (
     <>
       Je repars {from}, <span className="only-wide">à droite</span>
@@ -127,15 +127,15 @@ function CadragePage({ id }: { id: string | undefined }) {
 
   return (
     <AppShell
-      mobileTitle="Nouvelle campagne"
+      mobileTitle="Nouveau projet"
       header={
         <>
           <nav aria-label="Fil d’Ariane" className="breadcrumb">
-            <Link to="/campagnes">Campagnes</Link>
+            <Link to="/campagnes">Projets</Link>
             <span aria-hidden="true" className="nd-crumb-sep">
               ›
             </span>
-            <span aria-current="page">{name ? `Nouvelle campagne · ${name}` : "Nouvelle campagne"}</span>
+            <span aria-current="page">{name ? `Nouveau projet · ${name}` : "Nouveau projet"}</span>
           </nav>
           <span className="nd-saved">{saved}</span>
         </>

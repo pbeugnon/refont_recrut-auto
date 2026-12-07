@@ -376,7 +376,7 @@ function todaySentence(s: HomeScope, todo: number): Piece[] {
   const ready = drafts > 1 ? " sont prêts à relire" : " est prêt à relire";
   if (!replies && !drafts) {
     if (todo) return [{ text: "Aujourd’hui, " }, { text: count(todo, "action"), strong: true }, { text: todo > 1 ? " vous attendent." : " vous attend." }];
-    return [{ text: live.length ? "Aujourd’hui, rien ne vous attend : vos campagnes avancent." : "Rien ne vous attend pour l’instant." }];
+    return [{ text: live.length ? "Aujourd’hui, rien ne vous attend : vos projets avancent." : "Rien ne vous attend pour l’instant." }];
   }
   if (!drafts) return [{ text: "Aujourd’hui, " }, r, { text: `${wait}.` }];
   if (!replies) return [{ text: "Aujourd’hui, " }, d, { text: `${ready}.` }];
@@ -534,7 +534,7 @@ export function todoOf(s: HomeScope, pathOf: (c: Campaign) => string, followUpTi
     items.push({
       key: `scoping-${c.id}`,
       tile: { kind: "scoping" },
-      title: "Terminer le cadrage d’une campagne",
+      title: "Terminer le cadrage d’un projet",
       context: [campaignTitle(c), understoodText(c), `commencée ${activityWhen(c.createdAt, now)}`].join(" · "),
       action: "Reprendre",
       to: pathOf(c),
@@ -1125,9 +1125,9 @@ function delayKpi(s: HomeScope, launched: Campaign[], cur: Range, prev: Range, w
     const word = a < b ? "Plus rapide" : a > b ? "Plus lent" : "Stable";
     trend = { dir: a < b ? "down" : a > b ? "up" : null, text: `${word} · ${daysText(old)} ${previous}` };
   } else if (current.length >= 2) {
-    trend = { dir: null, text: `De ${Math.round(Math.min(...current))} à ${daysText(Math.max(...current))} selon la campagne` };
+    trend = { dir: null, text: `De ${Math.round(Math.min(...current))} à ${daysText(Math.max(...current))} selon le projet` };
   } else {
-    trend = { dir: null, text: current.length ? "Trop peu de campagnes pour comparer" : "Aucun 1er entretien sur la période" };
+    trend = { dir: null, text: current.length ? "Trop peu de projets pour comparer" : "Aucun 1er entretien sur la période" };
   }
   const rounded = value === null ? null : Math.round(value);
   return {
@@ -1143,7 +1143,7 @@ function delayKpi(s: HomeScope, launched: Campaign[], cur: Range, prev: Range, w
         return { start: w, value: v, text: weekText(w, v === null ? "aucun 1er entretien" : daysText(v)) };
       }),
     },
-    note: current.length ? `Délai médian sur ${count(current.length, "campagne")}` : "Délai médian des campagnes lancées",
+    note: current.length ? `Délai médian sur ${count(current.length, "projet")}` : "Délai médian des projets lancés",
   };
 }
 
@@ -1173,7 +1173,7 @@ function interviewsKpi(s: HomeScope, period: Period, cur: Range, weeks: number[]
         return { start: w, value: v, text: weekText(w, count(v, "entretien")) };
       }),
     },
-    note: inPeriod.length ? `Avec ${count(people, "candidat·e", "candidats")} sur ${count(campaigns, "campagne")}` : "Aucun entretien sur la période",
+    note: inPeriod.length ? `Avec ${count(people, "candidat·e", "candidats")} sur ${count(campaigns, "projet")}` : "Aucun entretien sur la période",
   };
 }
 

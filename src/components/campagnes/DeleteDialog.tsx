@@ -47,7 +47,7 @@ export function DeleteDialog({ row, onConfirm, onCancel }: Props) {
         </h2>
         <div id={textId} className="cp-confirm__text">
           <p>
-            La campagne disparaît de Speedway, avec son cadrage, ses candidats suivis, ses entretiens et ses offres. Les profils restent dans la base de
+            Le projet disparaît de Speedway, avec son cadrage, ses candidats suivis, ses entretiens et ses offres. Les profils restent dans la base de
             profils.
           </p>
           <p>{row.live ? "Pour la garder sans la poursuivre, clôturez-la plutôt. " : ""}Vous pourrez annuler juste après ; ensuite, la suppression est définitive.</p>
@@ -58,7 +58,7 @@ export function DeleteDialog({ row, onConfirm, onCancel }: Props) {
           Annuler
         </button>
         <button type="button" className="btn btn--primary cp-confirm__delete" onClick={() => leave(onConfirm)}>
-          Supprimer la campagne
+          Supprimer le projet
         </button>
       </div>
     </dialog>

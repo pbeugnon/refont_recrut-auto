@@ -30,7 +30,7 @@ function useRows(): Row[] {
   return pipeline.relations.map((r) => {
     const c = campaigns.find((k) => k.id === r.campaignId);
     const x = c?.candidates.find((k) => k.id === r.candidateId);
-    return { r, x, name: x?.name ?? "Profil introuvable", campaignTitle: c?.title ?? "Campagne sans titre" };
+    return { r, x, name: x?.name ?? "Profil introuvable", campaignTitle: c?.title ?? "Projet sans titre" };
   });
 }
 
@@ -295,7 +295,7 @@ function RelationDetail({ row }: { row: Row }) {
     toast({ text: `Relation terminée avec ${name}.`, action: { label: "Annuler", onClick: () => update(previous) } });
   };
 
-  const sub = [x?.role, x?.location, `campagne ${row.campaignTitle}`, `mis·e de côté le ${formatDayMonth(r.since)}`].filter(Boolean).join(" · ");
+  const sub = [x?.role, x?.location, `projet ${row.campaignTitle}`, `mis·e de côté le ${formatDayMonth(r.since)}`].filter(Boolean).join(" · ");
 
   return (
     <section aria-label={name} className="rl-detail">

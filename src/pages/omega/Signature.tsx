@@ -245,7 +245,7 @@ function SignatureScreen({ d }: { d: OfferData }) {
               <ul className="om-bullets">
                 <li>le contrat signé est rangé dans le dossier {deName(first)}, téléchargeable ;</li>
                 <li>{first} reçoit sa copie par e-mail, via DocuSign ;</li>
-                <li>vous confirmez l’embauche, et la campagne peut être clôturée.</li>
+                <li>vous confirmez l’embauche, et le projet peut être clôturé.</li>
               </ul>
             </div>
           )}

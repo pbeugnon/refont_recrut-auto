@@ -176,7 +176,7 @@ function RefineReply({
         )}
       </div>
       <p>
-        Sur la campagne :{" "}
+        Sur le projet :{" "}
         <b>
           {arrivals} {plural(arrivals, "nouvel A Player", "nouveaux A Players")}
         </b>
@@ -192,8 +192,8 @@ function RefineReply({
         .{" "}
         {kept.length > 0 &&
           (kept.length === 1
-            ? `${kept[0]}, déjà approché·e, reste dans la campagne.`
-            : `${joinFr(kept.map(firstName))}, déjà approché·es, restent dans la campagne.`)}
+            ? `${kept[0]}, déjà approché·e, reste dans le projet.`
+            : `${joinFr(kept.map(firstName))}, déjà approché·es, restent dans le projet.`)}
       </p>
       {m.status === "pending" && (
         <div className="refine-reply__actions">

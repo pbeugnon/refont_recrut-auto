@@ -55,7 +55,7 @@ export function CampaignLayout({ campaign, tab, children }: { campaign: Campaign
   const base = `/campagnes/${campaign.id}`;
 
   return (
-    <AppShell mobileTitle="Campagnes">
+    <AppShell mobileTitle="Projets">
       <div className="cl">
         <div className="cl__main">
           <header className="cl__head">
@@ -104,7 +104,7 @@ export function CampaignLayout({ campaign, tab, children }: { campaign: Campaign
               </div>
             </div>
             {/* REC-219: three tabs only. */}
-            <nav aria-label="Sections de la campagne" className="tabs">
+            <nav aria-label="Sections du projet" className="tabs">
               <NavLink to={`${base}/candidats${search}`} className={tab === "candidats" ? "tab is-selected" : "tab"} aria-current={tab === "candidats" ? "page" : undefined}>
                 Candidats <span className="tab__count">{f.aPlayers}</span>
               </NavLink>

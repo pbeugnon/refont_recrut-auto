@@ -105,7 +105,7 @@ export function Parametres() {
   return (
     <CampaignLayout campaign={campaign} tab="parametres">
       <main className="pm">
-        <section aria-label="Portrait de la campagne" className="pm__portrait">
+        <section aria-label="Portrait du projet" className="pm__portrait">
           <div className="pm__portrait-head">
             <div style={{ display: "flex", flexDirection: "column" }}>
               <h2 className="pf-h">Portrait</h2>
@@ -170,7 +170,7 @@ export function Parametres() {
               <dd>
                 {CURRENT_USER.firstName} {CURRENT_USER.lastName}
               </dd>
-              <dt className="t-note muted">Lancée le</dt>
+              <dt className="t-note muted">Lancé le</dt>
               <dd>{campaign.launchedAt ? formatDate(campaign.launchedAt) : "—"}</dd>
               <dt className="t-note muted">Vivier</dt>
               <dd>[Source du vivier]</dd>

@@ -147,7 +147,7 @@ export function Approche() {
   const index = queue.findIndex((c) => c.id === x.id);
   const prev = index > 0 ? queue[index - 1] : undefined;
   const next = index >= 0 ? queue[index + 1] : queue.find((c) => c.id !== x.id);
-  const title = displayTitle(campaign.title) ?? "Campagne";
+  const title = displayTitle(campaign.title) ?? "Projet";
   const usesActivity = !!profileOf(x).activity;
   const approached = x.status === "sent" || x.status === "replied";
 

@@ -138,7 +138,7 @@ export function useOfferActions(d: OfferData) {
     },
     endRelation() {
       transition({ afterRefusal: { kind: "end", at: Date.now() } }, [{ label: "Fin de la relation" }]);
-      toast({ text: `Relation terminée avec ${d.first} pour cette campagne.` });
+      toast({ text: `Relation terminée avec ${d.first} pour ce projet.` });
     },
 
     // ---------- 14 · Signature ----------
@@ -207,7 +207,7 @@ export function useOfferActions(d: OfferData) {
       dispatch({ type: "closeCampaign", campaignId: o.campaignId });
       dispatchPipeline({ type: "offerUpdate", id, patch: { campaignKept: false } });
       toast({
-        text: `Campagne ${d.campaignTitle} clôturée.`,
+        text: `Projet ${d.campaignTitle} clôturée.`,
         action: { label: "Annuler", onClick: () => dispatch({ type: "reopenCampaign", campaignId: o.campaignId }) },
       });
     },

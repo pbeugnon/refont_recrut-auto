@@ -81,7 +81,7 @@ function Hl({ text, terms }: { text: string; terms: string[] }) {
 /** Where a campaign candidate stands, in words (« à approcher », « entretien 1 prévu »…). */
 function stageText(pipeline: PipelineState, m: Membership): string {
   const x = m.candidate;
-  if (x.removedAt) return "retiré·e de la campagne";
+  if (x.removedAt) return "retiré·e du projet";
   if (x.outAtVersion !== undefined) return "sous le seuil depuis l’affinage";
   const stage = stageOf(pipeline, x.id);
   switch (stage.kind) {
@@ -184,10 +184,10 @@ function Preview({ result, onAdded }: { result: Result; onAdded: (campaignId: st
       <div className="bp-preview__actions">
         <MenuButton
           className="btn btn--primary btn--small"
-          menuLabel="Campagnes actives"
+          menuLabel="Projets actifs"
           label={
             <>
-              Ajouter à une campagne <span aria-hidden="true">▾</span>
+              Ajouter à un projet <span aria-hidden="true">▾</span>
             </>
           }
           items={
@@ -195,11 +195,11 @@ function Preview({ result, onAdded }: { result: Result; onAdded: (campaignId: st
               ? targets.map((c) => ({
                   key: c.id,
                   label: displayTitle(c.title) ?? "Sans titre",
-                  hint: inCampaign(c.id) ? "Déjà dans la campagne" : c.status === "searching" ? "Recherche en cours" : undefined,
+                  hint: inCampaign(c.id) ? "Déjà dans le projet" : c.status === "searching" ? "Recherche en cours" : undefined,
                   disabled: inCampaign(c.id),
                   onSelect: () => add(c.id),
                 }))
-              : [{ key: "none", label: "Aucune campagne active", disabled: true, onSelect: () => {} }]
+              : [{ key: "none", label: "Aucun projet actif", disabled: true, onSelect: () => {} }]
           }
         />
         <Link to={profileHref(e)} className="btn btn--secondary btn--small">
@@ -447,7 +447,7 @@ export function BaseProfils() {
 
   const onAdded = (campaignId: string, candidateId: string, title: string) => {
     toast({
-      text: `${selected?.entry.candidate.name ?? "Le profil"} ajouté·e à la campagne ${title}.`,
+      text: `${selected?.entry.candidate.name ?? "Le profil"} ajouté·e au projet ${title}.`,
       action: { label: "Ouvrir", onClick: () => navigate(`/campagnes/${campaignId}/candidats/${candidateId}`) },
     });
   };
@@ -461,7 +461,7 @@ export function BaseProfils() {
           <header className="bp-head">
             <div className="bp-head__title">
               <h1 className="t-title">Base de profils</h1>
-              <span className="t-note muted">Tous les profils connus de Speedway, toutes campagnes confondues</span>
+              <span className="t-note muted">Tous les profils connus de Speedway, tous projets confondus</span>
             </div>
 
             <form role="search" className="bp-search" onSubmit={submit}>
@@ -524,7 +524,7 @@ export function BaseProfils() {
                 <FilterMenu label="Secteurs" options={options.sectors} selected={filters.sectors} onChange={(v) => setFilter("sectors", v)} />
                 <FilterMenu label="Entreprises" options={options.companies} selected={filters.companies} onChange={(v) => setFilter("companies", v)} />
                 <FilterMenu
-                  label="Déjà dans une campagne"
+                  label="Déjà dans un projet"
                   options={options.situation}
                   selected={filters.situation}
                   onChange={(v) => setFilter("situation", v as Situation[])}
@@ -655,7 +655,7 @@ export function BaseProfils() {
               <div className="bp-need">
                 <span>Cette recherche ressemble à un besoin.</span>
                 <button type="button" className="link-btn bp-need__cta" onClick={createCampaign}>
-                  Créer une campagne à partir de cette recherche
+                  Créer un projet à partir de cette recherche
                 </button>
               </div>
             )}

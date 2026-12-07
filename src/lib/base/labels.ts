@@ -15,7 +15,7 @@ export const STAGE_TEXT: Record<BaseStage, string> = {
   ecarte: "écarté·e",
   offre: "offre en cours",
   embauche: "embauché·e",
-  retire: "retiré·e de la campagne",
+  retire: "retiré·e du projet",
 };
 
 export const INTENT_TEXT: Record<BaseIntent, string> = {

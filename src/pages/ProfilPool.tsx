@@ -47,7 +47,7 @@ export function ProfilPool() {
     dispatch({ type: "addCandidate", campaignId, candidate: { id, name: x.name, role: x.role, company: x.company, location: x.location, years: x.years, why: x.why, match: x.match, status: "to_approach" } });
     setMenu(false);
     const c = campaigns.find((y) => y.id === campaignId);
-    toast({ text: `${x.name} ajouté·e à la campagne ${displayTitle(c?.title) ?? ""}.`, action: { label: "Ouvrir", onClick: () => navigate(`/campagnes/${campaignId}/candidats/${id}`) } });
+    toast({ text: `${x.name} ajouté·e au projet ${displayTitle(c?.title) ?? ""}.`, action: { label: "Ouvrir", onClick: () => navigate(`/campagnes/${campaignId}/candidats/${id}`) } });
   };
 
   return (
@@ -77,11 +77,11 @@ export function ProfilPool() {
             actions={
               <div className="pp-add">
                 <button className="row-btn row-btn--primary" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
-                  Ajouter à une campagne ▾
+                  Ajouter à un projet ▾
                 </button>
                 {menu && (
                   <div className="pp-menu" role="menu">
-                    {targets.length === 0 && <span className="t-note muted">Aucune campagne active</span>}
+                    {targets.length === 0 && <span className="t-note muted">Aucun projet actif</span>}
                     {targets.map((c) => (
                       <button key={c.id} role="menuitem" onClick={() => add(c.id)}>
                         {displayTitle(c.title) ?? "Sans titre"}

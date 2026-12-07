@@ -143,7 +143,7 @@ const plural = (n: number, one: string, many = `${one}s`) => (n > 1 ? many : one
 const decimal = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
 
 const SITUATION_TEXT: [BaseSituation, string][] = [
-  ["campaign", "dans une campagne"],
+  ["campaign", "dans un projet"],
   ["contacted", "déjà contactés"],
   ["aside", "mis de côté"],
   ["never", "jamais contactés"],
@@ -190,7 +190,7 @@ export function Monitoring() {
       return {
         activeCampaigns: k.activeCampaigns + (withMine ? mine : 0),
         kpis: [
-          { label: "Campagnes actives", value: String(k.activeCampaigns + (withMine ? mine : 0)), delta: `+${k.newCampaigns + (withMine ? mineInPeriod : 0)} sur la période` },
+          { label: "Projets actifs", value: String(k.activeCampaigns + (withMine ? mine : 0)), delta: `+${k.newCampaigns + (withMine ? mineInPeriod : 0)} sur la période` },
           { label: "Messages envoyés", value: formatNumber(k.messages), delta: k.messagesDelta === null ? "depuis le début" : `${signed(k.messagesDelta)} % vs période précédente` },
           { label: "Taux de réponse", value: `${k.rate} %`, delta: k.rateDelta === null ? "depuis le début" : `${signed(k.rateDelta)} ${plural(Math.abs(k.rateDelta), "point")}` },
           {
@@ -221,7 +221,7 @@ export function Monitoring() {
         ],
         rows: live.team.map((r) => (r.id === "pierre" && campaignId === "all" ? { ...r, campaigns: r.campaigns + mine } : r)),
         campaigns: live.campaigns,
-        note: `Base fictive Speedway : ${formatNumber(status?.counts.campaigns ?? 0)} campagnes et ${formatNumber(status?.counts.profiles ?? 0)} profils (npm run base).`,
+        note: `Base fictive Speedway : ${formatNumber(status?.counts.campaigns ?? 0)} projets et ${formatNumber(status?.counts.profiles ?? 0)} profils (npm run base).`,
       };
     }
 
@@ -238,7 +238,7 @@ export function Monitoring() {
     return {
       activeCampaigns,
       kpis: [
-        { label: "Campagnes actives", value: String(activeCampaigns), delta: `+${newCampaigns} sur la période` },
+        { label: "Projets actifs", value: String(activeCampaigns), delta: `+${newCampaigns} sur la période` },
         { label: "Messages envoyés", value: formatNumber(scale(TEAM_30.messages)), delta: "+18 % vs période précédente" },
         { label: "Taux de réponse", value: `${row ? row.rate : TEAM_30.rate} %`, delta: "+4 points" },
         { label: "Entretiens menés", value: String(scale(TEAM_30.interviews)), delta: `dont ${thirds} entretien${thirds > 1 ? "s" : ""} 3` },
@@ -290,7 +290,7 @@ export function Monitoring() {
       ["Entonnoir", "Profils"],
       ...view.funnel.map((f) => [f.label, f.value]),
       [],
-      ["Recruteur", "Campagnes", "Messages", "Réponse", "Entretiens", "Embauches"],
+      ["Recruteur", "Projets", "Messages", "Réponse", "Entretiens", "Embauches"],
       ...view.rows.map((r) => [r.name, r.campaigns, r.messages, `${r.rate} %`, r.interviews, r.hires]),
     ];
     const csv = "﻿" + lines.map((l) => l.map(csvCell).join(";")).join("\n");
@@ -360,17 +360,17 @@ export function Monitoring() {
               />
               <MenuButton
                 className="tv-filter"
-                menuLabel="Campagnes"
+                menuLabel="Projets"
                 radio
                 align="end"
                 label={
                   <>
-                    {campaignId === "all" ? "Toutes les campagnes" : view.campaigns.find((c) => c.id === campaignId)?.name ?? "Sans titre"}{" "}
+                    {campaignId === "all" ? "Tous les projets" : view.campaigns.find((c) => c.id === campaignId)?.name ?? "Sans titre"}{" "}
                     <span aria-hidden="true">▾</span>
                   </>
                 }
                 items={[
-                  { key: "all", label: "Toutes les campagnes", checked: campaignId === "all", onSelect: () => setCampaignId("all") },
+                  { key: "all", label: "Tous les projets", checked: campaignId === "all", onSelect: () => setCampaignId("all") },
                   ...view.campaigns.map((c) => ({ key: c.id, label: c.name, checked: campaignId === c.id, onSelect: () => setCampaignId(c.id) })),
                 ]}
               />
@@ -390,7 +390,7 @@ export function Monitoring() {
             <section className="mo-card" aria-labelledby="mo-funnel-h">
               <div className="mo-card__head">
                 <h2 id="mo-funnel-h" className="mo-h3">
-                  {campaignId === "all" ? "Entonnoir, toutes campagnes" : "Entonnoir de la campagne"}
+                  {campaignId === "all" ? "Entonnoir, tous projets" : "Entonnoir du projet"}
                 </h2>
                 <span className="t-note muted">{p.short}</span>
               </div>
@@ -493,7 +493,7 @@ export function Monitoring() {
                 <thead>
                   <tr>
                     <th scope="col">Recruteur</th>
-                    <th scope="col">Campagnes</th>
+                    <th scope="col">Projets</th>
                     <th scope="col">Messages</th>
                     <th scope="col">Réponse</th>
                     <th scope="col">Entretiens</th>

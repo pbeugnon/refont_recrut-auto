@@ -224,7 +224,7 @@ function Recording({ campaign, run }: RecordingProps) {
         <span className="rc-live__fill" />
         {planned ? (
           <Link to="/campagnes" className="rc-live__exit">
-            Revenir aux campagnes
+            Revenir aux projets
           </Link>
         ) : (
           <span className="rc-live__ctx">{where}</span>

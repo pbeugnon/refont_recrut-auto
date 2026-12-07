@@ -33,7 +33,7 @@ export function FunnelSection({ steps, watch }: { steps: FunnelStep[]; watch?: W
     <section className="ac-zone ac-fun-sec" aria-labelledby="ac-fun-t">
       <div className="ac-zone__head ac-zone__head--wrap">
         <h2 id="ac-fun-t" className="ac-h2">
-          Du profil à l’offre · campagnes en cours
+          Du profil à l’offre · projets en cours
         </h2>
         <span className="ac-meta">Les pourcentages indiquent le passage d’une étape à la suivante</span>
       </div>

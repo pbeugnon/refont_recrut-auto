@@ -64,7 +64,7 @@ function BaseToday() {
       ) : (
         <b className="ar-base__count">{`${formatNumber(profiles)} ${plural(profiles, "profil")}`}</b>
       )}
-      <span className="t-note muted">Ils sont analysés en premier pour chaque nouvelle campagne.</span>
+      <span className="t-note muted">Ils sont analysés en premier pour chaque nouveau projet.</span>
     </section>
   );
 }
@@ -72,7 +72,7 @@ function BaseToday() {
 /** « Commencée hier », « Commencée lundi dernier », « Commencée le 8 octobre ». */
 function startedLabel(ts: number): string {
   const day = relativeDay(ts);
-  return /^\d/.test(day) ? `Commencée le ${day}` : `Commencée ${day}`;
+  return /^\d/.test(day) ? `Commencé le ${day}` : `Commencé ${day}`;
 }
 
 function understoodLabel(c: Campaign): string {
@@ -112,7 +112,7 @@ function Drafts() {
       </ul>
       {drafts.length > shown.length && (
         <Link to="/campagnes" className="ar-drafts__more">
-          Voir toutes les campagnes
+          Voir tous les projets
         </Link>
       )}
     </section>

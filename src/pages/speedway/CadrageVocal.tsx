@@ -646,7 +646,7 @@ function VoiceConversation({ campaign }: { campaign: Campaign }) {
           <span className="vo-brand__word">speedway</span>
         </span>
         <span className="vo-head__sep" aria-hidden="true" />
-        <span className="vo-head__title">Nouvelle campagne · conversation vocale</span>
+        <span className="vo-head__title">Nouveau projet · conversation vocale</span>
         <Elapsed since={startedAt} live={started && !pausedLike} />
         <span className="vo-head__fill" />
         <span className="vo-head__note">L’audio n’est pas conservé, seule la transcription l’est.</span>

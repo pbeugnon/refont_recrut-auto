@@ -37,7 +37,7 @@ function localMeta(c: Campaign & { need: Need }, me: string): string {
 }
 
 function baseMeta(row: BaseCampaignRow): string {
-  const outcome = row.outcome === "pourvue" ? "Poste pourvu" : row.outcome === "arretee" ? "Arrêtée" : STATUS_LABEL[row.status];
+  const outcome = row.outcome === "pourvue" ? "Poste pourvu" : row.outcome === "arretee" ? "Arrêté" : STATUS_LABEL[row.status];
   return [outcome, relativeDay(row.closedAt ?? row.lastActivityAt)].join(" · ");
 }
 
@@ -93,13 +93,13 @@ export function ReusePicker({ onPick, onNotice }: Props) {
     <section aria-labelledby="ar-reuse-t" className="ar-reuse">
       <div className="ar-reuse__head">
         <h2 id="ar-reuse-t" className="ar-h2">
-          Quelle campagne reprendre ?
+          Quel projet reprendre ?
         </h2>
         <p className="t-note muted">Je reprends son besoin et ses profils cibles ; vous l’ajustez ensuite avec moi.</p>
       </div>
 
       {empty ? (
-        <p className="ar-reuse__empty">Aucune campagne à reprendre pour l’instant.</p>
+        <p className="ar-reuse__empty">Aucun projet à reprendre pour l’instant.</p>
       ) : (
         <ul role="list" className="ar-reuse__list" aria-busy={waiting || undefined}>
           {local.map((c) => (

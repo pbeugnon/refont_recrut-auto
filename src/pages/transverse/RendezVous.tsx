@@ -52,7 +52,7 @@ function useLookup(): (campaignId: string, candidateId: string) => Who {
   return (campaignId, candidateId) => {
     const c = campaigns.find((k) => k.id === campaignId);
     const x = c?.candidates.find((k) => k.id === candidateId);
-    return { x, name: x?.name ?? "Profil introuvable", title: c?.title ?? "Campagne sans titre" };
+    return { x, name: x?.name ?? "Profil introuvable", title: c?.title ?? "Projet sans titre" };
   };
 }
 
@@ -225,7 +225,7 @@ function HeadRow() {
       <div role="row" className="rv-r rv-r--head">
         <span role="columnheader">Heure</span>
         <span role="columnheader">Candidat</span>
-        <span role="columnheader">Campagne</span>
+        <span role="columnheader">Projet</span>
         <span role="columnheader">Intervieweur</span>
         <span role="columnheader">Statut</span>
         <span role="columnheader">

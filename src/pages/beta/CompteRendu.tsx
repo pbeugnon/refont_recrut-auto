@@ -110,7 +110,7 @@ function DecisionBar({ i, c, x, demoLate, setDemoLate }: { i: Interview; c: Camp
       }
       case "end":
         title = `Décision de ${by} : fin de relation`;
-        action = <span className="t-note muted">{first} sort du parcours de cette campagne.</span>;
+        action = <span className="t-note muted">{first} sort du parcours de ce projet.</span>;
         break;
       case "offer": {
         const offer = offerOf(pipeline, x.id);

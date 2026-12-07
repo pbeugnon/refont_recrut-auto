@@ -113,7 +113,7 @@ const ORIGIN_TEXT: Record<NeedOrigin, string> = {
   voice: "Besoin dicté",
   meeting: "Réunion de cadrage",
   jobPosting: "Fiche de poste importée",
-  reuse: "Reprise d’une campagne",
+  reuse: "Reprise d’un projet",
 };
 
 /** « Lyon · CDI · 8 à 12 ans d’expé, Python et SQL, secteur banque »: values as typed (REC-212). */
@@ -224,7 +224,7 @@ function localStage(f: Facts, filledOffer: Offer | undefined, known?: BaseCampai
   if (c.status === "scoping") return { step: 0, label: "Cadrage", detail: scopingDetail(c, now) };
   if (c.status === "closed") {
     if (filledOffer) return { step: 5, label: "Poste pourvu", detail: filledOffer.hiredAt ? `Offre signée ${dayLabel(filledOffer.hiredAt, now)}` : "Offre signée" };
-    return { step: reachedOf(f, known), label: "Arrêtée", detail: "Campagne arrêtée" };
+    return { step: reachedOf(f, known), label: "Arrêté", detail: "Projet arrêté" };
   }
   if (c.status === "searching") {
     const s = c.search;
@@ -248,7 +248,7 @@ function stageOf(f: Facts, filledOffer: Offer | undefined, known?: BaseCampaignR
   if (known.status === "closed") {
     // Closed in the base, reopened here.
     const step = Math.min(5, Math.max(1, reachedOf(f, known)));
-    return { step, label: STEP_LABELS[step], detail: "Campagne rouverte" };
+    return { step, label: STEP_LABELS[step], detail: "Projet rouvert" };
   }
   // In progress on both sides: the base may know interviews and offers the store does not.
   return known.status === f.c.status && known.step > local.step ? base : local;
@@ -289,8 +289,8 @@ const EVENT_TEXT: Record<EventKind, (who: string, n: number) => string> = {
   offerSent: (who) => `Offre envoyée à ${who}`,
   offerSigned: (who) => `Offre signée par ${who}`,
   offerRefused: (who) => `Offre refusée par ${who}`,
-  launched: () => "Lancée",
-  created: () => "Commencée",
+  launched: () => "Lancé",
+  created: () => "Commencé",
   meeting: () => "Réunion de cadrage",
 };
 
@@ -380,11 +380,11 @@ export function storeRow(c: Campaign, ctx: StoreRowContext): CampaignRow {
     activityAt = known.lastActivityAt;
   } else if (!live) {
     const closedAt = ctx.closedAt ?? filledOffer?.hiredAt ?? latest;
-    lastActivity = [filledOffer ? "Clôturée" : "Archivée", dayLabel(closedAt, now)];
+    lastActivity = [filledOffer ? "Clôturé" : "Archivé", dayLabel(closedAt, now)];
     activityAt = Math.max(closedAt, latest);
   } else if (c.status === "scoping") {
     const met = past.find((e) => e.kind === "meeting");
-    lastActivity = met ? ["Réunion de cadrage", whenLabel(met.at, now)] : ["Commencée", whenLabel(c.createdAt, now)];
+    lastActivity = met ? ["Réunion de cadrage", whenLabel(met.at, now)] : ["Commencé", whenLabel(c.createdAt, now)];
   } else if (upcoming) {
     // An interview still to come today is the campaign's news, and sorts as « now ».
     lastActivity = [`Entretien ${ofName(who(upcoming.candidateId))}`, whenLabel(upcoming.start, now)];
@@ -395,7 +395,7 @@ export function storeRow(c: Campaign, ctx: StoreRowContext): CampaignRow {
     for (let j = 1; j < past.length && past[j].kind === e.kind && dayDiff(past[j].at, e.at) === 0; j++) n++;
     lastActivity = [EVENT_TEXT[e.kind](e.who ?? "", n), whenLabel(e.at, now)];
   } else {
-    lastActivity = ["Commencée", whenLabel(c.createdAt, now)];
+    lastActivity = ["Commencé", whenLabel(c.createdAt, now)];
   }
 
   return {

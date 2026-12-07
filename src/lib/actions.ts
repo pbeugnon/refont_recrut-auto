@@ -20,7 +20,7 @@ export function useCandidateActions(campaign: Campaign | undefined) {
     (x: Candidate) => {
       dispatch({ type: "removeCandidate", campaignId, candidateId: x.id });
       toast({
-        text: `Profil de ${x.name} retiré de la campagne.`,
+        text: `Profil de ${x.name} retiré du projet.`,
         action: { label: "Annuler", onClick: () => dispatch({ type: "restoreCandidate", campaignId, candidateId: x.id }) },
       });
     },
@@ -31,7 +31,7 @@ export function useCandidateActions(campaign: Campaign | undefined) {
     (x: Candidate) => {
       dispatch({ type: "restoreCandidate", campaignId, candidateId: x.id });
       toast({
-        text: `Profil de ${x.name} réintégré à la campagne.`,
+        text: `Profil de ${x.name} réintégré au projet.`,
         action: { label: "Annuler", onClick: () => dispatch({ type: "removeCandidate", campaignId, candidateId: x.id }) },
       });
     },

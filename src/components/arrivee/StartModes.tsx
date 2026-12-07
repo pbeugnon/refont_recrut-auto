@@ -10,7 +10,7 @@ export type StartMode = "describe" | "jobPosting" | "reuse";
 const MODES: { mode: StartMode; title: string; text: string; icon: ReactNode }[] = [
   { mode: "describe", title: "Décrire la mission", text: "Avec vos mots, à l’écrit ou à l’oral.", icon: <IconDescribe /> },
   { mode: "jobPosting", title: "Partir d’une fiche de poste", text: "Collez le texte ou déposez un PDF, un Word.", icon: <IconJobPosting /> },
-  { mode: "reuse", title: "Reprendre une campagne", text: "Un besoin proche d’une campagne passée.", icon: <IconReuse /> },
+  { mode: "reuse", title: "Reprendre un projet", text: "Un besoin proche d’un projet passé.", icon: <IconReuse /> },
 ];
 
 interface Props {

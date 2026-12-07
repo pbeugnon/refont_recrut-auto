@@ -34,14 +34,14 @@ function sortOf(value: string | null): CampaignsSort {
 
 /** « 5 en cours, dont 3 avec des candidats en discussion · 2 terminées ». */
 function summaryText(s: Counts): string {
-  const live = s.live === 0 ? "Aucune campagne en cours" : `${formatNumber(s.live)} en cours`;
+  const live = s.live === 0 ? "Aucun projet en cours" : `${formatNumber(s.live)} en cours`;
   const discussing = s.live > 0 && s.discussing > 0 ? `, dont ${formatNumber(s.discussing)} avec des candidats en discussion` : "";
-  const closed = s.closed > 0 ? ` · ${formatNumber(s.closed)} ${s.closed > 1 ? "terminées" : "terminée"}` : "";
+  const closed = s.closed > 0 ? ` · ${formatNumber(s.closed)} ${s.closed > 1 ? "terminés" : "terminé"}` : "";
   return `${live}${discussing}${closed}`;
 }
 
 function campaignsText(n: number): string {
-  return n === 0 ? "Aucune campagne" : `${formatNumber(n)} ${n > 1 ? "campagnes" : "campagne"}`;
+  return n === 0 ? "Aucun projet" : `${formatNumber(n)} ${n > 1 ? "projets" : "projet"}`;
 }
 
 const SKELETON_ROWS = [0, 1, 2, 3];
@@ -163,7 +163,7 @@ export function Campagnes() {
     if (search)
       none = (
         <>
-          <p className="cp-none__text">Aucune campagne ne correspond à « {search} ».</p>
+          <p className="cp-none__text">Aucun projet ne correspond à « {search} ».</p>
           <button type="button" className="link-btn" onClick={() => onSearch("")}>
             Effacer la recherche
           </button>
@@ -172,26 +172,26 @@ export function Campagnes() {
     else if (filters.owner === ME && (list.counts?.all ?? 0) === 0)
       none = (
         <>
-          <p className="cp-none__text">Vous ne pilotez aucune campagne.</p>
+          <p className="cp-none__text">Vous ne pilotez aucun projet.</p>
           <button type="button" className="link-btn" onClick={() => onOwner("all")}>
             Voir toute l’équipe
           </button>
         </>
       );
     else
-      none = <p className="cp-none__text">{filters.state === "closed" ? "Aucune campagne terminée pour l’instant." : "Aucune campagne en cours."}</p>;
+      none = <p className="cp-none__text">{filters.state === "closed" ? "Aucun projet terminé pour l’instant." : "Aucun projet en cours."}</p>;
   }
 
   const remaining = Math.max(1, list.total - list.shown);
   const next = Math.min(PAGE, remaining);
 
   return (
-    <AppShell mobileTitle="Campagnes">
+    <AppShell mobileTitle="Projets">
       <main className="page">
         <div className="cp">
           <header className="cp-head">
             <div className="cp-head__text">
-              <h1 className="t-title">Campagnes</h1>
+              <h1 className="t-title">Projets</h1>
               {!list.empty &&
                 (list.summary ? (
                   <p className="cp-sub">{summaryText(list.summary)}</p>
@@ -202,17 +202,17 @@ export function Campagnes() {
             {isRecruiter && !list.empty && (
               <button type="button" className="cp-new" onClick={createCampaign}>
                 <IconPlus />
-                Nouvelle campagne
+                Nouveau projet
               </button>
             )}
           </header>
 
           {list.empty ? (
             <div className="cp-empty">
-              <p className="t-phrase cp-empty__text">Aucune campagne. Décrivez votre premier besoin.</p>
+              <p className="t-phrase cp-empty__text">Aucun projet. Décrivez votre premier besoin.</p>
               {isRecruiter && (
                 <button type="button" className="btn btn--primary" onClick={createCampaign}>
-                  Nouvelle campagne
+                  Nouveau projet
                 </button>
               )}
             </div>
@@ -225,13 +225,13 @@ export function Campagnes() {
                 id="cp-table"
                 tabIndex={-1}
                 role="table"
-                aria-label="Campagnes"
+                aria-label="Projets"
                 aria-busy={!settled || undefined}
                 className="cp-table"
               >
                 <div role="rowgroup">
                   <div role="row" className="cp-th">
-                    <span role="columnheader">Campagne</span>
+                    <span role="columnheader">Projet</span>
                     <span role="columnheader">Étape</span>
                     <span role="columnheader">Candidats</span>
                     <span role="columnheader">Dernière activité</span>
@@ -253,7 +253,7 @@ export function Campagnes() {
                       limited={!isRecruiter}
                     />
                     <Group
-                      label="Terminées"
+                      label="Terminés"
                       count={list.counts?.closed ?? list.closed.length}
                       rows={list.closed}
                       actions={actions}
@@ -269,7 +269,7 @@ export function Campagnes() {
               {list.hasMore && (
                 <div className="cp-more-row">
                   <button type="button" className="btn btn--secondary cp-more-btn" onClick={showMore} aria-disabled={list.fetching || undefined}>
-                    {list.fetching ? "Chargement des campagnes…" : `Afficher ${formatNumber(next)} ${next > 1 ? "campagnes" : "campagne"} de plus`}
+                    {list.fetching ? "Chargement des projets…" : `Afficher ${formatNumber(next)} ${next > 1 ? "projets" : "projet"} de plus`}
                   </button>
                   <span className="cp-more-row__count">
                     {formatNumber(list.shown)} sur {formatNumber(list.total)}
@@ -279,8 +279,7 @@ export function Campagnes() {
 
               {list.closed.length > 0 && (
                 <p className="cp-note">
-                  Une campagne terminée garde ses candidats : ils restent dans la base de profils et peuvent être repris dans une
-                  nouvelle campagne.
+                  Un projet terminé garde ses candidats : ils restent dans la base de profils et peuvent être repris dans un nouveau projet.
                 </p>
               )}
             </>

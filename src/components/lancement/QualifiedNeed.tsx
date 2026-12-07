@@ -44,12 +44,12 @@ function Header({ campaign, name }: { campaign: Campaign; name: string }) {
     <>
       <nav aria-label="Fil d’Ariane" className="breadcrumb">
         <Link to="/campagnes" className="lq-crumb">
-          Campagnes
+          Projets
         </Link>
         <span aria-hidden="true" className="lq-crumb-sep">
           ›
         </span>
-        <span aria-current="page">Nouvelle campagne · {name}</span>
+        <span aria-current="page">Nouveau projet · {name}</span>
       </nav>
       <span className="lq-spacer" />
       <span className="t-note muted lq-saved">{saved}</span>

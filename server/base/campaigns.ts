@@ -295,7 +295,7 @@ const ORIGIN_TEXT: Record<string, string> = {
   voice: "Besoin dicté",
   meeting: "Réunion de cadrage",
   jobPosting: "Fiche de poste importée",
-  reuse: "Reprise d’une campagne",
+  reuse: "Reprise d’un projet",
 };
 
 function filledCount(fields: FieldValues): number {
@@ -340,7 +340,7 @@ function stepOf(f: CampaignFacts, now: number): Pick<BaseCampaignRow, "step" | "
   if (f.status === "searching") return at(1, `${formatNumber(f.readCount)} profils lus sur ${formatNumber(f.eligible)}`);
   if (f.status === "closed") {
     if (f.outcome === "pourvue") return at(5, f.signedAt !== undefined ? `Offre signée ${dayLabel(f.signedAt, now)}` : "Offre signée", "Poste pourvu");
-    return at(reached(f), f.stopReason ?? "Campagne arrêtée", "Arrêtée");
+    return at(reached(f), f.stopReason ?? "Projet arrêté", "Arrêtée");
   }
   // Signed, still in progress (closed about two days later): the hire comes before any open offer, as in the store.
   if (f.signedBy !== undefined) return at(5, `Embauche ${ofName(f.signedBy)} confirmée`);
@@ -586,7 +586,7 @@ function needOf(snap: Snapshot, json: string | null, f: CampaignFacts): Need | u
 export function campaignDetail(snap: Snapshot, rawId: string): BaseCampaignDetail {
   const id = rawId.replace(/^base-/, "");
   const f = factsOf(snap).get(id);
-  if (!f) throw new NotFound("Campagne inconnue");
+  if (!f) throw new NotFound("Projet inconnu");
   const shift = snap.shiftDays;
   return withDb((db) => {
     const extra = db.prepare(`SELECT need_json FROM campaigns WHERE id = ?`).get(id) as { need_json: string | null } | undefined;

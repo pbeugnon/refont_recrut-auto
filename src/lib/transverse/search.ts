@@ -259,7 +259,7 @@ export interface BaseEntry {
 export type Situation = "campaign" | "contacted" | "aside" | "never";
 
 export const SITUATION_LABEL: Record<Situation, string> = {
-  campaign: "Dans une campagne",
+  campaign: "Dans un projet",
   contacted: "Déjà contacté·e",
   aside: "Mis·e de côté",
   never: "Jamais contacté·e",
@@ -273,7 +273,7 @@ export function situationOf(e: BaseEntry): Situation {
 
 export function situationText(e: BaseEntry): string {
   const n = e.memberships.length + (e.base?.live ?? 0);
-  if (n) return `${n} campagne${n > 1 ? "s" : ""}`;
+  if (n) return `${n} projet${n > 1 ? "s" : ""}`;
   return SITUATION_LABEL[situationOf(e)];
 }
 

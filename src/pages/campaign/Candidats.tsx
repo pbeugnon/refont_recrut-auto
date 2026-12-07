@@ -280,7 +280,7 @@ function SelectedView({ campaign }: { campaign: Campaign }) {
       )}
 
       <div className="cl__scroll">
-        <div role="table" aria-label="A Players de la campagne" className="ctable">
+        <div role="table" aria-label="A Players du projet" className="ctable">
           <div role="row" className="crow crow--head">
             <span role="columnheader" />
             <span role="columnheader">Candidat</span>
@@ -346,7 +346,7 @@ function SelectedView({ campaign }: { campaign: Campaign }) {
                   )}
                 </span>
                 <span role="cell">
-                  <button className="row-x" aria-label={`Retirer ${x.name} de la campagne`} tabIndex={-1} onClick={() => remove(x)}>
+                  <button className="row-x" aria-label={`Retirer ${x.name} du projet`} tabIndex={-1} onClick={() => remove(x)}>
                     <IconRemove />
                   </button>
                 </span>
@@ -365,7 +365,7 @@ function SelectedView({ campaign }: { campaign: Campaign }) {
           Raccourcis : ↑ ↓ naviguer · Entrée ouvrir le profil · R action principale · Suppr retirer
         </p>
 
-        <div className="mlist" role="list" aria-label="A Players de la campagne">
+        <div className="mlist" role="list" aria-label="A Players du projet">
           {rows.map((x) => (
             <div role="listitem" key={x.id}>
               <MobileRow c={campaign} x={x} stage={stageOf(pipeline, x.id)} onRemove={() => remove(x)} />
@@ -399,7 +399,7 @@ function RemovedView({ campaign }: { campaign: Campaign }) {
           </Link>
           <button aria-pressed="true">Retirés · {removed.length}</button>
         </div>
-        <span className="t-note muted">Profils que vous avez écartés de cette campagne. Les réintégrer ne relance pas la recherche.</span>
+        <span className="t-note muted">Profils que vous avez écartés de ce projet. Les réintégrer ne relance pas la recherche.</span>
       </div>
       <div className="cl__scroll">
         {removed.length === 0 ? (

@@ -102,7 +102,7 @@ function DecisionForm({ r }: { r: Row }) {
       ? { kind: "next", title: `Entretien ${r.i.n + 1}`, sub: `${recruiterFirst} propose des créneaux à ${first}` }
       : { kind: "offer", title: "Passer à l’offre", sub: `${recruiterFirst} rédige l’offre pour ${first}` },
     { kind: "aside", title: "Mettre de côté", sub: "Intéressant·e, mais pas maintenant : relances automatiques jusqu’à la date de reprise" },
-    { kind: "end", title: "Mettre fin à la relation", sub: `${first} sort du parcours de cette campagne` },
+    { kind: "end", title: "Mettre fin à la relation", sub: `${first} sort du parcours de ce projet` },
   ];
   const ready = opinion.trim().length > 0 && !!kind;
 

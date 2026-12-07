@@ -173,7 +173,7 @@ export function contextOf(c: Campaign): string {
     }
   }
   const f = funnelOf(c);
-  out.push(`Liste de la campagne : ${f.aPlayers} A Players (au moins 95 % de correspondance), ${f.approached} approchés, ${f.replies} réponses`);
+  out.push(`Liste du projet : ${f.aPlayers} A Players (au moins 95 % de correspondance), ${f.approached} approchés, ${f.replies} réponses`);
   return out.join("\n");
 }
 

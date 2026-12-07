@@ -51,9 +51,9 @@ export function Toolbar({ filters, counts, onSearch, onState, onOwner, onSort }:
   }, [text, onSearch]);
 
   const states: { value: CampaignsState; label: string; n?: number }[] = [
-    { value: "all", label: "Toutes", n: counts?.all },
+    { value: "all", label: "Tous", n: counts?.all },
     { value: "live", label: "En cours", n: counts?.live },
-    { value: "closed", label: "Terminées", n: counts?.closed },
+    { value: "closed", label: "Terminés", n: counts?.closed },
   ];
   const sort = SORTS.find((s) => s.value === filters.sort) ?? SORTS[0];
 
@@ -61,7 +61,7 @@ export function Toolbar({ filters, counts, onSearch, onState, onOwner, onSort }:
     <div className="cp-toolbar">
       <label className="cp-search">
         <IconSearch />
-        <span className="sr-only">Rechercher une campagne</span>
+        <span className="sr-only">Rechercher un projet</span>
         <input
           type="search"
           value={text}
@@ -90,7 +90,7 @@ export function Toolbar({ filters, counts, onSearch, onState, onOwner, onSort }:
         </div>
         <div role="group" aria-label="Responsable" className="cp-tabs">
           <button type="button" className="cp-tab" aria-pressed={filters.owner === ME} onClick={() => onOwner(ME)}>
-            {withCount("Les miennes", counts?.mine)}
+            {withCount("Les miens", counts?.mine)}
           </button>
           <button type="button" className="cp-tab" aria-pressed={filters.owner === "all"} onClick={() => onOwner("all")}>
             Toute l’équipe
@@ -106,7 +106,7 @@ export function Toolbar({ filters, counts, onSearch, onState, onOwner, onSort }:
           </>
         }
         className="cp-sort"
-        menuLabel="Trier les campagnes"
+        menuLabel="Trier les projets"
         radio
         align="end"
         items={SORTS.map((s) => ({ key: s.value, label: s.label, checked: s.value === filters.sort, onSelect: () => onSort(s.value) }))}

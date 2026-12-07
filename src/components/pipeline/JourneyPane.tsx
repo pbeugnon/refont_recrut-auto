@@ -74,7 +74,7 @@ export function JourneyPane({ c, x, extra }: { c: Campaign; x: Candidate; extra?
   } else if (stage.kind === "offer" || stage.kind === "hired") {
     status = `${stageLabel(stage)}.`;
   } else if (stage.kind === "ended") {
-    status = "Fin de relation pour cette campagne.";
+    status = "Fin de relation pour ce projet.";
   } else {
     status = "";
   }

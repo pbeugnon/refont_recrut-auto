@@ -198,11 +198,11 @@ export function ReunionPreparer() {
       mobileTitle="Réunion de cadrage"
       header={
         <nav aria-label="Fil d’Ariane" className="breadcrumb">
-          <Link to="/campagnes">Campagnes</Link>
+          <Link to="/campagnes">Projets</Link>
           <span aria-hidden="true" className="rc-crumb-sep">
             ›
           </span>
-          <span aria-current="page">Nouvelle campagne · Réunion de cadrage</span>
+          <span aria-current="page">Nouveau projet · Réunion de cadrage</span>
         </nav>
       }
     >

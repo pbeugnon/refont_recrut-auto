@@ -458,7 +458,7 @@ export function ReunionDirect({ campaign, run }: { campaign: Campaign; run: Meet
         <span className="rc-note">Les notes ne sont visibles que par vous.</span>
         <span className="rc-live__fill" />
         <Link to="/campagnes" className="rc-live__exit">
-          Revenir aux campagnes
+          Revenir aux projets
         </Link>
         <button type="button" className="btn btn--primary" onClick={() => void finish()} aria-disabled={ending || undefined}>
           {ending ? "Je prépare la fiche…" : "Terminer et préparer la fiche"}

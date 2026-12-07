@@ -95,7 +95,7 @@ function sortedOptions(m: Map<string, number>, limit = Infinity): FacetOption[] 
 }
 
 const SITUATION_LABEL: Record<BaseSituation, string> = {
-  campaign: "Dans une campagne",
+  campaign: "Dans un projet",
   contacted: "Déjà contacté·e",
   aside: "Mis·e de côté",
   never: "Jamais contacté·e",

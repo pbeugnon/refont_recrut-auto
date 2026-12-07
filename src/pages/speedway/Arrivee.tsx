@@ -200,14 +200,14 @@ export function Arrivee() {
 
   return (
     <AppShell
-      mobileTitle="Nouvelle campagne"
+      mobileTitle="Nouveau projet"
       header={
         <nav aria-label="Fil d’Ariane" className="breadcrumb">
-          <Link to="/campagnes">Campagnes</Link>
+          <Link to="/campagnes">Projets</Link>
           <span aria-hidden="true" className="ar-crumb-sep">
             ›
           </span>
-          <span aria-current="page">Nouvelle campagne</span>
+          <span aria-current="page">Nouveau projet</span>
         </nav>
       }
     >
@@ -218,7 +218,7 @@ export function Arrivee() {
               <span aria-hidden="true" className="avatar-r ar-mark">
                 r
               </span>
-              <span className="ar-caps ar-caps--assistant">Nouvelle campagne</span>
+              <span className="ar-caps ar-caps--assistant">Nouveau projet</span>
             </div>
             <h1 id="ar-t" className="ar-title">
               Parlez-moi de la mission, pas seulement du poste.

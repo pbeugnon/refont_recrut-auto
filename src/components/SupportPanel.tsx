@@ -26,7 +26,7 @@ const SHORTCUTS: { keys: string[]; text: string }[] = [
   { keys: ["↑", "↓"], text: "Se déplacer dans une liste de candidats ou de profils" },
   { keys: ["Entrée"], text: "Ouvrir le profil sélectionné" },
   { keys: ["R"], text: "Action principale du candidat sélectionné" },
-  { keys: ["Suppr"], text: "Retirer le candidat sélectionné de la campagne" },
+  { keys: ["Suppr"], text: "Retirer le candidat sélectionné du projet" },
   { keys: ["Échap"], text: "Fermer un panneau ou un menu" },
   { keys: ["Maj", "Entrée"], text: "Aller à la ligne dans la conversation avec l’assistant" },
 ];
@@ -130,7 +130,7 @@ export function SupportPanel({ onClose, initialSection }: { onClose: () => void;
   const campaign = campaigns.find((c) => c.id === campaignId);
   const context = [
     { label: "Écran", value: screenOf(location.pathname) },
-    { label: "Campagne", value: campaign ? displayTitle(campaign.title) ?? "Sans titre" : "aucune" },
+    { label: "Projet", value: campaign ? displayTitle(campaign.title) ?? "Sans titre" : "aucune" },
     { label: "Navigateur", value: browserOf(navigator.userAgent) },
   ];
 
@@ -184,10 +184,10 @@ export function SupportPanel({ onClose, initialSection }: { onClose: () => void;
 
         <div className="sp-body">
           <div className="sp-links">
-            <HelpLink id={`${uid}-guide`} open={section === "guide"} onToggle={() => toggle("guide")} title="Guide de démarrage" sub="Créer une campagne, approcher, suivre">
+            <HelpLink id={`${uid}-guide`} open={section === "guide"} onToggle={() => toggle("guide")} title="Guide de démarrage" sub="Créer un projet, approcher, suivre">
               <ol className="sp-steps">
                 <li>Décrivez votre besoin à l’assistant : la fiche se remplit pendant que vous parlez.</li>
-                <li>Lancez la recherche : seuls les A Players, à 95 % et plus, apparaissent dans la campagne.</li>
+                <li>Lancez la recherche : seuls les A Players, à 95 % et plus, apparaissent dans le projet.</li>
                 <li>Relisez les brouillons d’approche, retouchez-les si besoin, puis envoyez-les.</li>
                 <li>Suivez les réponses dans Messages : l’assistant les lit, vous pouvez toujours corriger sa lecture.</li>
               </ol>
@@ -320,7 +320,7 @@ export function SupportPanel({ onClose, initialSection }: { onClose: () => void;
                 <input type="checkbox" checked={withContext} onChange={(e) => setWithContext(e.target.checked)} />
                 <span className="sp-context__text">
                   <b>Joindre le contexte</b>
-                  <span className="t-note muted">Écran ouvert, campagne en cours, navigateur. Aucun contenu de candidat n’est envoyé.</span>
+                  <span className="t-note muted">Écran ouvert, projet en cours, navigateur. Aucun contenu de candidat n’est envoyé.</span>
                   {withContext && (
                     <span className="t-note muted sp-context__values">{context.map((c) => `${c.label} : ${c.value}`).join(" · ")}</span>
                   )}

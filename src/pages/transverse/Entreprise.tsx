@@ -309,7 +309,7 @@ function Members({ company, update }: { company: CompanySettings; update: (patch
         </tbody>
       </table>
       <p className="t-note muted en-roles-note">
-        Recruteur : mène les campagnes · Intervieweur : ses entretiens · Validateur d’offres : valide les offres avant envoi · Sponsor : lecture et
+        Recruteur : mène les projets · Intervieweur : ses entretiens · Validateur d’offres : valide les offres avant envoi · Sponsor : lecture et
         monitoring · Lecteur : lecture seule.
         {/* TODO(Q11): what a reader and an interviewer can see and do exactly. */}
       </p>
@@ -522,7 +522,7 @@ export function Entreprise() {
                     file={company.contractTemplate}
                     onChange={(contractTemplate) => updateCompany({ contractTemplate })}
                   />
-                  <Row label="Seuil A Player" hint="Défini par l’entreprise pour toutes les campagnes">
+                  <Row label="Seuil A Player" hint="Défini par l’entreprise pour tous les projets">
                     <span className="en-threshold">{A_PLAYER_THRESHOLD} % d’adéquation</span>
                   </Row>
                 </section>

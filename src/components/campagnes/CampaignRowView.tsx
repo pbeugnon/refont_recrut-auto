@@ -33,11 +33,11 @@ function RowMenu({ row, actions, limited }: { row: CampaignRow; actions: RowActi
       label={
         <>
           <IconDots />
-          <span className="sr-only">Actions sur la campagne {row.title}</span>
+          <span className="sr-only">Actions sur le projet {row.title}</span>
         </>
       }
       className="cp-more"
-      menuLabel={`Actions sur la campagne ${row.title}`}
+      menuLabel={`Actions sur le projet ${row.title}`}
       align="end"
       items={items}
     />
