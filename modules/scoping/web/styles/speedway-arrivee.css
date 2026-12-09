@@ -1,0 +1,652 @@
+/* Speedway 01 · 0 · Arrivée. Classes prefixed .ar- — tokens only (src/styles/tokens.css).
+   Reference: .reference/speedway/dc/01-01-0-Arrivee-sur-Nouvelle-campagne-avant-decrire.dc.html,
+   small screens: 15-Petit-ecran-Creation.dc.html.
+   Type sizes are written as ratios of the type tokens (title 44 = 1.1 × 40, lead 18 = 1.2 × 15…),
+   so the page follows the POC's reduced scale of base.css like the other screens. */
+
+:root {
+  /* « Partir d’une réunion de cadrage » card (01·0 mockup): peach border and near-white peach background. */
+  --ar-meeting-line: #e3b49c;
+  --ar-meeting-bg: #fffbf8;
+}
+
+/* ---------- Layout ---------- */
+/* The mockup's 1120 px is a content width (content-box); the app is border-box: 1120 + 2 × 40. */
+.ar-layout {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-5) 40px 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--space-6);
+  align-items: start;
+}
+.ar-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.ar-crumb-sep {
+  color: var(--color-ink-3);
+}
+
+/* ---------- Heading ---------- */
+.ar-hello {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.avatar-r.ar-mark {
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+}
+/* Small capitals label (« NOUVELLE CAMPAGNE », « VOTRE BASE AUJOURD’HUI »…). */
+.ar-caps {
+  font-size: calc(var(--text-note) * 0.92);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+.ar-caps--assistant {
+  color: var(--color-brick-deep);
+}
+.ar-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(var(--text-title) * 1.1);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.ar-lead {
+  margin: 0;
+  max-width: 620px;
+  font-size: calc(var(--text-body) * 1.2);
+  color: var(--color-ink-2);
+}
+
+/* ---------- « Comment voulez-vous commencer ? » ---------- */
+.ar-ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ar-way {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-3) 18px;
+  border: 1.5px solid var(--color-line-2);
+  border-radius: 16px;
+  background: var(--color-paper);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  font: 400 calc(var(--text-body) * 0.87) / 1.45 var(--font-body);
+  color: var(--color-ink-2);
+  transition: border-color var(--motion-hover), box-shadow var(--motion-hover);
+}
+.ar-way:hover {
+  border-color: var(--color-ink);
+  color: var(--color-ink-2);
+}
+.ar-way[aria-pressed="true"] {
+  border-color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+.ar-way__title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.ar-way__title svg {
+  flex: none;
+}
+.ar-way--meeting {
+  border-color: var(--ar-meeting-line);
+  background: var(--ar-meeting-bg);
+}
+.ar-badge {
+  padding: 1px var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-peach-strong);
+  color: var(--color-brick-deep);
+  font-size: calc(var(--text-note) * 0.92);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* ---------- Composer « Décrivez la mission » ---------- */
+.ar-compose {
+  display: flex;
+  flex-direction: column;
+}
+.ar-compose__zone {
+  position: relative;
+}
+.ar-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--space-3) var(--space-3) var(--space-2) 20px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 22px;
+  background: var(--color-paper);
+  box-shadow: var(--mk-shadow-input);
+}
+.ar-input {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  resize: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: 400 calc(var(--text-body) * 1.13) / 1.55 var(--font-body);
+  color: var(--color-ink);
+  overflow-y: auto;
+}
+.ar-input::placeholder {
+  color: var(--color-ink-3);
+}
+/* The textarea has no frame of its own: keyboard focus is shown on the box. */
+.ar-box:has(.ar-input:focus-visible) {
+  outline: 3px solid var(--color-brick);
+  outline-offset: 2px;
+}
+@supports not selector(:has(*)) {
+  .ar-input:focus-visible {
+    outline: 3px solid var(--color-brick);
+    outline-offset: 4px;
+  }
+}
+
+/* A PDF or Word file this demo does not read. */
+.ar-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--space-0) var(--space-0) var(--space-0) var(--space-2);
+  border-radius: var(--radius-element);
+  background: var(--color-linen);
+  font-size: var(--text-note);
+  line-height: 1.4;
+  color: var(--color-ink-2);
+}
+.ar-file svg {
+  flex: none;
+  color: var(--color-ink);
+}
+.ar-file__text {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+}
+.ar-file__text b {
+  font-weight: 600;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.row-btn.ar-file__remove {
+  flex: none;
+  padding: 0 var(--space-2);
+}
+
+/* Toolbar: joindre, Dicter, Parler à l’assistant · hint · Commencer */
+.ar-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.ar-tools__group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+}
+.ar-tool {
+  height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-linen);
+  color: var(--color-ink);
+  font: 600 calc(var(--text-body) * 0.87) var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--motion-hover), color var(--motion-hover);
+}
+.ar-tool:hover {
+  background: var(--mk-hover);
+  color: var(--color-ink);
+}
+.ar-tool--icon {
+  width: 44px;
+  padding: 0;
+}
+.ar-tool.is-listening,
+.ar-tool.is-listening:hover {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.ar-tool[aria-disabled="true"] {
+  color: var(--color-ink-3);
+  cursor: not-allowed;
+}
+.ar-tool[aria-disabled="true"]:hover {
+  background: var(--color-linen);
+  color: var(--color-ink-3);
+}
+/* « Parler à l’assistant »: the assistant's voice, peach with its brick dot. */
+.ar-tool--voice {
+  background: var(--color-peach);
+  color: var(--color-brick-deep);
+}
+.ar-tool--voice:hover {
+  background: var(--color-peach-strong);
+  color: var(--color-brick-deep);
+}
+.ar-voice-dot {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-brick);
+}
+.ar-hint {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-note);
+  line-height: 1.4;
+  color: var(--color-ink-2);
+}
+.btn.ar-start {
+  flex: none;
+  height: 44px;
+}
+
+/* A file dragged over the page. */
+.ar-drop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  border: 2px dashed var(--color-ink);
+  border-radius: 22px;
+  background: var(--color-linen);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Status line under the composer: file read, dictation, what could not be done. */
+.ar-notice {
+  margin: 0;
+  font-size: var(--text-note);
+  line-height: 1.4;
+  color: var(--color-ink-2);
+}
+.ar-notice:not(:empty) {
+  padding: var(--space-1) var(--space-1) 0 20px;
+}
+
+/* ---------- « Reprendre une campagne » ---------- */
+.ar-reuse {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-3) var(--space-1) 20px;
+  border: 1.5px solid var(--color-line-2);
+  border-radius: 22px;
+  background: var(--color-paper);
+}
+.ar-reuse__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: var(--space-1);
+}
+.ar-reuse__head p {
+  margin: 0;
+}
+.ar-reuse__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ar-reuse__row {
+  width: 100%;
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 10px var(--space-1);
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background var(--motion-hover);
+}
+.ar-reuse__row:hover {
+  background: var(--color-linen);
+}
+.ar-reuse__row[aria-disabled="true"] {
+  cursor: default;
+}
+.ar-reuse__row[aria-disabled="true"]:not([aria-busy="true"]):hover {
+  background: transparent;
+}
+.ar-reuse__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ar-reuse__text b {
+  font-weight: 600;
+}
+.ar-reuse__summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Looks like a row button (36 px); the whole row is the target. */
+.ar-reuse__go {
+  height: 36px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+  font-size: var(--text-note);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ar-reuse__row:hover .ar-reuse__go {
+  background: var(--color-paper);
+}
+.ar-reuse__waiting {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px var(--space-1);
+  border-top: 1px solid var(--color-line);
+}
+.ar-reuse__empty {
+  margin: 0;
+  padding: var(--space-2) 0 var(--space-2);
+  border-top: 1px solid var(--color-line);
+  color: var(--color-ink-2);
+}
+
+/* ---------- « Ou inspirez-vous d’un exemple » ---------- */
+.ar-examples {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.ar-examples__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.ar-example {
+  min-height: 44px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-linen);
+  text-align: left;
+  font: 400 calc(var(--text-body) * 0.93) / 1.45 var(--font-body);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background var(--motion-hover);
+}
+.ar-example:hover {
+  background: var(--mk-hover);
+}
+/* Examples are the assistant's suggestions: brick quote mark, as in the mockup. */
+.ar-example svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--color-brick);
+}
+
+/* ---------- Right column ---------- */
+.ar-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 60px;
+}
+.ar-h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(var(--text-phrase) * 0.85);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.ar-how {
+  padding: 20px;
+  border-radius: var(--radius-bubble);
+  background: var(--color-linen);
+}
+.ar-how .ar-h2 {
+  padding-bottom: 6px;
+}
+.ar-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ar-step {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: var(--space-1) 0;
+}
+.ar-step__n {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--color-paper);
+  box-shadow: inset 0 0 0 1.5px var(--color-line-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-note);
+  font-weight: 600;
+}
+.ar-step__text {
+  display: flex;
+  flex-direction: column;
+}
+.ar-step__text b {
+  font-weight: 600;
+  font-size: calc(var(--text-body) * 0.93);
+}
+.ar-how__foot {
+  display: block;
+  padding-top: 6px;
+}
+
+.ar-base {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 18px 20px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-bubble);
+}
+.ar-base__count {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(var(--text-section) * 1.15);
+  line-height: 1.1;
+}
+.skeleton.ar-base__waiting {
+  width: 60%;
+  height: calc(var(--text-section) * 1.1);
+  margin: 2px 0;
+}
+
+.ar-drafts .ar-h2 {
+  padding-bottom: var(--space-0);
+}
+.ar-drafts__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ar-draft {
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1);
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-line);
+  text-decoration: none;
+  color: var(--color-ink);
+}
+.ar-draft:hover {
+  color: var(--color-ink);
+}
+.ar-draft__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ar-draft__text b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ar-draft__go {
+  font-size: var(--text-note);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.ar-draft:hover .ar-draft__go {
+  text-decoration: underline;
+}
+.ar-drafts__more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--text-note);
+  font-weight: 600;
+  color: var(--color-ink-2);
+  text-underline-offset: 3px;
+}
+.ar-drafts__more:hover {
+  color: var(--color-ink);
+}
+
+/* ---------- Narrower windows: the right column goes under the page ---------- */
+@media (max-width: 1100px) {
+  .ar-layout {
+    max-width: 860px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+  .ar-aside {
+    padding-top: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    align-items: start;
+  }
+  .ar-drafts {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .ar-layout {
+    padding: var(--space-4) var(--space-3) var(--space-6);
+    gap: var(--space-4);
+  }
+  .ar-main {
+    gap: 18px;
+  }
+  .ar-title {
+    font-size: calc(var(--text-title) * 0.85);
+  }
+  .ar-lead {
+    font-size: var(--text-body);
+  }
+  /* 15 · Petit écran: the input keeps its frame, without the shadow. */
+  .ar-box {
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+    border-radius: 24px;
+    box-shadow: none;
+  }
+  .ar-drop {
+    border-radius: 24px;
+  }
+  .ar-notice:not(:empty) {
+    padding-left: var(--space-3);
+  }
+  .ar-reuse {
+    padding: var(--space-2) var(--space-2) var(--space-0) var(--space-3);
+  }
+  /* 15 · Petit écran: of the right column, only « Brouillons » is kept under the page. */
+  .ar-how,
+  .ar-base {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .ar-ways,
+  .ar-examples__grid,
+  .ar-aside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ar-tools {
+    flex-wrap: wrap;
+  }
+  .ar-tools__group {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+  .ar-hint {
+    flex: 1 1 100%;
+  }
+  .btn.ar-start {
+    flex: 1 1 100%;
+  }
+  .ar-reuse__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+  .ar-reuse__go {
+    justify-self: start;
+  }
+}

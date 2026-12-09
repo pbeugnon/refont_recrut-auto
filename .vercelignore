@@ -1,0 +1,10 @@
+# Never uploaded to Vercel: secrets, the generated base (rebuilt there), builds and local files.
+.env
+.env.*
+!.env.example
+/data
+/dist
+/node_modules
+/.vercel
+/.reference
+*.log

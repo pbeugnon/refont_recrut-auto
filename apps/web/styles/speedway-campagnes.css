@@ -1,0 +1,672 @@
+/* Speedway 00b · Campagnes. Classes prefixed .cp- — tokens only (src/styles/tokens.css).
+   Reference: .reference/speedway/dc/18-00b-Campagnes-toutes-les-campagnes.dc.html
+   Sizes follow the reduced type scale of the POC (base.css, Q-24), one step below the mockup: its
+   20 px titles use --text-phrase, its 17 px figures --text-body, its 13 px texts --text-note, its
+   11 px labels the 12 px minimum (Q-25). */
+
+:root {
+  /* Current step of the stage bar. The mockup draws it brick, but brick is kept for what the
+     assistant produces (Q-23 still open): taupe until decided. To follow the mockup, one line:
+     --cp-step-current: var(--color-brick); */
+  --cp-step-current: var(--color-ink-3);
+  /* Shadow of the pressed tab (mockups 00 and 00b, as .segmented in base.css). */
+  --cp-tab-shadow: 0 1px 2px rgba(31, 26, 23, 0.08);
+  /* Initials of the 22 px owner avatar (mockup 00b). Decorative: the full name follows. */
+  --cp-avatar-text: 10px;
+  /* Columns of the table: Campagne · Étape · Candidats · Dernière activité · « … » (mockup 00b). */
+  --cp-columns: minmax(0, 1.6fr) 210px 250px 150px 44px;
+  --cp-column-gap: 20px;
+}
+
+/* ---------- Page ---------- */
+.cp {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 40px 40px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* ---------- Header ---------- */
+.cp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.cp-head__text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.cp-sub {
+  margin: 0;
+  font-size: var(--text-body);
+  color: var(--color-ink-2);
+}
+.cp-sub-skel {
+  width: 340px;
+  max-width: 100%;
+  height: 14px;
+  margin: 4px 0;
+}
+.cp-new {
+  height: 44px;
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: 0;
+  border-radius: 22px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: box-shadow var(--motion-hover);
+}
+.cp-new:hover {
+  box-shadow: 0 0 0 3px var(--color-line-2);
+}
+
+/* ---------- Toolbar ---------- */
+.cp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cp-search {
+  position: relative;
+  flex: 1 1 260px;
+  max-width: 340px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 1.5px solid var(--color-line-2);
+  border-radius: 12px;
+  background: var(--color-paper);
+  color: var(--color-ink-2);
+  cursor: text;
+}
+/* 44 px to point at; the field stays above, so that a click still places the caret. */
+.cp-search::before {
+  content: "";
+  position: absolute;
+  inset: -3px -1.5px;
+}
+.cp-search:focus-within {
+  border-color: var(--color-ink);
+  outline: 3px solid var(--color-brick);
+  outline-offset: 2px;
+}
+.cp-search svg {
+  flex: none;
+}
+.cp-search input {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: var(--text-body);
+  color: var(--color-ink);
+}
+.cp-search input::placeholder {
+  color: var(--color-ink-3);
+  opacity: 1;
+}
+.cp-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.cp-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.cp-tabs {
+  display: flex;
+  flex: none;
+  padding: 3px;
+  background: var(--color-linen);
+  border-radius: var(--radius-pill);
+}
+.cp-tab {
+  position: relative;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-size: var(--text-note);
+  font-weight: 500;
+  color: var(--color-ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--motion-hover), color var(--motion-hover);
+}
+/* 34 px drawn, 44 px to point at. */
+.cp-tab::before {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+.cp-tab:hover {
+  color: var(--color-ink);
+}
+.cp-tab[aria-pressed="true"] {
+  background: var(--color-paper);
+  box-shadow: var(--cp-tab-shadow);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.cp-toolbar__space {
+  flex: 1;
+}
+/* The sort button stays right-aligned when the toolbar wraps (its menu opens leftwards, off the sidebar). */
+.cp-toolbar > .tv-pop:last-child {
+  margin-left: auto;
+}
+.cp-sort {
+  position: relative;
+  height: 40px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: var(--radius-element);
+  background: transparent;
+  font-size: var(--text-note);
+  font-weight: 600;
+  color: var(--color-ink);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--motion-hover);
+}
+.cp-sort::before {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+}
+.cp-sort:hover,
+.cp-sort[aria-expanded="true"] {
+  background: var(--color-linen);
+}
+
+/* ---------- Table ---------- */
+.cp-table {
+  display: flex;
+  flex-direction: column;
+}
+/* Only a fallback for the focus (a row that left the list): not a control. */
+.cp-table:focus {
+  outline: none;
+}
+.cp-th,
+.cp-row {
+  display: grid;
+  grid-template-columns: var(--cp-columns);
+  gap: var(--cp-column-gap);
+}
+.cp-th {
+  padding: 0 12px var(--space-1);
+  font-size: var(--text-note);
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+.cp-grp {
+  display: block;
+  padding: 20px 12px var(--space-1);
+  font-size: var(--text-note);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+
+.cp-row {
+  position: relative;
+  align-items: center;
+  padding: var(--space-3) 12px;
+  border-top: 1px solid var(--color-line);
+  transition: background var(--motion-hover);
+}
+.cp-row:hover {
+  background: var(--color-linen);
+}
+.cp-row.is-opening {
+  cursor: progress;
+}
+.cp-c {
+  min-width: 0;
+}
+
+/* Campagne */
+.cp-c--main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-0);
+}
+.cp-t {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-phrase);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.is-closed .cp-t {
+  color: var(--color-ink-2);
+}
+.cp-link {
+  text-decoration: none;
+}
+.cp-link:hover {
+  color: var(--color-ink);
+}
+.is-closed .cp-link:hover {
+  color: var(--color-ink-2);
+}
+/* The title is the link of the whole row; the « … » stays above it. */
+.cp-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+}
+.cp-link:focus-visible {
+  outline: none;
+}
+.cp-link:focus-visible::after {
+  outline: 3px solid var(--color-brick);
+  outline-offset: -3px;
+}
+.cp-sum {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  cursor: pointer;
+  font-size: var(--text-note);
+  color: var(--color-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cp-owner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--text-note);
+  color: var(--color-ink-2);
+}
+.cp-av {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: var(--cp-avatar-text);
+  font-weight: 600;
+  line-height: 1;
+}
+.cp-av.is-other {
+  background: var(--color-ink-3);
+}
+
+/* Étape */
+.cp-st {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--text-note);
+  line-height: 1.4;
+}
+.cp-bar {
+  display: flex;
+  gap: 3px;
+}
+.cp-bar__seg {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--color-line);
+}
+.cp-bar__seg.is-done {
+  background: var(--color-ink);
+}
+.cp-bar__seg.is-current {
+  background: var(--cp-step-current);
+}
+.cp-st__label {
+  font-weight: 600;
+}
+.is-closed .cp-st__label {
+  color: var(--color-ink-2);
+}
+.cp-st__detail {
+  color: var(--color-ink-2);
+}
+
+/* Candidats */
+.cp-k {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.cp-k__item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+.cp-k__n {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-body);
+}
+.cp-k__label {
+  font-size: var(--text-note);
+  color: var(--color-ink-2);
+  overflow-wrap: anywhere;
+}
+.cp-k-none {
+  font-size: var(--text-note);
+  color: var(--color-ink-2);
+}
+
+/* Dernière activité */
+.cp-c--act {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-note);
+  line-height: 1.4;
+  color: var(--color-ink-2);
+}
+.cp-opening {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+/* « … »: 36 px drawn in a dense row, 44 px to point at (::before); above the link of the row; the
+   open menu above the next rows. */
+.cp-c--more {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+}
+.cp-c--more:focus-within,
+.cp-c--more:has([aria-expanded="true"]) {
+  z-index: 2;
+}
+.cp-more {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-element);
+  background: transparent;
+  color: var(--color-ink-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background var(--motion-hover), color var(--motion-hover);
+}
+.cp-more::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.cp-more:hover,
+.cp-more[aria-expanded="true"] {
+  background: var(--color-line);
+  color: var(--color-ink);
+}
+
+/* Loading */
+.cp-row--skeleton:hover {
+  background: none;
+}
+.cp-skel {
+  max-width: 100%;
+}
+.cp-skel--title {
+  width: 60%;
+  height: 18px;
+}
+.cp-skel--line {
+  width: 90%;
+}
+.cp-skel--short {
+  width: 45%;
+}
+.cp-skel--bar {
+  width: 100%;
+  height: 5px;
+  margin-bottom: 6px;
+}
+.cp-row--skeleton .cp-c {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* ---------- Below the table ---------- */
+.cp-none {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-0);
+  padding: var(--space-4) 12px;
+  border-top: 1px solid var(--color-line);
+}
+.cp-none__text {
+  margin: 0;
+  font-size: var(--text-body);
+}
+.cp-none .link-btn {
+  min-height: 44px;
+}
+.cp-more-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+.cp-more-row__count {
+  font-size: var(--text-note);
+  color: var(--color-ink-2);
+}
+.cp-note {
+  margin: 0;
+  font-size: var(--text-note);
+  color: var(--color-ink-2);
+}
+.cp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+}
+.cp-empty__text {
+  margin: 0;
+}
+
+/* ---------- « Clôturer… » ---------- */
+.cp-confirm {
+  max-width: 520px;
+}
+.cp-confirm__body {
+  padding: 28px var(--space-5) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.cp-confirm__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-section);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.cp-confirm__text {
+  margin: 0;
+  color: var(--color-ink-2);
+}
+.cp-confirm__text p {
+  margin: 0 0 var(--space-2);
+}
+.cp-confirm__text p:last-child {
+  margin-bottom: 0;
+}
+/* « Supprimer la campagne »: the error red (not the assistant's brick), white text at 6.5:1. */
+.cp-confirm__delete {
+  background: var(--color-error);
+  color: #fff;
+}
+.cp-confirm__delete:hover {
+  background: #912018;
+}
+.cp-confirm__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5) 28px;
+}
+
+/* ---------- Narrower windows: tighter columns ---------- */
+@media (max-width: 1320px) {
+  :root {
+    --cp-columns: minmax(0, 1.6fr) 180px 230px 120px 44px;
+    --cp-column-gap: 16px;
+  }
+}
+
+/* The five columns no longer fit beside the sidebar: two columns per row, headers for screen readers. */
+@media (max-width: 1180px) {
+  .cp-th {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .cp-row {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "main stage more"
+      "act counts more";
+    align-items: start;
+    gap: var(--space-2) var(--space-4);
+  }
+  .cp-c--main {
+    grid-area: main;
+  }
+  .cp-c--stage {
+    grid-area: stage;
+  }
+  .cp-c--counts {
+    grid-area: counts;
+  }
+  .cp-c--act {
+    grid-area: act;
+  }
+  .cp-c--more {
+    grid-area: more;
+  }
+}
+
+/* ---------- Small screens (900 px or less): one card per campaign ---------- */
+@media (max-width: 900px) {
+  .cp {
+    padding: var(--space-4) var(--space-3) var(--space-6);
+    gap: var(--space-3);
+  }
+  .cp-search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  /* The two groups scroll sideways; the hit areas keep their 44 px inside the scroll box. */
+  .cp-filters {
+    flex: 1 1 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 5px 0;
+    margin: -5px 0;
+    scrollbar-width: thin;
+  }
+  .cp-toolbar__space {
+    display: none;
+  }
+  /* The sort button wraps to the left edge: its menu opens to the right, inside the screen. */
+  .cp-toolbar .tv-pop__panel--end {
+    left: 0;
+    right: auto;
+  }
+  .cp-toolbar > .tv-pop:last-child {
+    margin-left: 0;
+  }
+  .cp-row {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "main more"
+      "stage stage"
+      "counts counts"
+      "act act";
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-1);
+  }
+  .cp-k {
+    max-width: 360px;
+  }
+  /* « Entretien de Sarah · aujourd’hui 14 h » on one line. */
+  .cp-c--act {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .cp-act__when::before {
+    content: "\00a0·\00a0";
+  }
+  .cp-grp {
+    padding: var(--space-4) var(--space-1) var(--space-1);
+  }
+  .cp-none {
+    padding: var(--space-4) var(--space-1);
+  }
+  .cp-confirm__body {
+    padding: var(--space-4) var(--space-3) var(--space-2);
+  }
+  .cp-confirm__foot {
+    padding: var(--space-2) var(--space-3) var(--space-4);
+  }
+}

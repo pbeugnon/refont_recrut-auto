@@ -1,0 +1,43 @@
+# Qui relit quoi (docs/ARCHITECTURE.md, « Équipe »). La dernière règle qui correspond l'emporte.
+#
+# À COMPLÉTER : remplacer chaque @a-definir-… par l'identifiant GitHub de la personne. Tant que le
+# dépôt est sur une offre GitHub gratuite et privé, ce fichier n'est pas appliqué par GitHub : il
+# sert de référence, et la relecture se fait à la main.
+
+# Le lead : tout ce qui n'a pas d'autre propriétaire, la configuration, les règles, ce qui déploie.
+*                                   @a-definir-lead
+
+# Le socle : la coquille, l'état partagé, le design, la liste des routes.
+/packages/socle/                    @a-definir-socle
+/apps/                              @a-definir-socle
+
+# Une étape, un propriétaire.
+/modules/scoping/                   @a-definir-scoping
+/modules/sourcing/                  @a-definir-sourcing
+/modules/scoring/                   @a-definir-scoring
+/modules/hunting/                   @a-definir-hunting
+/modules/farming/                   @a-definir-farming
+/modules/scheduling/                @a-definir-scheduling
+/modules/processing/                @a-definir-processing
+/modules/offering/                  @a-definir-offering
+
+# Un contrat engage les autres étapes : son propriétaire ET le lead relisent.
+/modules/scoping/contrat/           @a-definir-scoping @a-definir-lead
+/modules/sourcing/contrat/          @a-definir-sourcing @a-definir-lead
+/modules/scoring/contrat/           @a-definir-scoring @a-definir-lead
+/modules/hunting/contrat/           @a-definir-hunting @a-definir-lead
+/modules/farming/contrat/           @a-definir-farming @a-definir-lead
+/modules/scheduling/contrat/        @a-definir-scheduling @a-definir-lead
+/modules/processing/contrat/        @a-definir-processing @a-definir-lead
+/modules/offering/contrat/          @a-definir-offering @a-definir-lead
+
+# Les règles du jeu restent au lead.
+/scripts/frontieres.mjs             @a-definir-lead
+/scripts/frontieres.dettes.json     @a-definir-lead
+/docs/ARCHITECTURE.md               @a-definir-lead
+/CODEOWNERS                         @a-definir-lead
+/package.json                       @a-definir-lead
+/tsconfig*.json                     @a-definir-lead
+/vite.config.ts                     @a-definir-lead
+/vercel.json                        @a-definir-lead
+/scripts/vercel/                    @a-definir-lead

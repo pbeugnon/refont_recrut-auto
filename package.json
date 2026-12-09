@@ -4,9 +4,15 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node --no-warnings scripts/base/generer.ts --si-perimee || echo Base Speedway non generee, la base de profils reste en mode demo",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "build": "npm run typecheck && npm run frontieres && vite build",
+    "frontieres": "node scripts/frontieres.mjs",
+    "prepreview": "node --no-warnings scripts/base/generer.ts --si-perimee || echo Base Speedway non generee, la base de profils reste en mode demo",
+    "preview": "vite preview",
+    "base": "node --no-warnings scripts/base/generer.ts",
+    "quota": "node scripts/groq-quota.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.api.json"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -14,10 +20,15 @@
     "react-router-dom": "^6.30.6"
   },
   "devDependencies": {
+    "@types/node": "^24.19.4",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
+    "esbuild": "0.21.5",
     "typescript": "^5.9.3",
     "vite": "^5.4.21"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

@@ -1,0 +1,781 @@
+/* Speedway 00 · Accueil. Classes prefixed .ac- — tokens only (src/styles/tokens.css).
+   Reference: .reference/speedway/dc/17-00-Accueil-ma-journee.dc.html. Small screens are not drawn:
+   one column, « À faire » first (then « Aujourd’hui », the figures, the campaigns…).
+   Type sizes are ratios of the type tokens (mockup title 40, sections and lede 20, body 15, notes
+   12; KPI 34 = 0.85 × 40, tile figures 24 = 0.92 × 26…), so the page follows the POC's reduced
+   scale of base.css like the other screens.
+   Brick marks only what the assistant produced: « Fait pour vous », the assistant's « r », the
+   assistant's card and its week. The current step and the current week elsewhere are in ink. */
+
+:root {
+  /* Shadow of the pressed period (mockup .ac-seg[aria-pressed=true]). */
+  --ac-seg-shadow: 0 1px 2px rgba(31, 26, 23, 0.08);
+}
+
+/* ---------- Layout ---------- */
+/* The mockup's 1120 px is a content width (content-box); the app is border-box: 1120 + 2 × 40. */
+.ac-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 40px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.ac-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+.ac-band--fun {
+  grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
+  align-items: stretch;
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--color-line);
+}
+.ac-band--fun > .ac-zone {
+  padding-top: 20px;
+}
+
+/* ---------- Header ---------- */
+.ac-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ac-kicker {
+  margin: 0;
+  font-size: var(--text-note);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-ink-2);
+}
+.ac-hello {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-title);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.ac-lede {
+  margin: 0;
+  max-width: 820px;
+  font-size: var(--text-phrase);
+  line-height: 1.45;
+  color: var(--color-ink-2);
+}
+.ac-lede b {
+  color: var(--color-ink);
+}
+
+/* First use: no campaign yet. */
+.ac-first {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: 20px;
+  background: var(--color-linen);
+}
+.ac-first__text {
+  margin: 0;
+  font-size: var(--text-phrase);
+}
+
+/* ---------- Sections ---------- */
+.ac-zone {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ac-zone__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: 10px;
+}
+.ac-zone__head--wrap {
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding-bottom: 0;
+}
+.ac-h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-phrase);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.ac-h2--small {
+  font-size: calc(var(--text-phrase) * 0.85);
+}
+.ac-meta {
+  font-size: var(--text-note);
+  line-height: 1.4;
+  color: var(--color-ink-2);
+}
+/* Small links of the section heads: a 44 px target without moving the line. */
+.ac-link {
+  flex: none;
+  padding: 14px 0;
+  margin: -14px 0;
+  font-size: var(--text-note);
+  font-weight: 600;
+  color: var(--color-ink);
+  text-underline-offset: 3px;
+}
+.ac-link:hover {
+  text-decoration-thickness: 2px;
+}
+.ac-empty {
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-ink-2);
+}
+.ac-empty--action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* ---------- Votre recrutement en chiffres ---------- */
+.ac-kpi-sec {
+  gap: 14px;
+}
+.ac-zone__head--kpi {
+  flex-wrap: wrap;
+  align-items: center;
+  padding-bottom: 0;
+}
+.ac-period {
+  display: flex;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-linen);
+}
+.ac-seg {
+  position: relative;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font: inherit;
+  font-size: calc(var(--text-body) * 0.87);
+  font-weight: 500;
+  color: var(--color-ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--motion-hover), background var(--motion-hover);
+}
+/* 44 px target, the pill keeps the mockup's height. */
+.ac-seg::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+.ac-seg:hover {
+  color: var(--color-ink);
+}
+.ac-seg[aria-pressed="true"] {
+  background: var(--color-paper);
+  box-shadow: var(--ac-seg-shadow);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.ac-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.ac-kpi {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-bubble);
+  background: var(--color-paper);
+}
+/* The assistant's card. */
+.ac-kpi--ai {
+  border-color: var(--color-peach-line);
+  background: var(--color-peach);
+}
+.ac-kpi__label {
+  font-size: calc(var(--text-body) * 0.87);
+  font-weight: 600;
+}
+.ac-kpi__value {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(var(--text-title) * 0.85);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.ac-kpi__value small {
+  margin-left: 2px;
+  font-size: 0.5em;
+  letter-spacing: 0;
+}
+.ac-kpi__trend {
+  font-size: var(--text-note);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-ink);
+}
+.ac-trend-ic {
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+.ac-kpi__note {
+  font-size: var(--text-note);
+  line-height: 1.4;
+  color: var(--color-ink-2);
+}
+
+/* Mini-charts: 100 % × 36 px. */
+.ac-chart {
+  position: relative;
+  height: 36px;
+  margin: 0;
+}
+.ac-chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ac-chart__line {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+/* Weeks without a value between two weeks with one. */
+.ac-chart__gap {
+  fill: none;
+  stroke: var(--color-ink-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+  stroke-linecap: round;
+}
+.ac-chart__dot,
+.ac-chart__hit {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.ac-chart__dot {
+  width: 6px;
+  height: 6px;
+  background: var(--color-ink);
+}
+.ac-chart__dot--last {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--color-paper);
+}
+.ac-chart__hit {
+  width: 18px;
+  height: 18px;
+}
+.ac-bars {
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  gap: 2.75%;
+}
+.ac-bars__bar {
+  flex: 1;
+  border-radius: 3px;
+  background: var(--mk-dot-optional);
+}
+.ac-bars__bar.is-empty {
+  height: 2px;
+  background: var(--color-line-2);
+}
+.ac-bars__bar.is-now {
+  background: var(--color-ink);
+}
+.ac-kpi--ai .ac-bars__bar.is-now {
+  background: var(--color-brick);
+}
+
+/* ---------- À faire ---------- */
+.ac-todo {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ac-todo__row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--color-line);
+}
+.ac-ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--color-linen);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(var(--text-phrase) * 0.85);
+  color: var(--color-ink);
+}
+.ac-ic--ink {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.ac-ic--dashed {
+  border: 1.5px dashed var(--mk-dot-optional);
+  background: var(--color-paper);
+}
+.ac-todo__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ac-todo__text b {
+  font-weight: 600;
+}
+/* Dense row buttons: 40 px (44 px on small screens). */
+.ac-btn {
+  position: relative;
+  height: 40px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 20px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: calc(var(--text-body) * 0.87);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background var(--motion-hover), color var(--motion-hover), box-shadow var(--motion-hover);
+}
+/* 44 px target at every width, the button keeps the mockup's 40 px (as .ac-seg). Centred rather
+   than an inset: the inset would start inside the 1.5 px border. */
+.ac-btn::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+}
+.ac-btn:hover,
+.ac-btn--fill {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.ac-btn--fill:hover {
+  box-shadow: 0 0 0 3px var(--color-line-2);
+}
+.ac-more {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-note);
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* ---------- Aujourd’hui ---------- */
+.ac-day {
+  gap: 10px;
+}
+.ac-day .ac-zone__head {
+  padding-bottom: 0;
+}
+.ac-next {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--color-peach);
+}
+.ac-next__kicker {
+  font-size: var(--text-note);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-brick-deep);
+}
+.ac-next__who {
+  display: flex;
+  flex-direction: column;
+}
+.ac-next__name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-section);
+  line-height: 1.1;
+}
+.ac-next__ctx {
+  font-size: var(--text-body);
+  color: var(--color-ink-2);
+}
+.ac-next__btn {
+  align-self: flex-start;
+  height: 44px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 22px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-weight: 600;
+  text-decoration: none;
+  transition: box-shadow var(--motion-hover);
+}
+.ac-next__btn:hover {
+  color: var(--color-paper);
+  box-shadow: 0 0 0 3px var(--color-peach-line);
+}
+.ac-agenda {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ac-ev {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-line);
+}
+.ac-ev__when {
+  display: flex;
+  flex-direction: column;
+  font-weight: 600;
+}
+.ac-ev__day {
+  font-size: var(--text-note);
+  line-height: 1.6;
+  color: var(--color-ink-2);
+}
+.ac-ev__what {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ac-ev__title {
+  font-weight: 600;
+}
+.ac-ev__title--quiet {
+  color: var(--color-ink-2);
+}
+
+/* ---------- Où en sont vos campagnes ---------- */
+.ac-camps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ac-c {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.ac-c__title {
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.ac-c:hover .ac-c__title {
+  text-decoration: underline;
+}
+.ac-c .ac-meta {
+  text-align: right;
+}
+.ac-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 3px;
+}
+.ac-bar span {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--color-line);
+}
+.ac-bar .is-done {
+  background: var(--color-ink);
+}
+.ac-bar .is-current {
+  background: var(--color-ink-3);
+}
+.ac-legend {
+  margin: 0;
+  padding-top: var(--space-1);
+}
+
+/* ---------- Fait pour vous depuis hier (the assistant) ---------- */
+.ac-ai {
+  gap: 6px;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--color-linen);
+}
+.ac-ai__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 4px;
+}
+.ac-feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ac-f {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 0;
+}
+.ac-f i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-brick);
+  transform: translateY(-1px);
+}
+.ac-f time {
+  white-space: nowrap;
+}
+.ac-feed__empty {
+  margin: 0;
+  padding: 9px 0;
+}
+.ac-ai__link {
+  align-self: flex-start;
+  margin-top: -8px;
+}
+
+/* ---------- Du profil à l’offre ---------- */
+.ac-fun-sec {
+  gap: 14px;
+}
+.ac-fun {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) 36px minmax(0, 1fr) 36px minmax(0, 1fr) 36px
+    minmax(0, 1fr) 36px minmax(0, 1fr) 36px minmax(0, 1fr);
+  align-items: stretch;
+}
+.ac-st {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--color-linen);
+}
+.ac-st b {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(var(--text-section) * 0.92);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.ac-st > span:not(.sr-only) {
+  font-size: var(--text-note);
+  line-height: 1.4;
+  color: var(--color-ink-2);
+}
+.ac-st__rate {
+  display: none;
+}
+.ac-cv {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: var(--text-note);
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+.ac-cv svg {
+  color: var(--mk-dot-optional);
+}
+.ac-watch {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--color-peach);
+}
+.avatar-r.ac-watch__r {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+.ac-watch p {
+  margin: 0;
+  font-size: calc(var(--text-body) * 0.93);
+  line-height: 1.45;
+}
+.ac-watch a {
+  font-weight: 600;
+  color: var(--color-ink);
+  text-underline-offset: 3px;
+}
+
+/* ---------- Recrutements du trimestre ---------- */
+.ac-q {
+  gap: 12px;
+}
+.ac-q__grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+/* Placeholder of a figure of the base: the height of the figure. */
+.ac-skel {
+  width: 2.4em;
+  height: 0.9em;
+  margin: 0.1em 0;
+}
+.ac-q > .ac-link {
+  align-self: flex-start;
+}
+
+/* ---------- Narrower screens ---------- */
+@media (max-width: 1280px) {
+  .ac-band--fun {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ac-band--fun > .ac-q {
+    padding-top: 0;
+  }
+  .ac-q__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  .ac-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* One column, « À faire » first. */
+@media (max-width: 900px) {
+  .ac-page {
+    padding: var(--space-4) 20px 40px;
+    gap: 28px;
+  }
+  .ac-band--pair {
+    display: contents;
+  }
+  .ac-head {
+    order: 0;
+  }
+  .ac-todo-sec {
+    order: 1;
+  }
+  .ac-day {
+    order: 2;
+  }
+  .ac-kpi-sec {
+    order: 3;
+  }
+  .ac-camps-sec {
+    order: 4;
+  }
+  .ac-ai {
+    order: 5;
+  }
+  .ac-band--fun {
+    order: 6;
+  }
+  .ac-btn {
+    height: 44px;
+    border-radius: 22px;
+  }
+  .ac-fun {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .ac-cv {
+    display: none;
+  }
+  .ac-st__rate {
+    display: block;
+    padding-top: 4px;
+    font-weight: 600;
+  }
+  .ac-q__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .ac-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ac-period {
+    width: 100%;
+  }
+  .ac-seg {
+    flex: 1;
+    padding: 0 8px;
+  }
+  .ac-todo__row {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+  .ac-todo__row .ac-btn {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .ac-fun {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ac-zone__head {
+    flex-wrap: wrap;
+  }
+}
