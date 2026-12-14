@@ -24,7 +24,8 @@ export interface SalleParticipant {
   camOn: boolean;
 }
 
-export type SalleError = "indisponible" | "jeton" | "connexion" | "micro";
+/** « fermee »: the candidate arrived before the recruiter opened the room (the page waits and retries). */
+export type SalleError = "indisponible" | "fermee" | "jeton" | "connexion" | "micro";
 
 let available: Promise<boolean> | undefined;
 
@@ -108,10 +109,12 @@ export function useSalle(o: { room?: string; name: string; role: VisioRole; onMe
         body: JSON.stringify({ salle: o.room, nom: o.name, role: o.role }),
       });
       if (res.status === 503) throw new Error("indisponible");
+      if (res.status === 409) throw new Error("fermee");
       if (!res.ok) throw new Error("jeton");
       ({ url, jeton } = (await res.json()) as { url: string; jeton: string });
     } catch (e) {
-      setError((e as Error).message === "indisponible" ? "indisponible" : "jeton");
+      const m = (e as Error).message;
+      setError(m === "indisponible" || m === "fermee" ? m : "jeton");
       setState("error");
       return;
     }

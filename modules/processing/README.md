@@ -31,7 +31,7 @@ API : `/api/processing` (`api/index.ts`)
 - **Sans clés LiveKit** (`LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` absents), l’écran reste la démo jouée par le script.
 - `livekit-client` n’est chargé qu’à l’ouverture d’une salle (morceau à part du build).
 
-Limites du POC : l’application n’a pas de connexion, donc n’importe qui peut demander un jeton pour une salle dont il connaît le nom ; les vrais entretiens se testent en local ou derrière une connexion, jamais sur la production publique. La trame se coche à la main pendant un vrai entretien ; le compte rendu retrouve ensuite les sujets abordés.
+Qui ouvre la salle : avec le mot de passe du POC (`POC_MOT_DE_PASSE`), le jeton « recruteur » demande la connexion, et c’est lui qui crée la salle sur LiveKit (`CreateRoom`, 15 min à vide, 6 personnes au plus). Le jeton « candidat » n’est donné que pour une salle ouverte (`ListRooms`) ; sinon 409 « fermee », et la page du candidat réessaie toutes les 10 s. Personne ne peut lancer un appel à soi sur notre compte LiveKit. Reste une limite : tous les recruteurs partagent un mot de passe, sans compte nominatif. La trame se coche à la main pendant un vrai entretien ; le compte rendu retrouve ensuite les sujets abordés.
 
 ## Aujourd’hui simulé dans le front
 

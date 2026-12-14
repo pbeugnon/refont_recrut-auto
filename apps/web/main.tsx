@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
+import { Porte } from "../../packages/socle/web/composants/Porte";
 import { ToastProvider } from "../../packages/socle/web/composants/Toast";
 import { PipelineProvider } from "../../packages/socle/web/data/pipeline";
 import { SessionProvider } from "../../packages/socle/web/data/session";
@@ -30,16 +31,18 @@ import "../../modules/scoping/web/styles/speedway-reunion.css";
 // mount in development would abort them.
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
-    <SessionProvider>
-      <CampaignStoreProvider>
-        <PipelineProvider>
-          <ToastProvider>
-            <SettingsProvider>
-              <App />
-            </SettingsProvider>
-          </ToastProvider>
-        </PipelineProvider>
-      </CampaignStoreProvider>
-    </SessionProvider>
+    <Porte>
+      <SessionProvider>
+        <CampaignStoreProvider>
+          <PipelineProvider>
+            <ToastProvider>
+              <SettingsProvider>
+                <App />
+              </SettingsProvider>
+            </ToastProvider>
+          </PipelineProvider>
+        </CampaignStoreProvider>
+      </SessionProvider>
+    </Porte>
   </BrowserRouter>,
 );

@@ -32,6 +32,14 @@ export function VisioCandidat() {
     if (step === "salle") void joinRoom();
   }, [step, joinRoom]);
 
+  // Arrived before the recruiter: the room opens with them; try again every 10 s.
+  const closed = salle.error === "fermee";
+  useEffect(() => {
+    if (!closed) return;
+    const t = window.setTimeout(() => void joinRoom(), 10_000);
+    return () => window.clearTimeout(t);
+  }, [closed, joinRoom]);
+
   onMessage.current = (m) => {
     if (m.type === "accord?") {
       setRequest(m.recruteur);
@@ -98,7 +106,7 @@ export function VisioCandidat() {
 
   const local = salle.participants.find((p) => p.local);
   const others = salle.participants.filter((p) => !p.local);
-  const down = salle.state === "reconnecting" || salle.state === "disconnected" || salle.state === "error";
+  const down = !closed && (salle.state === "reconnecting" || salle.state === "disconnected" || salle.state === "error");
   return (
     <div className="bt-live">
       <header className="bt-live__bar">
@@ -132,7 +140,11 @@ export function VisioCandidat() {
                   <VideoTile p={others[0]} label={others[0].name} big tone="other" />
                 ) : (
                   <div className="bt-tile bt-tile--big bt-tile--waiting" role="status">
-                    <span className="bt-state__title">{salle.state === "connected" ? "L’entretien commence dès que la personne qui le mène arrive." : "Connexion…"}</span>
+                    <span className="bt-state__title">{closed
+                        ? "La salle s’ouvre quand la personne qui mène l’entretien arrive. Cette page se met à jour toute seule."
+                        : salle.state === "connected"
+                          ? "L’entretien commence dès que la personne qui le mène arrive."
+                          : "Connexion…"}</span>
                   </div>
                 )}
                 <div className="bt-tiles__side">

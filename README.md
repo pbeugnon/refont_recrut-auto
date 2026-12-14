@@ -26,6 +26,14 @@ Groq est la variable d’environnement `GROQ_API_KEY` du projet Vercel (Preview)
 passe sur sa simulation. `.vercelignore` n’envoie ni `.env` ni `data/`. Pour essayer la sortie en local :
 `node scripts/vercel/build.mjs && node scripts/vercel/serve.mjs` (http://localhost:4178).
 
+**Mot de passe du POC.** Avec `POC_MOT_DE_PASSE` (dans `.env` ou les variables du projet Vercel),
+l’appli s’ouvre sur un écran « Accès au POC » et toutes les routes `/api` répondent 401 sans lui :
+Groq, Whisper et LiveKit ne servent plus aux visiteurs de passage. Un cookie HttpOnly garde l’accès
+30 jours ; changer le mot de passe ferme toutes les sessions. Seule la page visio du candidat
+(`/visio/<salle>`) reste ouverte, et le candidat ne peut entrer que dans une salle ouverte par le
+recruteur. Sans la variable, la porte est ouverte (travail en local). Le code des écrans reste
+public : il ne contient que des données fictives. Code : `packages/socle/api/acces.ts`.
+
 ## Écrans
 
 Les écrans de la refonte Speedway (maquette « Speedway — Refonte UX », décembre 2026) remplacent
@@ -347,7 +355,9 @@ LIVEKIT_API_KEY=
 LIVEKIT_API_SECRET=
 ```
 
-Sans ces clés, l’écran reste la démo jouée. Détails : `modules/processing/README.md`.
+Sans ces clés, l’écran reste la démo jouée. Seul le recruteur connecté ouvre une salle (elle reste
+ouverte 15 min à vide) ; le candidat arrivé en avance attend, et sa page se met à jour seule.
+Détails : `modules/processing/README.md`.
 
 **Agenda Outlook du recruteur** (07, Créneaux) : « Connecter mon agenda Outlook » lit les vraies
 disponibilités, et l’entretien choisi est créé dans l’agenda avec le lien de la visio. Il faut
