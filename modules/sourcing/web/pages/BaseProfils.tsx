@@ -33,6 +33,7 @@ import {
   type Situation,
 } from "../../domaine/transverse/search";
 import { dayMonthOrdinal, formatNumber, highlight, plural } from "../../../../packages/socle/domaine/transverse/text";
+import { deName } from "../../../../packages/socle/domaine/beta/format";
 
 // 15 · Base de profils. Every profile known to Speedway: the candidates of every campaign of the
 // store, then the profiles of the Speedway base (data/speedway.db, 36 000 profiles, searched by
@@ -165,7 +166,7 @@ function Preview({ result, onAdded }: { result: Result; onAdded: (campaignId: st
 
   const situation = situationOf(e);
   return (
-    <aside className="bp-preview" aria-label={`Aperçu du profil de ${x.name}`}>
+    <aside className="bp-preview" aria-label={`Aperçu du profil ${deName(x.name)}`}>
       <div className="bp-preview__id">
         <span aria-hidden="true" className="bp-avatar bp-avatar--64">
           {initials(x.name)}

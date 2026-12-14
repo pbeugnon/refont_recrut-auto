@@ -14,6 +14,7 @@ import type { Campaign, Candidate, Intent } from "../../../../packages/socle/dom
 import { useCandidateActions } from "../lib/actions";
 import { readingFor } from "../../domaine/replies";
 import { useSimulateReply } from "../lib/ReplySimulator";
+import { deName } from "../../../../packages/socle/domaine/beta/format";
 
 function snippet(text: string) {
   const body = text.replace(/^Bonjour[^,.]*[,.]\s*/i, "").replace(/^merci pour votre message\.\s*/i, "");
@@ -253,7 +254,7 @@ function Conversation({ c, x }: { c: Campaign; x: Candidate }) {
       ) : (
         <div className="ms-waiting">
           <span className="muted">
-            En attente de la réponse de {first} · {relativeTime(conv.sentAt, "envoyé ")}.
+            En attente de la réponse {deName(first)} · {relativeTime(conv.sentAt, "envoyé ")}.
           </span>
           {/* POC only: lets a demo show the reading without waiting. */}
           <button className="link-btn link-btn--muted" onClick={() => simulate(c.id, x, Date.now())}>

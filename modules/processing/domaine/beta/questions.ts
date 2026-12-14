@@ -4,6 +4,7 @@ import type { Interview, Question } from "../../../../packages/socle/domaine/dat
 import { newId } from "../../../../packages/socle/domaine/ids";
 import type { Campaign, Candidate } from "../../../../packages/socle/domaine/data/types";
 import { techsIn } from "./portrait";
+import { deName } from "../../../../packages/socle/domaine/beta/format";
 
 // The interview trame proposed by the assistant (08), from the portrait and the profile.
 // Used when a candidate picks a slot (07) and when the interviewer asks for the next interview.
@@ -54,14 +55,31 @@ function firstInterview(c: Campaign, x: Candidate): Question[] {
   return list;
 }
 
+/**
+ * What a previous report left open, to be asked again: what does not match first, then what
+ * matches in part, then what is still to check (the verdicts of the assistant's report). Labels
+ * keep their capitals after the first letter (« Spark », « SQL »).
+ */
+const RESERVES = ["Ne correspond pas", "Correspond en partie", "À vérifier"];
 function reservesOf(previous: Interview[]): { label: string; n: number }[] {
-  return previous.flatMap((i) => (i.report?.status === "ready" ? i.report.items : []).filter((it) => it.verdict === "Correspond en partie").map((it) => ({ label: it.label, n: i.n })));
+  const all = previous.flatMap((i) =>
+    (i.report?.status === "ready" ? i.report.items : [])
+      .filter((it) => it.verdict && RESERVES.includes(it.verdict))
+      .map((it) => ({ label: it.label, n: i.n, rank: RESERVES.indexOf(it.verdict!) })),
+  );
+  const seen = new Set<string>();
+  return all
+    .sort((x, y) => x.rank - y.rank || x.n - y.n)
+    .filter((r) => !seen.has(r.label) && !!seen.add(r.label))
+    .map(({ label, n }) => ({ label, n }));
 }
+
+const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
 function secondInterview(previous: Interview[]): Question[] {
   const reserves = reservesOf(previous)
     .slice(0, 2)
-    .map((r) => q(`Lors du premier entretien, nous avons parlé de ${r.label.toLowerCase()}. Pouvez-vous me donner un exemple concret ?`, r.label, `Réserve : ${r.label.toLowerCase()}`));
+    .map((r) => q(`Lors du premier entretien, nous avons parlé ${deName(lowerFirst(r.label))}. Pouvez-vous me donner un exemple concret ?`, r.label, `Réserve : ${lowerFirst(r.label)}`));
   return [
     ...reserves,
     q("Comment travailleriez-vous avec l’équipe en place ?", "Équipe", "Travail avec l’équipe"),
@@ -74,8 +92,8 @@ function secondInterview(previous: Interview[]): Question[] {
 
 function thirdInterview(previous: Interview[]): Question[] {
   const reserve = reservesOf(previous)
-    .slice(-1)
-    .map((r) => q(`Où en êtes-vous sur ${r.label.toLowerCase()}, depuis nos derniers échanges ?`, r.label, `Réserve : ${r.label.toLowerCase()}`));
+    .slice(0, 1)
+    .map((r) => q(`Où en êtes-vous sur ${lowerFirst(r.label)}, depuis nos derniers échanges ?`, r.label, `Réserve : ${lowerFirst(r.label)}`));
   return [
     q("Qu’avez-vous retenu de vos échanges avec l’équipe ?", "Motivation", "Retour sur les échanges"),
     q("Quelle serait votre feuille de route pour les six premiers mois ?", "Projection", "Les six premiers mois"),

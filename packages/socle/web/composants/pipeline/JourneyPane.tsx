@@ -8,6 +8,7 @@ import { formatDayMonthShort, formatTime, formatWhen } from "../../../domaine/da
 import { ScorePill } from "../campaign/bits";
 import { Stepper, type Step } from "./Stepper";
 import { offerPath, stageAction, stageLabel } from "./stage";
+import { deName } from "../../../domaine/beta/format";
 
 const DECISION_LABEL = { next: "Entretien suivant", aside: "Mis·e de côté", end: "Fin de relation", offer: "Passer à l’offre" } as const;
 
@@ -49,7 +50,7 @@ export function JourneyPane({ c, x, extra }: { c: Campaign; x: Candidate; extra?
     status = `${first} est écarté·e du parcours (C).`;
     action = undefined;
   } else if (stage.kind === "none" && x.status === "sent") {
-    status = `En attente de la réponse de ${first}.`;
+    status = `En attente de la réponse ${deName(first)}.`;
     action = { label: "Voir le message", to: `/campagnes/${c.id}/messages/${x.id}` };
   } else if (stage.kind === "none" && reading?.intent === "interested") {
     const lastDecision = interviews[interviews.length - 1]?.decision;
@@ -64,7 +65,7 @@ export function JourneyPane({ c, x, extra }: { c: Campaign; x: Candidate; extra?
     status = reading.summary;
     action = { label: "Lire la réponse", to: `/campagnes/${c.id}/messages/${x.id}` };
   } else if (stage.kind === "slots") {
-    status = `${stage.proposal.slots.length} créneaux proposés : en attente du choix de ${first}.`;
+    status = `${stage.proposal.slots.length} créneaux proposés : en attente du choix ${deName(first)}.`;
   } else if (stage.kind === "interview") {
     status = `Entretien ${stage.interview.n} · ${formatWhen(stage.interview.start)} · avec ${fullName(member(stage.interview.interviewerId))}.`;
   } else if (stage.kind === "decision") {
@@ -80,12 +81,12 @@ export function JourneyPane({ c, x, extra }: { c: Campaign; x: Candidate; extra?
   }
 
   return (
-    <section aria-label={`Parcours de ${x.name}`} className="ap-message dj">
+    <section aria-label={`Parcours ${deName(x.name)}`} className="ap-message dj">
       <div className="ap-message__head">
-        <h2 className="t-section">Parcours de {first}</h2>
+        <h2 className="t-section">Parcours {deName(first)}</h2>
         {x.score && <ScorePill score={x.score} long />}
       </div>
-      <Stepper steps={steps} label={`Parcours de ${x.name}`} />
+      <Stepper steps={steps} label={`Parcours ${deName(x.name)}`} />
 
       <div className="dj-next">
         <p style={{ margin: 0 }}>{status}</p>
@@ -167,7 +168,7 @@ export function JourneyPane({ c, x, extra }: { c: Campaign; x: Candidate; extra?
           <li>
             <span className="dj-dot is-done" aria-hidden="true" />
             <div>
-              <b>Réponse de {first}</b>
+              <b>Réponse {deName(first)}</b>
               <span className="t-note muted"> · {formatWhen(conv.reply.at)}</span>
               <p className="dj-quote">« {conv.reply.text} »</p>
               {reading && <span className="t-note dj-reading">Lecture : {INTENT_LABEL[reading.intent]}</span>}

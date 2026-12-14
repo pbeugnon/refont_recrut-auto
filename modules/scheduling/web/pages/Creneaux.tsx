@@ -15,7 +15,7 @@ import { CURRENT_USER } from "../../../../packages/socle/web/data/user";
 import { useSettings } from "../../../../packages/socle/web/data/settings";
 import { formatDayLong, formatTime, formatTimeShort, nextFollowUp, relativeDay } from "../../../../packages/socle/domaine/dates";
 import { displayTitle } from "../../../../packages/socle/web/composants/portrait/Portrait";
-import { countWord } from "../../../../packages/socle/domaine/beta/format";
+import { countWord, deName } from "../../../../packages/socle/domaine/beta/format";
 import { candidateLink, interviewFromProposal, nextInterviewNumber } from "../../../processing/contrat/web";
 import { OutlookStatus } from "../composants/outlook/OutlookStatus";
 import { useOutlook, useOutlookBusy } from "../lib/outlook/useOutlook";
@@ -393,8 +393,8 @@ function Composer({ c, x, n }: { c: Campaign; x: Candidate; n: 1 | 2 | 3 }) {
     count === 0
       ? `Sélectionnez de 1 à 3 créneaux à proposer à ${first}.`
       : count === 1
-        ? `Le créneau reste réservé ${real ? "dans Speedway" : "dans votre agenda"} jusqu’à la réponse de ${first}. Dès son choix, ${real ? "l’entretien est ajouté à votre agenda Outlook avec le lien de la visio" : "l’invitation Outlook avec le lien de la visio Speedway est envoyée"}.`
-        : `Les ${countWord(count)} créneaux restent réservés ${real ? "dans Speedway" : "dans votre agenda"} jusqu’à la réponse de ${first}. Dès son choix, ${real ? "l’entretien est ajouté à votre agenda Outlook avec le lien de la visio" : "l’invitation Outlook avec le lien de la visio Speedway est envoyée"} et ${
+        ? `Le créneau reste réservé ${real ? "dans Speedway" : "dans votre agenda"} jusqu’à la réponse ${deName(first)}. Dès son choix, ${real ? "l’entretien est ajouté à votre agenda Outlook avec le lien de la visio" : "l’invitation Outlook avec le lien de la visio Speedway est envoyée"}.`
+        : `Les ${countWord(count)} créneaux restent réservés ${real ? "dans Speedway" : "dans votre agenda"} jusqu’à la réponse ${deName(first)}. Dès son choix, ${real ? "l’entretien est ajouté à votre agenda Outlook avec le lien de la visio" : "l’invitation Outlook avec le lien de la visio Speedway est envoyée"} et ${
             count === 2 ? "l’autre créneau est libéré" : "les deux autres créneaux sont libérés"
           }.`;
 

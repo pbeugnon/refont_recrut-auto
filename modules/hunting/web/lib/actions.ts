@@ -4,6 +4,7 @@ import { firstName } from "../../../../packages/socle/domaine/data/campaign";
 import { useStore } from "../../../../packages/socle/web/data/store";
 import type { Campaign, Candidate, Score } from "../../../../packages/socle/domaine/data/types";
 import { newDraft } from "./drafts";
+import { deName } from "../../../../packages/socle/domaine/beta/format";
 
 // Recruiter actions on candidates. They apply at once on screen; the simulated server
 // confirms afterwards (« Instantané » in the system mockup).
@@ -20,7 +21,7 @@ export function useCandidateActions(campaign: Campaign | undefined) {
     (x: Candidate) => {
       dispatch({ type: "removeCandidate", campaignId, candidateId: x.id });
       toast({
-        text: `Profil de ${x.name} retiré du projet.`,
+        text: `Profil ${deName(x.name)} retiré du projet.`,
         action: { label: "Annuler", onClick: () => dispatch({ type: "restoreCandidate", campaignId, candidateId: x.id }) },
       });
     },
@@ -31,7 +32,7 @@ export function useCandidateActions(campaign: Campaign | undefined) {
     (x: Candidate) => {
       dispatch({ type: "restoreCandidate", campaignId, candidateId: x.id });
       toast({
-        text: `Profil de ${x.name} réintégré au projet.`,
+        text: `Profil ${deName(x.name)} réintégré au projet.`,
         action: { label: "Annuler", onClick: () => dispatch({ type: "removeCandidate", campaignId, candidateId: x.id }) },
       });
     },

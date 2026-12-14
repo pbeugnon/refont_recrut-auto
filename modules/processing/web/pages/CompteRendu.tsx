@@ -17,7 +17,7 @@ import { fullName, member, memberInitials } from "../../../../packages/socle/dom
 import type { Campaign, Candidate } from "../../../../packages/socle/domaine/data/types";
 import { useCandidateActions } from "../../../hunting/contrat/web";
 import { formatDayLong, formatDayMonth, formatTime, relativeDay } from "../../../../packages/socle/domaine/dates";
-import { endedAt } from "../../../../packages/socle/domaine/beta/format";
+import { endedAt, deName } from "../../../../packages/socle/domaine/beta/format";
 import { useInterviewContext, useReportWriter } from "../lib/beta/interviews";
 import { journeySteps } from "../lib/beta/journey";
 import { reportFromNotes } from "../../domaine/beta/script";
@@ -247,7 +247,7 @@ function Report({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
               Entretien {i.n} · {formatDayLong(i.start)} · {minutes} min · avec {fullName(interviewer)}
             </span>
           </div>
-          <Stepper steps={journeySteps(pipeline, x)} label={`Parcours de ${first}`} />
+          <Stepper steps={journeySteps(pipeline, x)} label={`Parcours ${deName(first)}`} />
         </header>
 
         <main className="bt-split">

@@ -5,6 +5,7 @@ import type { Campaign, Candidate } from "../../../domaine/data/types";
 import { profileOf, type Profile } from "../../../domaine/profiles";
 import { Avatar } from "../campaign/bits";
 import { IconCheck, IconExternal } from "../Icons";
+import { deName } from "../../../domaine/beta/format";
 
 // ---------- Correspondence with the portrait ----------
 type Verdict = "ok" | "partial" | "na";
@@ -144,7 +145,7 @@ export function ProfilePane({
   };
 
   return (
-    <section ref={scroller} aria-label={`Profil de ${x.name}`} className="ap-profile" onScroll={onScroll}>
+    <section ref={scroller} aria-label={`Profil ${deName(x.name)}`} className="ap-profile" onScroll={onScroll}>
       <div className="ap-profile__head">
         <div className="ap-id">
           <Avatar name={x.name} size={80} />

@@ -12,7 +12,7 @@ import { newId } from "../../../../packages/socle/web/data/store";
 import { fullName, member } from "../../../../packages/socle/domaine/data/team";
 import type { Campaign, Candidate } from "../../../../packages/socle/domaine/data/types";
 import { formatDayLong } from "../../../../packages/socle/domaine/dates";
-import { replyBody, slotRange } from "../../../../packages/socle/domaine/beta/format";
+import { replyBody, slotRange, deName } from "../../../../packages/socle/domaine/beta/format";
 import { useInterviewContext } from "../lib/beta/interviews";
 import { DECISION_LABEL, journeySteps } from "../lib/beta/journey";
 import { toVerify, verifiedOnProfile } from "../../domaine/beta/portrait";
@@ -176,7 +176,7 @@ function Prep({ i, c, x, previous }: { i: Interview; c: Campaign; x: Candidate; 
               </Link>
             )}
           </div>
-          <Stepper steps={journeySteps(pipeline, x)} label={`Parcours de ${first}`} />
+          <Stepper steps={journeySteps(pipeline, x)} label={`Parcours ${deName(first)}`} />
         </header>
 
         <main className="bt-scroll">

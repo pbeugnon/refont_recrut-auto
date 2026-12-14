@@ -11,7 +11,7 @@ import type { Campaign, Candidate } from "../../../../packages/socle/domaine/dat
 import { CURRENT_USER } from "../../../../packages/socle/web/data/user";
 import { initials } from "../../../scoring/contrat";
 import { formatTime } from "../../../../packages/socle/domaine/dates";
-import { mmss } from "../../../../packages/socle/domaine/beta/format";
+import { mmss, deName } from "../../../../packages/socle/domaine/beta/format";
 import { useInterviewContext } from "../lib/beta/interviews";
 import { buildReport, interviewScript, reportFromNotes } from "../../domaine/beta/script";
 import { useLiveEngine } from "../lib/beta/useLiveEngine";
@@ -207,7 +207,7 @@ function Live({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
   const link = room ? candidateLink(window.location.origin, room) : "";
   const copyLink = () => {
     void navigator.clipboard?.writeText(link).then(
-      () => toast({ text: `Lien de ${first} copié.` }),
+      () => toast({ text: `Lien ${deName(first)} copié.` }),
       () => toast({ text: "Copie impossible : sélectionnez le lien." }),
     );
   };
@@ -299,7 +299,7 @@ function Live({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
         <VideoTile p={candidate} label={x.name} big tone="candidate" />
       ) : (
         <div className="bt-tile bt-tile--big bt-tile--waiting" role="status">
-          <span className="bt-state__title">{salle.state === "connecting" || !room ? "Ouverture de la salle…" : `En attente de ${first}`}</span>
+          <span className="bt-state__title">{salle.state === "connecting" || !room ? "Ouverture de la salle…" : `En attente ${deName(first)}`}</span>
           {room && salle.state === "connected" && (
             <span className="t-note">Envoyez-lui son lien : la visio s’ouvre dans son navigateur, sans compte ni installation.</span>
           )}
@@ -374,7 +374,7 @@ function Live({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
         </button>
         {real && room ? (
           <span className="t-note muted bt-link-copy">
-            Visio Speedway · lien de {first} :<code>{link}</code>
+            Visio Speedway · lien {deName(first)} :<code>{link}</code>
             <button className="link-btn bt-inline-link" onClick={copyLink}>
               Copier le lien
             </button>
@@ -406,18 +406,18 @@ function Live({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
           <aside className="bt-live__side" aria-labelledby="bt-consent">
             <div className="bt-consent">
               <h1 className="h-sub" id="bt-consent">
-                Demander l’accord de {first} pour l’enregistrement
+                Demander l’accord {deName(first)} pour l’enregistrement
               </h1>
               <p className="muted" style={{ margin: 0 }}>
                 Speedway enregistre et transcrit l’entretien. L’enregistrement sert uniquement au compte rendu de cet entretien. Rien n’est enregistré
-                avant l’accord de {first}.
+                avant l’accord {deName(first)}.
               </p>
               {consent === "none" ? (
                 <>
                   <button className="btn btn--primary" onClick={askConsent} disabled={mode === undefined || (real && !candidate)}>
-                    Demander l’accord de {first}
+                    Demander l’accord {deName(first)}
                   </button>
-                  {real && !candidate && <span className="t-note muted">La demande s’affichera dans la page de {first} dès son arrivée dans la salle.</span>}
+                  {real && !candidate && <span className="t-note muted">La demande s’affichera dans la page {deName(first)} dès son arrivée dans la salle.</span>}
                 </>
               ) : (
                 <div className="bt-consent__wait" role="status">
@@ -436,7 +436,7 @@ function Live({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
                   ) : (
                     <>
                       {/* Demo only: the candidate's answer. */}
-                      <span className="t-note muted">Démo : réponse de {first}</span>
+                      <span className="t-note muted">Démo : réponse {deName(first)}</span>
                       <div className="bt-actions">
                         <button className="btn btn--secondary btn--small" onClick={accept}>
                           {first} accepte

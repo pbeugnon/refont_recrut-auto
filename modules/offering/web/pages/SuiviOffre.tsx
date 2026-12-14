@@ -16,6 +16,7 @@ import { dayDiff } from "../../../../packages/socle/domaine/dates";
 import { useOfferActions } from "../lib/omega/actions";
 import { dayMonth, deadlinePhrase, historyMoment, isoLong } from "../../domaine/omega/format";
 import { RECRUITER, currentSignerIndex, demoAnswer, letterOf, offerSteps, signedCount, suggestsAside, useOfferData, type OfferData } from "../lib/omega/offer";
+import { deName } from "../../../../packages/socle/domaine/beta/format";
 
 // 13 · Offre envoyée · décision et signature. Journey in steps; porte 3: accepted → electronic
 // signature → hire; refused → set aside or end of the relation. The candidate's answer is read by
@@ -77,7 +78,7 @@ function Waiting({ d, actions }: { d: OfferData; actions: Actions }) {
   return (
     <section className="om-card" aria-labelledby="om-wait-title">
       <h2 id="om-wait-title" className="h-sub">
-        En attente de la réponse de {first}
+        En attente de la réponse {deName(first)}
       </h2>
       <span className="muted">
         Envoyée par e-mail le {offer.sentAt ? dayMonth(offer.sentAt) : "—"}
@@ -99,7 +100,7 @@ function Waiting({ d, actions }: { d: OfferData; actions: Actions }) {
 
 function ReadingPending({ first, text }: { first: string; text: string }) {
   return (
-    <section className="reading-card om-reading" role="status" aria-label={`Réponse de ${first}, lecture en cours`}>
+    <section className="reading-card om-reading" role="status" aria-label={`Réponse ${deName(first)}, lecture en cours`}>
       <div className="reading-card__kicker">
         <span aria-hidden="true" className="avatar-r avatar-r--28">
           r

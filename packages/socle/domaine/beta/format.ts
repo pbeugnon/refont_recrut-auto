@@ -66,3 +66,8 @@ export function splitSummary(summary: string, emphasis?: string): { before: stri
   if (i === -1) return { before: "", bold: summary, after: "" };
   return { before: "", bold: summary.slice(0, i + 1), after: summary.slice(i + 1) };
 }
+
+/** « d’Inès », « de Sarah »: the elision before a first name or a full name. */
+export function deName(name: string): string {
+  return /^[aeiouyàâäéèêëîïôöùûü]/iu.test(name) ? `d’${name}` : `de ${name}`;
+}
