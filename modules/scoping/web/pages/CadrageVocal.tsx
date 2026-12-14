@@ -35,7 +35,7 @@ import {
 } from "../composants/voice/parts";
 import { recognitionAvailable, requestMicrophone, useSpeechRecognition, useSpeechSynthesis, type HeardSnapshot } from "../composants/voice/speech";
 import { useEarChoice, useWhisperEar } from "../composants/voice/useWhisperEar";
-import { captureSupported } from "../../domaine/voice/whisper";
+import { captureSupported } from "../../../../packages/socle/domaine/voix/whisper";
 import {
   MISHEARD_LEAD,
   OPENER,

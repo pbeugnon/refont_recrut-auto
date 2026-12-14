@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { MeetingPerson } from "../../../domaine/data/meeting";
-import { captureSupported, whisperAvailable } from "../../../domaine/voice/whisper";
+import { captureSupported, whisperAvailable } from "../../../../../packages/socle/domaine/voix/whisper";
 
 // Speedway 01c · « Réunion en direct (test) »: who is in the meeting, then the recording starts on this
 // computer's microphone. The names help the transcript (Whisper spells them right) and name who speaks;

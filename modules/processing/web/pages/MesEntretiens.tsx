@@ -219,7 +219,7 @@ function Detail({ r }: { r: Row }) {
           <Lead r={r} />
         ) : (
           <span className="muted">
-            {r.x.role} · {r.x.company} · entretien {r.i.n} · <b className="ink">{slotRange(r.i.start, r.i.minutes)}</b> · Microsoft Teams · avec {fullName(RECRUITER)}
+            {r.x.role} · {r.x.company} · entretien {r.i.n} · <b className="ink">{slotRange(r.i.start, r.i.minutes)}</b> · Visio Speedway · avec {fullName(RECRUITER)}
           </span>
         )}
       </div>

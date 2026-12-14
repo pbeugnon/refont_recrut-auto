@@ -255,8 +255,8 @@ Chacun se construit ainsi son propre entretien de cadrage.
 L’écran vocal (`CadrageVocal.tsx`) envoie chaque réponse dite à la **même conversation** que l’écrit.
 Avec une clé Groq, il écoute par **Whisper** (`whisper-large-v3`) :
 
-- le micro est capté dans la page (`modules/scoping/domaine/voice/whisper.ts`, worklet 16 kHz) ; une détection de fin
-  de parole (`modules/scoping/domaine/voice/vad.ts` : énergie + voisement, 1,2 s de silence, 300 ms gardées avant) coupe
+- le micro est capté dans la page (`packages/socle/domaine/voix/whisper.ts`, worklet 16 kHz) ; une détection de fin
+  de parole (`packages/socle/domaine/voix/vad.ts` : énergie + voisement, 1,2 s de silence, 300 ms gardées avant) coupe
   les tours ; chaque tour part en WAV sur `POST /api/voix/transcrire` (`modules/scoping/api/voix.ts`), avec le
   vocabulaire de la campagne en amorce ; l’audio n’est **ni écrit ni journalisé** ;
 - pendant que l’assistant parle, seule une voix nettement au-dessus de la sienne coupe la parole ; si
@@ -331,6 +331,23 @@ valeurs copiées **mot pour mot** du message (REC-212) : une valeur reformulée 
 Sans clé, ou si Groq ne répond pas, le chat repasse sur la simulation locale (`mockTransport`).
 `#erreur` et les questions posées depuis l’écran 02 restent simulés. Les autres textes de l’assistant
 (brouillons, lecture des réponses, comptes rendus, lettre d’offre) sont encore simulés.
+
+## Visio Speedway (entretien, 08b)
+
+L’entretien a lieu dans une salle vidéo de Speedway (LiveKit), plus dans Teams. Le recruteur
+copie le lien du candidat depuis l’écran d’entretien ; le candidat rejoint depuis son navigateur,
+sans compte, et répond lui-même à la demande d’enregistrement. Chaque participant est transcrit sur
+sa propre piste (Whisper), puis Groq écrit le compte rendu depuis la transcription.
+
+Pour l’activer, dans `.env` (et dans les variables du projet Vercel) :
+
+```
+LIVEKIT_URL=wss://<projet>.livekit.cloud
+LIVEKIT_API_KEY=
+LIVEKIT_API_SECRET=
+```
+
+Sans ces clés, l’écran reste la démo jouée. Détails : `modules/processing/README.md`.
 
 ## Règles produit respectées
 

@@ -103,7 +103,7 @@ function Waiting({ c, x, p }: { c: Campaign; x: Candidate; p: SlotProposal }) {
     const chosen = [...p.slots].sort((a, b) => a - b).find((s) => s > Date.now()) ?? p.slots[0];
     const interview = interviewFromProposal(pipeline, p, chosen, c, x);
     dispatchPipeline({ type: "proposalAccept", id: p.id, chosen, interview });
-    toast({ text: `${first} a choisi ${slotLine(chosen)}. L’invitation Outlook avec le lien Teams est envoyée.` });
+    toast({ text: `${first} a choisi ${slotLine(chosen)}. L’invitation Outlook avec le lien de la visio Speedway est envoyée.` });
     navigate(`/entretiens/${interview.id}`);
   };
 
@@ -175,7 +175,7 @@ function Chosen({ c, x, n }: { c: Campaign; x: Candidate; n: number }) {
             {done ? `L’entretien a eu lieu ${formatDayLong(interview.start)}.` : `${first} a choisi ${slotLine(interview.start)}.`}
           </span>
           <span className="t-note muted">
-            {done ? `Avec ${fullName(member(interview.interviewerId))}.` : `L’invitation Outlook avec le lien Teams est envoyée. Avec ${fullName(member(interview.interviewerId))}.`}
+            {done ? `Avec ${fullName(member(interview.interviewerId))}.` : `L’invitation Outlook avec le lien de la visio Speedway est envoyée. Avec ${fullName(member(interview.interviewerId))}.`}
           </span>
           <Link className="btn btn--primary btn--small" to={done ? `/entretiens/${interview.id}/compte-rendu` : `/entretiens/${interview.id}`}>
             {done ? "Voir le compte rendu" : "Préparer l’entretien"}
@@ -338,8 +338,8 @@ function Composer({ c, x, n }: { c: Campaign; x: Candidate; n: 1 | 2 | 3 }) {
     count === 0
       ? `Sélectionnez de 1 à 3 créneaux à proposer à ${first}.`
       : count === 1
-        ? `Le créneau reste réservé dans votre agenda jusqu’à la réponse de ${first}. Dès son choix, l’invitation Outlook avec le lien Teams est envoyée.`
-        : `Les ${countWord(count)} créneaux restent réservés dans votre agenda jusqu’à la réponse de ${first}. Dès son choix, l’invitation Outlook avec le lien Teams est envoyée et ${
+        ? `Le créneau reste réservé dans votre agenda jusqu’à la réponse de ${first}. Dès son choix, l’invitation Outlook avec le lien de la visio Speedway est envoyée.`
+        : `Les ${countWord(count)} créneaux restent réservés dans votre agenda jusqu’à la réponse de ${first}. Dès son choix, l’invitation Outlook avec le lien de la visio Speedway est envoyée et ${
             count === 2 ? "l’autre créneau est libéré" : "les deux autres créneaux sont libérés"
           }.`;
 
@@ -413,7 +413,7 @@ function Composer({ c, x, n }: { c: Campaign; x: Candidate; n: 1 | 2 | 3 }) {
             )}
           </div>
           <span className="t-note muted bt-full">
-            {minutes === 60 ? "1 heure" : `${minutes} minutes`} · Microsoft Teams ·{" "}
+            {minutes === 60 ? "1 heure" : `${minutes} minutes`} · Visio Speedway ·{" "}
             {ownOnly ? "seuls les créneaux libres dans votre agenda sont affichés" : "seuls les créneaux libres pour tous les participants sont affichés"}
           </span>
         </div>

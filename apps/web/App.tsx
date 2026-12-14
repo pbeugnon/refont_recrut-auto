@@ -19,6 +19,7 @@ import { AReprendre } from "../../modules/farming/web/pages/AReprendre";
 import { CompteRendu } from "../../modules/processing/web/pages/CompteRendu";
 import { Creneaux } from "../../modules/scheduling/web/pages/Creneaux";
 import { EntretienLive } from "../../modules/processing/web/pages/EntretienLive";
+import { VisioCandidat } from "../../modules/processing/web/pages/VisioCandidat";
 import { EntretienPrep } from "../../modules/processing/web/pages/EntretienPrep";
 import { MesEntretiens } from "../../modules/processing/web/pages/MesEntretiens";
 import { Offre } from "../../modules/offering/web/pages/Offre";
@@ -125,6 +126,8 @@ export function App() {
           <Route path="/entretiens/:interviewId" element={<EntretienPrep />} />
           <Route path="/entretiens/:interviewId/en-cours" element={<EntretienLive />} />
           <Route path="/entretiens/:interviewId/compte-rendu" element={<CompteRendu />} />
+          {/* The candidate's page of the video room, opened from the recruiter's link (no account). */}
+          <Route path="/visio/:salle" element={<VisioCandidat />} />
           <Route path="/mes-entretiens" element={<MesEntretiens />} />
           <Route path="/mes-entretiens/:interviewId" element={<MesEntretiens />} />
           <Route path="/a-reprendre" element={<AReprendre />} />

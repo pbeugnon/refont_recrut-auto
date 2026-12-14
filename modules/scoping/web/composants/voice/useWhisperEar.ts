@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { captureSupported, whisperAvailable, WhisperListener, type ListenerHandlers } from "../../../domaine/voice/whisper";
+import { captureSupported, whisperAvailable, WhisperListener, type ListenerHandlers } from "../../../../../packages/socle/domaine/voix/whisper";
 
 // The voice version of 01 listens through Whisper (lib/voice/whisper.ts) when the dev server has a
 // Groq key and the page can capture the microphone; otherwise through the browser's own

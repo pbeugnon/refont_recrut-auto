@@ -2,7 +2,7 @@
 
 Mener l’entretien : préparation, entretien en direct, compte rendu et décision.
 
-**État : à construire.** Propriétaire : un développeur à 100 % (voir `CODEOWNERS`).
+**État : visio Speedway et compte rendu réels (14/12) ; décision et événement à construire.** Propriétaire : un développeur à 100 % (voir `CODEOWNERS`).
 
 ## Ce que contient le module
 
@@ -13,19 +13,34 @@ Mener l’entretien : préparation, entretien en direct, compte rendu et décisi
 | `api/` | les routes de l’étape | `apps/api/routes.ts` |
 | `contrat/` | ce que les autres modules ont le droit d’utiliser : `index.ts` (types, fonctions pures), `web.ts` (composants, réservé aux fronts) | les autres modules |
 
-Écrans : `/entretiens/:id` (préparation, en cours, compte rendu), `/mes-entretiens`.
+Écrans : `/entretiens/:id` (préparation, en cours, compte rendu), `/mes-entretiens`, et `/visio/:salle`, la page du candidat (sans compte).
 
-API : `/api/processing` : squelette qui répond déjà `GET /api/processing/etat` (ce qui est simulé, ce qui reste à faire) et 501 sur toute autre route (`api/index.ts`).
+API : `/api/processing` (`api/index.ts`)
+
+- `GET /visio/etat` → `{ visio }` : le serveur a-t-il les clés LiveKit ;
+- `POST /visio/jeton { salle, nom, role }` → `{ url, jeton }` : jeton d’accès LiveKit (JWT HS256 signé avec `LIVEKIT_API_SECRET`, 3 h, une salle) ;
+- `POST /compte-rendu { candidat, poste, questions, transcript, notes }` → `{ report, covered }` : le compte rendu écrit par Groq depuis la transcription ; chaque rubrique renvoie au passage `mm:ss` qui l’appuie ;
+- `GET /etat` : ce qui est construit, ce qui reste simulé.
+
+## Visio Speedway (08b)
+
+- **Salle** : une salle LiveKit par entretien. Son nom (`spw-<entretien>-<16 caractères au hasard>`, `domaine/visio/salle.ts`) est la seule clé du lien du candidat : jamais son nom.
+- **Le candidat** ouvre `/visio/<salle>`, donne son nom, rejoint depuis son navigateur. La demande d’accord s’affiche **dans sa page** ; il accepte ou refuse lui-même (message sur le canal de données de la salle). Rien n’est transcrit avant.
+- **Transcription** : un écouteur Whisper par participant, sur sa propre piste audio (`web/lib/visio/useTranscription.ts` → `/api/voix`). Chaque phrase sait donc qui l’a dite. Le son n’est pas conservé, LiveKit n’enregistre rien.
+- **Fin** : « Terminer l’entretien » envoie la transcription à `/compte-rendu` ; sans réponse de Groq, le compte rendu est écrit depuis la trame cochée et les notes.
+- **Sans clés LiveKit** (`LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` absents), l’écran reste la démo jouée par le script.
+- `livekit-client` n’est chargé qu’à l’ouverture d’une salle (morceau à part du build).
+
+Limites du POC : l’application n’a pas de connexion, donc n’importe qui peut demander un jeton pour une salle dont il connaît le nom ; les vrais entretiens se testent en local ou derrière une connexion, jamais sur la production publique. La trame se coche à la main pendant un vrai entretien ; le compte rendu retrouve ensuite les sujets abordés.
 
 ## Aujourd’hui simulé dans le front
 
-- l’entretien en direct est joué par un script (`domaine/beta/script.ts`, `web/lib/beta/useLiveEngine.ts`)
-- le compte rendu est écrit d’avance
+- sans clés LiveKit, l’entretien en direct est joué par un script (`domaine/beta/script.ts`, `web/lib/beta/useLiveEngine.ts`) et son compte rendu est écrit d’avance
 
 ## À construire
 
-- transcrire l’entretien réel
-- rédiger le compte rendu et la décision
+- enregistrer la décision côté serveur
+- l’invitation Outlook avec le lien de la salle (étape Scheduling)
 
 Événement publié : « entretien conclu » (lu par Offering). Les événements ne sont pas encore câblés : aujourd’hui les étapes se passent la main par l’état partagé du socle (`packages/socle/web/data/`). Voir `docs/ARCHITECTURE.md`.
 

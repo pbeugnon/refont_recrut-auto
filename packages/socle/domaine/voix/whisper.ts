@@ -1,4 +1,5 @@
-// Listening through Whisper (voice version of 01): the microphone is captured in the page, an
+// Listening through Whisper (voice version of 01, live meeting 01d, interview 08b): the microphone,
+// or an audio stream the page already has (a participant of the video room), is captured, an
 // end-of-turn detector (vad.ts) cuts what the recruiter says into turns, and each turn is sent as a
 // WAV to /api/voix/transcrire (server/voix.ts → Groq whisper-large-v3). The page then hands the text
 // to the same conversation as the written version (useScopingChat.send).
@@ -93,6 +94,8 @@ export class WhisperListener {
   lexicon = "";
   private ctx: AudioContext | null = null;
   private stream: MediaStream | null = null;
+  /** The stream was given by the page: it is not ours to stop. */
+  private borrowed = false;
   private node: AudioWorkletNode | null = null;
   private vad: Vad;
   private t = 0;
@@ -108,14 +111,20 @@ export class WhisperListener {
     this.vad = createVad(vad);
   }
 
-  /** Opens the microphone. Resolves false (after onError) when it cannot listen. */
-  async start(): Promise<boolean> {
+  /**
+   * Opens the microphone, or listens to `source` (a remote participant’s audio, already played by
+   * the page). Resolves false (after onError) when it cannot listen.
+   */
+  async start(source?: MediaStream): Promise<boolean> {
     if (this.ctx) return true;
     if (!captureSupported()) {
       this.handlers.onError("unsupported");
       return false;
     }
-    try {
+    if (source) {
+      this.stream = source;
+      this.borrowed = true;
+    } else try {
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
       });
@@ -125,7 +134,7 @@ export class WhisperListener {
       return false;
     }
     if (this.disposed) {
-      this.stream.getTracks().forEach((track) => track.stop());
+      if (!this.borrowed) this.stream.getTracks().forEach((track) => track.stop());
       return false;
     }
     try {
@@ -182,8 +191,9 @@ export class WhisperListener {
     if (this.node) this.node.port.onmessage = null;
     this.node?.disconnect();
     this.node = null;
-    this.stream?.getTracks().forEach((track) => track.stop());
+    if (!this.borrowed) this.stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
+    this.borrowed = false;
     void this.ctx?.close().catch(() => {});
     this.ctx = null;
     this.turn = null;

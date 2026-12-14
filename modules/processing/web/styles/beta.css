@@ -906,6 +906,40 @@
 .bt-tile--big {
   background: var(--bt-video);
 }
+.bt-tile--video {
+  overflow: hidden;
+}
+.bt-tile__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.bt-tile__video.is-mirror {
+  transform: scaleX(-1);
+}
+.bt-tile--waiting {
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  color: var(--color-paper);
+  text-align: center;
+}
+.bt-link-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.bt-link-copy code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: var(--text-note);
+  word-break: break-all;
+}
 .bt-tile.is-speaking {
   box-shadow: inset 0 0 0 3px var(--bt-rec);
 }
@@ -1336,4 +1370,36 @@
   .bt-me-upcoming {
     flex-basis: 100%;
   }
+}
+
+/* Candidate page of the video room (/visio/<salle>) */
+.vc-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: var(--color-linen);
+}
+.vc-card {
+  width: min(440px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border-radius: var(--space-3);
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+}
+.vc-card .h-sub,
+.vc-card p {
+  margin: 0;
+}
+.vc-card .btn {
+  align-self: flex-start;
+  min-height: 44px;
+}
+.vc-label {
+  font-weight: 600;
 }

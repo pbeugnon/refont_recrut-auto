@@ -87,6 +87,8 @@ export interface Interview extends CandidateRef {
   consentAt?: number;
   /** Candidate refused the recording (États Beta). */
   consentRefused?: boolean;
+  /** The Speedway video room (08b): its name is the key of the candidate’s link. */
+  salle?: string;
   durationMin?: number;
   transcript: TranscriptLine[];
   report?: InterviewReport;

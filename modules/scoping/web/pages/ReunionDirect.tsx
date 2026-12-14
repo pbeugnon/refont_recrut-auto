@@ -12,7 +12,7 @@ import { mergeNotes } from "../../domaine/reunion/liveNotes";
 import { inAbout, readRest, requestNotes } from "../../domaine/reunion/notesClient";
 import { consentSentence } from "../../domaine/reunion/text";
 import { useRecordingClock } from "../lib/reunion/useRecordingClock";
-import { WhisperListener, type ListenerError } from "../../domaine/voice/whisper";
+import { WhisperListener, type ListenerError } from "../../../../packages/socle/domaine/voix/whisper";
 
 // Speedway 01d · a real scoping meeting, recorded live (test of 06/12). The microphone of this
 // computer hears the room; each sentence is cut at the end of a turn (lib/voice/vad.ts) and written by

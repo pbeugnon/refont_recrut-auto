@@ -32,12 +32,13 @@ export function apiRoutes(env: Record<string, string | undefined>): Record<strin
     voix: voixHandler({ apiKey: env.GROQ_API_KEY, model: env.GROQ_WHISPER_MODEL || "whisper-large-v3", spareModel: env.GROQ_WHISPER_SPARE_MODEL || "whisper-large-v3-turbo" }),
     // Sourcing: the fictitious base (data/speedway.db, read-only) and the advice on the filters.
     base: baseHandler(groq),
-    // The six stages to build: each answers GET /etat already.
+    // The stages to build: each answers GET /etat already.
     scoring: scoringHandler(),
     hunting: huntingHandler(),
     farming: farmingHandler(),
     scheduling: schedulingHandler(),
-    processing: processingHandler(),
+    // Processing: the Speedway video room (LiveKit) and the report of a real interview.
+    processing: processingHandler({ groq, livekit: { url: env.LIVEKIT_URL, apiKey: env.LIVEKIT_API_KEY, apiSecret: env.LIVEKIT_API_SECRET } }),
     offering: offeringHandler(),
   };
 }
