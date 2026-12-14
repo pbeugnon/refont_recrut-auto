@@ -187,13 +187,39 @@ export interface SlotQuery {
   page: number;
   booked: Busy[];
   now?: number;
+  /**
+   * The recruiter's real Outlook calendar, when connected: the slots are then the hours of
+   * OUTLOOK_HOURS left free in it (and by the POC's bookings), instead of the simulated pattern.
+   * The other members' calendars stay simulated in the POC (fictitious people).
+   */
+  outlookBusy?: Busy[];
 }
+
+/** Hours offered when the real calendar is read. */
+export const OUTLOOK_HOURS: [number, number][] = [
+  [9, 0],
+  [10, 0],
+  [11, 0],
+  [14, 0],
+  [15, 0],
+  [16, 30],
+  [17, 30],
+];
 
 /** Free slots common to every person read, for the five days of the page. */
 export function freeSlots(q: SlotQuery): DaySlots[] {
   const now = q.now ?? Date.now();
   const key = [...q.people].sort().join("+");
   const full = q.people.some((id) => fullyBooked(id, q.campaignId, q.page));
+  if (q.outlookBusy) {
+    const busy = [...q.booked, ...q.outlookBusy];
+    return weekDays(q.page, now).map((day) => ({
+      day,
+      slots: OUTLOOK_HOURS.map(([h, m]) => day + (h * 60 + m) * MIN)
+        .filter((s) => s > now + LEAD)
+        .filter((s) => !busy.some((b) => s < b.end && s + q.minutes * MIN > b.start)),
+    }));
+  }
   return weekDays(q.page, now).map((day) => {
     if (full) return { day, slots: [] };
     const d = new Date(day);

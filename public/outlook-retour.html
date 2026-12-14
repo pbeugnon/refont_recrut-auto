@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Connexion à Outlook · Speedway</title>
+    <meta name="robots" content="noindex" />
+  </head>
+  <body style="font-family: system-ui, sans-serif; padding: 24px">
+    <p>Connexion à Outlook… Cette fenêtre se ferme toute seule.</p>
+    <script>
+      // Microsoft sends the recruiter back here (redirect URI of the app registration). The page
+      // hands the answer (?code=…&state=… or ?error=…) to the Speedway window that opened it, on
+      // the same site only, then closes. BroadcastChannel, because Microsoft's sign-in pages cut
+      // the link to window.opener (Cross-Origin-Opener-Policy).
+      var message = { type: "speedway-outlook", search: window.location.search };
+      try {
+        var channel = new BroadcastChannel("speedway-outlook");
+        channel.postMessage(message);
+        channel.close();
+      } catch (e) {}
+      try {
+        if (window.opener) window.opener.postMessage(message, window.location.origin);
+      } catch (e) {}
+      setTimeout(function () { window.close(); }, 300);
+    </script>
+  </body>
+</html>

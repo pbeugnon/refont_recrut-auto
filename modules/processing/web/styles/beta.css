@@ -1403,3 +1403,18 @@
 .vc-label {
   font-weight: 600;
 }
+
+/* Outlook calendar status, in the bar of 07 (Créneaux) */
+.ol-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.ol-status__btn {
+  min-height: 44px;
+  padding: 0 var(--space-1);
+}
+.ol-status__connect {
+  min-height: 44px;
+}

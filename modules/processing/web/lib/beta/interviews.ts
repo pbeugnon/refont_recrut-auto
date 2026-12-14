@@ -8,6 +8,7 @@ import { useStore } from "../../../../../packages/socle/web/data/store";
 import { member, type TeamMember } from "../../../../../packages/socle/domaine/data/team";
 import type { Campaign, Candidate } from "../../../../../packages/socle/domaine/data/types";
 import { generateQuestions } from "../../../domaine/beta/questions";
+import { newRoomName } from "../../../domaine/visio/salle";
 import { RECRUITER_ID } from "../../../../scheduling/contrat";
 
 // Shared data access and actions for the interview screens (07 → 09b).
@@ -58,6 +59,8 @@ export function interviewFromProposal(pipeline: PipelineState, p: SlotProposal, 
     questions: generateQuestions(c, x, p.n, previous),
     notes: "",
     transcript: [],
+    // The video room exists from the booking: its link goes in the Outlook event (07).
+    salle: newRoomName(id),
   };
 }
 

@@ -16,7 +16,10 @@ import { useSettings } from "../../../../packages/socle/web/data/settings";
 import { formatDayLong, formatTime, formatTimeShort, nextFollowUp, relativeDay } from "../../../../packages/socle/domaine/dates";
 import { displayTitle } from "../../../../packages/socle/web/composants/portrait/Portrait";
 import { countWord } from "../../../../packages/socle/domaine/beta/format";
-import { interviewFromProposal, nextInterviewNumber } from "../../../processing/contrat/web";
+import { candidateLink, interviewFromProposal, nextInterviewNumber } from "../../../processing/contrat/web";
+import { OutlookStatus } from "../composants/outlook/OutlookStatus";
+import { useOutlook, useOutlookBusy } from "../lib/outlook/useOutlook";
+import { createInterviewEvent, OutlookExpired } from "../lib/outlook/graph";
 import { paragraphText, slotLine, slotMessage } from "../../domaine/beta/message";
 import {
   RECRUITER_ID,
@@ -30,6 +33,7 @@ import {
   freeSlots,
   interviewMinutes,
   parseWishes,
+  weekDays,
   wishTag,
 } from "../../domaine/beta/slots";
 
@@ -38,6 +42,8 @@ import {
 
 const MAX_SLOTS = 3;
 
+const escapeHtml = (t: string) => t.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
+
 function Bar({ c, x }: { c: Campaign; x: Candidate }) {
   return (
     <>
@@ -45,7 +51,7 @@ function Bar({ c, x }: { c: Campaign; x: Candidate }) {
         <IconBack /> {displayTitle(c.title) ?? "Sans titre"} · Messages
       </Link>
       <span style={{ flex: 1 }} />
-      <span className="t-note muted">Agenda Outlook synchronisé il y a 1 min</span>
+      <OutlookStatus />
     </>
   );
 }
@@ -99,11 +105,38 @@ function Waiting({ c, x, p }: { c: Campaign; x: Candidate; p: SlotProposal }) {
     });
   };
 
-  const simulateChoice = () => {
+  const outlook = useOutlook();
+  const simulateChoice = async () => {
     const chosen = [...p.slots].sort((a, b) => a - b).find((s) => s > Date.now()) ?? p.slots[0];
     const interview = interviewFromProposal(pipeline, p, chosen, c, x);
     dispatchPipeline({ type: "proposalAccept", id: p.id, chosen, interview });
-    toast({ text: `${first} a choisi ${slotLine(chosen)}. L’invitation Outlook avec le lien de la visio Speedway est envoyée.` });
+    if (!outlook.session || !interview.salle) {
+      toast({ text: `${first} a choisi ${slotLine(chosen)}. L’invitation Outlook avec le lien de la visio Speedway est envoyée.` });
+      navigate(`/entretiens/${interview.id}`);
+      return;
+    }
+    const origin = window.location.origin;
+    const link = candidateLink(origin, interview.salle);
+    const title = displayTitle(c.title) ?? "Entretien";
+    try {
+      await createInterviewEvent({
+        subject: `Entretien ${p.n} · ${x.name} · ${title}`,
+        start: chosen,
+        minutes: p.minutes,
+        link,
+        body: [
+          `<p>Entretien ${p.n} sur 3 avec <b>${escapeHtml(x.name)}</b>, ${escapeHtml(title)}.</p>`,
+          `<p>Votre écran d’entretien : <a href="${origin}/entretiens/${interview.id}/en-cours">${origin}/entretiens/${interview.id}/en-cours</a></p>`,
+          `<p>Lien de la visio pour ${escapeHtml(first)} : <a href="${link}">${link}</a></p>`,
+          `<p><i>POC Speedway : candidature fictive, aucune invitation n’est envoyée.</i></p>`,
+        ].join(""),
+      });
+      toast({ text: `${first} a choisi ${slotLine(chosen)}. L’entretien est dans votre agenda Outlook, avec le lien de la visio.` });
+    } catch (e) {
+      toast({
+        text: e instanceof OutlookExpired ? "Connexion à Outlook expirée : l’entretien n’a pas été ajouté à votre agenda." : "L’entretien n’a pas pu être ajouté à votre agenda Outlook.",
+      });
+    }
     navigate(`/entretiens/${interview.id}`);
   };
 
@@ -198,7 +231,19 @@ function Composer({ c, x, n }: { c: Campaign; x: Candidate; n: 1 | 2 | 3 }) {
   const phrase = n === 1 ? availabilityPhrase(x.conversation?.reply?.text) : undefined;
   const wishes = parseWishes(phrase);
 
+  // The recruiter's real Outlook calendar, when connected: three weeks read at once.
+  const outlook = useOutlook();
+  const [range] = useState(() => {
+    const days = weekDays(2);
+    return { from: weekDays(0)[0], to: days[days.length - 1] + DAY };
+  });
+  const agenda = useOutlookBusy(outlook.session, range.from, range.to);
+  const real = !!outlook.session && !!agenda.busy;
+  const reading = !!outlook.session && !agenda.busy && !agenda.failed;
+
   const daysFor = (interviewerId: string | undefined, ownOnly: boolean, page: number) => {
+    if (reading) return weekDays(page).map((day) => ({ day, slots: [] as number[] }));
+    if (real) return freeSlots({ people: [RECRUITER_ID], campaignId: c.id, minutes, page, booked: bookedFor(pipeline, [RECRUITER_ID]), outlookBusy: agenda.busy });
     const people = [RECRUITER_ID, ...(interviewerId && !agendaUnreadable(interviewerId) ? [interviewerId] : [])];
     if (interviewerId && agendaUnreadable(interviewerId) && !ownOnly) return [];
     return freeSlots({ people, campaignId: c.id, minutes, page, booked: bookedFor(pipeline, people) });
@@ -242,10 +287,20 @@ function Composer({ c, x, n }: { c: Campaign; x: Candidate; n: 1 | 2 | 3 }) {
     setParagraphs(ps);
   };
 
+  // Once the real calendar is read: the selection keeps only what is free in it.
+  useEffect(() => {
+    if (!agenda.readAt) return;
+    const free = new Set(daysFor(interviewerId, ownOnly, page).flatMap((d) => d.slots));
+    const kept = selected.filter((s) => free.has(s));
+    const next = kept.length ? kept : assistantPick(daysFor(interviewerId, ownOnly, 0), wishes, MAX_SLOTS);
+    setSelected(next);
+    rewrite(next, interviewerId);
+  }, [agenda.readAt]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ----- Interviewer -----
-  const unreadable = !!interviewerId && agendaUnreadable(interviewerId) && !ownOnly;
+  const unreadable = !real && !reading && !!interviewerId && agendaUnreadable(interviewerId) && !ownOnly;
   const days = daysFor(interviewerId, ownOnly, page);
-  const noCommon = !unreadable && days.every((d) => d.slots.length === 0);
+  const noCommon = !unreadable && !reading && days.every((d) => d.slots.length === 0);
   const interviewer = interviewerId ? member(interviewerId) : undefined;
   const others = TEAM.filter((m) => m.role === "business_manager" && m.id !== interviewerId);
 
@@ -338,8 +393,8 @@ function Composer({ c, x, n }: { c: Campaign; x: Candidate; n: 1 | 2 | 3 }) {
     count === 0
       ? `Sélectionnez de 1 à 3 créneaux à proposer à ${first}.`
       : count === 1
-        ? `Le créneau reste réservé dans votre agenda jusqu’à la réponse de ${first}. Dès son choix, l’invitation Outlook avec le lien de la visio Speedway est envoyée.`
-        : `Les ${countWord(count)} créneaux restent réservés dans votre agenda jusqu’à la réponse de ${first}. Dès son choix, l’invitation Outlook avec le lien de la visio Speedway est envoyée et ${
+        ? `Le créneau reste réservé ${real ? "dans Speedway" : "dans votre agenda"} jusqu’à la réponse de ${first}. Dès son choix, ${real ? "l’entretien est ajouté à votre agenda Outlook avec le lien de la visio" : "l’invitation Outlook avec le lien de la visio Speedway est envoyée"}.`
+        : `Les ${countWord(count)} créneaux restent réservés ${real ? "dans Speedway" : "dans votre agenda"} jusqu’à la réponse de ${first}. Dès son choix, ${real ? "l’entretien est ajouté à votre agenda Outlook avec le lien de la visio" : "l’invitation Outlook avec le lien de la visio Speedway est envoyée"} et ${
             count === 2 ? "l’autre créneau est libéré" : "les deux autres créneaux sont libérés"
           }.`;
 
@@ -414,8 +469,25 @@ function Composer({ c, x, n }: { c: Campaign; x: Candidate; n: 1 | 2 | 3 }) {
           </div>
           <span className="t-note muted bt-full">
             {minutes === 60 ? "1 heure" : `${minutes} minutes`} · Visio Speedway ·{" "}
-            {ownOnly ? "seuls les créneaux libres dans votre agenda sont affichés" : "seuls les créneaux libres pour tous les participants sont affichés"}
+            {real
+              ? `créneaux libres dans votre agenda Outlook${interviewer ? ` ; celui de ${interviewer.firstName} n’est pas lu (personne fictive du POC)` : ""}`
+              : ownOnly
+                ? "seuls les créneaux libres dans votre agenda sont affichés"
+                : "seuls les créneaux libres pour tous les participants sont affichés"}
           </span>
+          {reading && (
+            <span className="t-note bt-full" role="status">
+              Lecture de votre agenda Outlook…
+            </span>
+          )}
+          {agenda.failed && outlook.session && (
+            <span className="t-note bt-full" role="alert">
+              Agenda Outlook illisible pour le moment : les créneaux affichés sont simulés.{" "}
+              <button className="link-btn" onClick={agenda.reload}>
+                Réessayer
+              </button>
+            </span>
+          )}
         </div>
 
         {unreadable && interviewer ? (

@@ -349,6 +349,10 @@ LIVEKIT_API_SECRET=
 
 Sans ces clés, l’écran reste la démo jouée. Détails : `modules/processing/README.md`.
 
+**Agenda Outlook du recruteur** (07, Créneaux) : « Connecter mon agenda Outlook » lit les vraies
+disponibilités, et l’entretien choisi est créé dans l’agenda avec le lien de la visio. Il faut
+`VITE_MS_CLIENT_ID` (application déclarée dans Entra ID) ; détails : `modules/scheduling/README.md`.
+
 ## Règles produit respectées
 
 Accent brique réservé à ce que produit l’assistant · statuts écrits en toutes lettres · saisie stockée

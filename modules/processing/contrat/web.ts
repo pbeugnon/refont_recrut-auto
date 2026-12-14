@@ -3,3 +3,4 @@
 // processing reviews it.
 
 export { interviewFromProposal, nextInterviewNumber } from "../web/lib/beta/interviews";
+export { candidateLink } from "../domaine/visio/salle";
