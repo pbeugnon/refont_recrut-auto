@@ -301,7 +301,7 @@ function Live({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
         <div className="bt-tile bt-tile--big bt-tile--waiting" role="status">
           <span className="bt-state__title">{salle.state === "connecting" || !room ? "Ouverture de la salle…" : `En attente de ${first}`}</span>
           {room && salle.state === "connected" && (
-            <span className="t-note">Envoyez-lui son lien : il rejoint depuis son navigateur, sans compte ni installation.</span>
+            <span className="t-note">Envoyez-lui son lien : la visio s’ouvre dans son navigateur, sans compte ni installation.</span>
           )}
         </div>
       )}

@@ -61,7 +61,7 @@ export function VisioCandidat() {
       <main className="vc-page">
         <div className="vc-card" role="alert">
           <h1 className="h-sub">{valid ? "La visio n’est pas disponible pour le moment." : "Ce lien de visio n’est pas valide."}</h1>
-          <p className="muted">Demandez un nouveau lien à la personne qui vous a invité.</p>
+          <p className="muted">Demandez un nouveau lien à la personne qui vous l’a envoyé.</p>
         </div>
       </main>
     );
@@ -132,7 +132,7 @@ export function VisioCandidat() {
                   <VideoTile p={others[0]} label={others[0].name} big tone="other" />
                 ) : (
                   <div className="bt-tile bt-tile--big bt-tile--waiting" role="status">
-                    <span className="bt-state__title">{salle.state === "connected" ? "Le recruteur va vous rejoindre." : "Connexion…"}</span>
+                    <span className="bt-state__title">{salle.state === "connected" ? "L’entretien commence dès que la personne qui le mène arrive." : "Connexion…"}</span>
                   </div>
                 )}
                 <div className="bt-tiles__side">
@@ -186,7 +186,7 @@ export function VisioCandidat() {
               <h1 className="h-sub">Enregistrement</h1>
               <p className="muted" style={{ margin: 0 }}>
                 {answer === undefined
-                  ? "Rien n’est enregistré. Si le recruteur souhaite transcrire l’entretien, la demande s’affichera ici."
+                  ? "Rien n’est enregistré. Si l’entretien doit être transcrit, la demande s’affichera ici."
                   : answer
                     ? "Vous avez accepté : l’entretien est transcrit pour son compte rendu. Le son n’est pas conservé."
                     : "Vous avez refusé : l’entretien a lieu sans enregistrement."}
