@@ -213,4 +213,6 @@ export interface Plan {
   /** A question the recruiter keeps for their next briefs, or drops (data/myQuestions.ts). */
   keep?: OwnQuestion;
   drop?: string;
+  /** The mission is complete with this exchange: the commitments not given go to the sheet (Mom Test). */
+  complete?: boolean;
 }

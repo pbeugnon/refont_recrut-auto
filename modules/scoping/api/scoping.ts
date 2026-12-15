@@ -354,6 +354,7 @@ async function needSay(env: GroqEnv, body: Record<string, unknown>, res: ServerR
     profiles: strings(body.profiles, 6).map((t) => t.slice(0, 80)),
     choices: strings(body.choices, 4),
     noted: strings(body.noted, 12),
+    vague: strings(body.vague, 2).map((t) => t.slice(0, 60)),
     ...(typeof body.asks === "string" ? { asks: body.asks.slice(0, 300) } : {}),
     ...(typeof body.why === "string" ? { why: body.why.slice(0, 400) } : {}),
     stage: typeof body.stage === "string" ? body.stage : "",

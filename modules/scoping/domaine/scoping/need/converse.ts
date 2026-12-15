@@ -46,6 +46,12 @@ export interface MessageReading {
    * (« Le permis B est-il nécessaire ? ») and its short name in the sheet (« Permis B »).
    */
   point?: { question: string; label: string };
+  /**
+   * The Mom Test (Rob Fitzpatrick): a quality said without an example (« autonome », « bon
+   * relationnel ») says nothing the search can use. Its words as typed, and the question that brings
+   * it back to a concrete situation, to ask the client. Never a criterion.
+   */
+  vague?: { said: string; ask: string }[];
 }
 
 export const FREE_ANSWER = "libre";
@@ -107,6 +113,8 @@ export interface SayRequest {
   client?: string;
   /** The target profiles of the sheet, in order (checked ones), when there are some. */
   profiles?: string[];
+  /** The qualities the message said without an example (Mom Test): never repeated as requirements. */
+  vague?: string[];
 }
 
 // ---------- 1 · Reading ----------
@@ -177,7 +185,8 @@ Réponds en JSON :
   "confirms": true | false | null,
   "asks": "la question que la personne pose elle-même à l’assistant dans CE message, en quelques mots" | null,
   "start": "la date ou le délai de démarrage, copié mot pour mot" | null,
-  "budget": "le budget, TJM ou salaire, copié mot pour mot (ou la réserve sur le budget)" | null${
+  "budget": "le budget, TJM ou salaire, copié mot pour mot (ou la réserve sur le budget)" | null,
+  "vague": [{ "said": "la qualité floue, copiée mot pour mot", "ask": "la question concrète à poser au client" }]${
     raising
       ? `,
   "point": { "question": "le point soulevé, tourné en question courte et générale à poser à chaque cadrage, pour n’importe quel poste (« il faut le permis B, ils bougent sur les chantiers » → « Le permis B est-il nécessaire ? »)", "label": "son nom en 1 à 3 mots (« Permis B »)" } | null`
@@ -194,6 +203,8 @@ Règles :
 - Un « oui », « ok », « ça marche » ne choisit une réponse que si la question appelle un oui, ou si l’assistant vient de proposer une réponse à confirmer (« Flutter, donc multiplateforme, c’est bien ça ? » → la réponse « Flutter »). À une question ouverte, c’est "${NO_ANSWER}".
 - Une réponse approximative, familière ou décrite avec ses propres mots compte : « plutôt à monter », « bof, pas vraiment claire », « il gère les équipes sur place, les sous-traitants » (→ encadrer une équipe) → la réponse qui dit la même chose, pas "libre".
 - Si le message répond en donnant une date ou une échéance précise (« fin mars, avant la saison »), "answer" vaut "libre" : la précision compte plus que la réponse générale.
+- Une qualité générale dite sans exemple concret (« autonome », « bon relationnel », « dynamique », « rigoureux », « leader », « proactif », « solide techniquement », « qui sait fédérer ») n’est PAS un critère : jamais dans "criteria" (ni dans "skills", qui ne prend que des savoir-faire, outils et technologies). Elle va dans "vague" : "said" la recopie mot pour mot, "ask" est UNE question courte (20 mots au plus) qui la ramène à un fait (une situation passée ou une situation précise du poste), à poser au client : « autonome » → « Sur quelle décision la personne devra-t-elle trancher seule dès le premier mois ? » ; « bon relationnel » → « Avec qui la personne précédente a-t-elle eu du mal à travailler, et pourquoi ? ». Deux au plus, les plus importantes ; aucune si le message n’en dit pas. La question parle de « la personne », sans genre.
+- Un souhait reste un souhait : si le message dit qu’un critère est souhaitable sans être exigé (« idéalement », « ce serait bien », « un plus », « pas bloquant »), recopie ces mots avec la valeur (« ce serait bien qu’elle ait déjà managé, mais bon, c’est pas bloquant » → careerProgression « déjà managé, mais bon, c’est pas bloquant » ; « idéalement qui connaît Snowflake » → skills « idéalement qui connaît Snowflake »).
 - "start" et "budget" : remplis-les dès que le message les donne, même en passant (« démarrage début janvier, le 5 » → start « début janvier, le 5 » ; « TJM autour de 600 » → budget « TJM autour de 600 »).
 - Une objection, un désaccord, une plainte ou une question (« pourquoi 4 profils ? », « je veux un PO, pas un architecte ») n’est JAMAIS « ${UNKNOWN_ANSWER} » : c’est "${NO_ANSWER}" (et "asks" si c’est une question), sauf si le message répond aussi à la question.
 - "asks" ne reprend jamais la question de l’assistant : seulement une question que le message pose. Sinon null.
@@ -242,6 +253,19 @@ export function parseReading(raw: unknown, r: ReadRequest): MessageReading | und
   if (!raw || typeof raw !== "object") return undefined;
   const o = raw as Record<string, unknown>;
   const out: MessageReading = {};
+  const vague = (Array.isArray(o.vague) ? o.vague : [])
+    .map((v) => {
+      if (!v || typeof v !== "object") return undefined;
+      const { said, ask } = v as Record<string, unknown>;
+      if (typeof said !== "string" || typeof ask !== "string") return undefined;
+      const words = verbatimIn(said, r.text);
+      const q = ask.replace(/\s+/g, " ").trim();
+      if (!words || words.length > 60 || q.length < 15 || q.length > 170 || (q.match(/\?/g) ?? []).length > 1 || !q.endsWith("?") || offRules(q)) return undefined;
+      return { said: words, ask: q };
+    })
+    .filter((v): v is { said: string; ask: string } => !!v)
+    .slice(0, 2);
+  if (vague.length) out.vague = vague;
   const offered = [...r.pending.choices, ...(r.pending.others ?? []).map((o) => o.label)];
   if (typeof o.answer === "string") {
     const a = o.answer.trim();
@@ -321,6 +345,13 @@ const TEMPLATE_ACK = /^(?:(?:c[’']est not[ée](?: :[^.]*)?\.|parfait, c[’']e
 
 const OPENINGS = `Exemples d’ouvertures justes (à ne pas recopier) : « Huit ans minimum : sur une migration de cette taille, ça se tient. » ; « Donc personne ne tranche côté client, c’est bien là que ça coince. » ; « Londres dans la boucle, l’anglais devient incontournable. » ; « Bonne question : … ».`;
 
+/** The qualities said without an example, named for the reply (Mom Test). */
+function vagueNote(r: SayRequest): string {
+  return r.vague?.length
+    ? `\nLa personne a employé ces qualités sans exemple : ${r.vague.map((v) => `« ${v} »`).join(", ")}. Ne les reprends pas, sous aucune forme (ni « autonomie », ni « aisance relationnelle ») : elles sont dans la fiche, à traduire en situation concrète avec le client.`
+    : "";
+}
+
 export function sayPrompt(r: SayRequest): string {
   const common = `Tu es l’assistant de Speedway, l’outil de recrutement de Diametral, un cabinet de conseil. Tu fais le brief d’un besoin avec un·e recruteur·se, comme le ferait un·e chargé·e de recrutement senior : tu écoutes vraiment, tu rebondis sur ce qui vient d’être dit, tu challenges avec tact, une question à la fois. À l’écran, une fiche se remplit à côté de la conversation.`;
   const style = `- Français, vouvoiement, ton chaleureux et direct, sans flagornerie ni compliment.
@@ -328,7 +359,8 @@ export function sayPrompt(r: SayRequest): string {
 - Tu ne sais du besoin que ce qui est écrit dans la conversation et dans les notes du planificateur. N’invente rien : ni utilisateurs, ni usages, ni équipe, ni outil, ni contexte, ni chiffre, ni fonctionnalité de Speedway, ni candidats ou « profils disponibles » (la recherche n’a pas commencé).
 - Ne déduis jamais un genre : « la personne », jamais « il » ou « elle » pour la personne recherchée ; et pas d’accord au masculin ou au féminin pour la personne à qui tu parles (« vous êtes prêt », « ravi » : tourne autrement). Jamais d’école ni de classement d’écoles.
 - Ne reprends aucune ouverture ni aucune phrase de tes réponses précédentes.
-- Pas d’écriture inclusive (pas de « · ») dans tes phrases.`;
+- Pas d’écriture inclusive (pas de « · ») dans tes phrases.
+- Une qualité dite sans exemple (« autonome », « bon relationnel », « leader ») ou un souhait (« idéalement », « un plus ») n’est jamais une exigence : ne la reprends pas comme un fait acquis ni comme une compétence demandée (« idéalement Snowflake » n’est pas « une maîtrise de Snowflake »).`;
   if (opensOnly(r)) {
     return `${common}
 
@@ -336,7 +368,7 @@ Le planificateur a écrit la suite de ta réponse (elle sera affichée telle que
 """
 ${r.canon}
 """
-${r.asks ? `\nLa personne t’a demandé : « ${r.asks} ». Ta phrase y répond franchement.` : ""}
+${r.asks ? `\nLa personne t’a demandé : « ${r.asks} ». Ta phrase y répond franchement.` : ""}${vagueNote(r)}
 
 Écris UNE seule phrase d’ouverture (25 mots au plus) qui réagit précisément à ce que la personne vient de dire, avec ses mots ou son idée, et qui amène naturellement la suite. Pas de question, pas de gras, ne répète pas ce que dit la suite.
 ${OPENINGS}
@@ -361,13 +393,14 @@ ${r.question ? `\nLa question à poser, à la fin, en gras (**…**) : « ${stri
 ${r.noted.length ? `\nCe qui vient d’être noté dans la fiche : ${r.noted.join(" ; ")}.` : ""}
 ${r.profiles?.length ? `\nLes profils cibles proposés dans la fiche, dans l’ordre : ${r.profiles.join(" ; ")}. On les a déduits de la mission, pas du seul titre demandé ; la personne garde la main : elle décoche dans la fiche ceux qui ne lui parlent pas.` : ""}
 ${r.asks ? `\nLa personne t’a demandé : « ${r.asks} ». Réponds-y d’abord, franchement, en une ou deux phrases${r.why ? ` (la raison de ta question, une hypothèse à vérifier et non un fait : ${r.why})` : ""}. Si tu ne sais pas, dis-le.` : ""}
-${STAGE_HINT[r.stage] ? `\nÀ ce stade : ${STAGE_HINT[r.stage]}` : ""}
+${STAGE_HINT[r.stage] ? `\nÀ ce stade : ${STAGE_HINT[r.stage]}` : ""}${vagueNote(r)}
 
 Règles :
 - Ouvre en réagissant précisément à ce que la personne vient de dire (ses mots, son idée), en une phrase. ${OPENINGS}
 - Garde tous les faits du planificateur : nombres, profils, valeurs notées (les valeurs en gras restent mot pour mot et en gras).
 - Si le planificateur annonce une valeur déduite ou proposée, présente-la comme une proposition à confirmer.
 - Si la personne dit quelque chose que le planificateur n’a pas noté (une contrainte, une humeur), montre que tu l’as entendu en quelques mots, sans dire que tu l’as noté dans la fiche.
+- Esprit du Mom Test : un fait passé ou une situation précise vaut plus qu’une qualité ou un souhait. Si les notes disent qu’une qualité est « à traduire en situation concrète » (« autonome », « bon relationnel »), dis-le en quelques mots, sans faire la leçon ni la recopier comme une exigence : la question à poser au client est dans la fiche, tu ne la poses pas. Un souhait (« idéalement », « pas bloquant ») reste un plus, jamais une exigence.
 - Une seule question dans toute ta réponse : celle du planificateur, à la fin.
 - Ne récapitule jamais la fiche ni les critères déjà notés : réagis à ce qui vient d’être dit, la fiche est sous les yeux de la personne.
 - Une valeur « déduite » vient des points communs des profils cibles ou de la mission, jamais d’une demande du client : si on te demande d’où elle sort, dis-le tel quel, sans inventer d’autre raison.
@@ -439,6 +472,10 @@ export function sayVerdict(reply: string, r: SayRequest): { text?: string; reaso
     .trim();
   if (!text) return no("vide");
   if (offRules(text)) return no("formule ou genre");
+  // A quality said without an example, repeated as a requirement (« autonomie », « aisance relationnelle »).
+  const flat = norm(stripMarks(text));
+  const repeated = (r.vague ?? []).find((v) => stems(v).length > 0 && stems(v).every((s) => new RegExp(`\\b${s}`).test(flat)) && !norm(r.canon).includes(norm(v)));
+  if (repeated) return no(`qualité floue reprise : ${repeated}`);
   const plain = stripMarks(text);
   // « Parcours indifférent, c’est noté. »: the tail goes, the sentence stays.
   text = text.replace(/\s*,\s*(?:c[’']est|bien) not[ée](?=\s*[.!])/gi, "").replace(/(^|[.!?]\s+)(?:c[’']est|bien) not[ée]\s*[.!](?=\s|$)/gi, "$1").trim();

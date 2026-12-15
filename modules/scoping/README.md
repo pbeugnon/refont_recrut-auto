@@ -17,6 +17,20 @@ Cadrer le besoin avec le client : la mission, les profils cibles, les critères 
 
 API : `/api/scoping` (assistant Groq), `/api/reunion` (notes d’une réunion en direct), `/api/voix` (Whisper ; l’audio n’est jamais gardé)
 
+## Qualifier comme dans *The Mom Test* (Rob Fitzpatrick)
+
+Un fait passé et un engagement valent plus qu’une qualité ou un souhait.
+
+- **Cadrage écrit ou oral** (`domaine/scoping/need/converse.ts`, `engine.ts`) :
+  - une qualité dite sans exemple (« autonome », « bon relationnel ») n’est jamais un critère ; la lecture la relève (`vague`), la fiche l’affiche « à éclaircir » avec une question concrète à poser au client ;
+  - un souhait garde ses mots (« idéalement qui connaît Snowflake », « pas bloquant ») ;
+  - une réponse de l’assistant qui reprend une qualité floue comme exigence est écartée : le planificateur parle seul ;
+  - à la fin de la mission, ce qui n’a pas été dit sur l’argent, la date et la décision s’ajoute à la fiche en questions pour le client : budget validé et par qui, date ferme, qui choisit et quel temps cette personne donne aux entretiens.
+- **Réunion avec le client** (`domaine/reunion/liveNotes.ts`) :
+  - un fait passé va dans « Ce qui s’est passé » (la personne précédente partie au bout de trois mois…) ;
+  - un budget ou un démarrage dit avec doute est noté avec les mots du doute, et part aussi dans « à éclaircir » (qui valide, et quand) ;
+  - une qualité sans exemple ou un souhait ne va jamais dans « Non négociable ».
+
 ## Aujourd’hui simulé dans le front
 
 - le moteur de cadrage est local (`domaine/scoping/need/`) : Groq lit et reformule, le moteur décide l’ordre et la fiche

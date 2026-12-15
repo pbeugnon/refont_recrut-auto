@@ -14,6 +14,7 @@ export const NOTE_FIELDS: { key: string; label: string; section: NeedLine["secti
   { key: "contexte", label: "Contexte", section: "mission", hint: "pourquoi ce recrutement (création, remplacement, projet)" },
   { key: "equipe", label: "Équipe en place", section: "mission", hint: "qui travaille déjà sur le sujet" },
   { key: "manque", label: "Ce qui manque", section: "mission", hint: "ce que l’équipe n’a pas aujourd’hui" },
+  { key: "faits", label: "Ce qui s’est passé", section: "mission", hint: "un fait passé qui éclaire le besoin : la personne précédente, ce qui a échoué ou marché, ce que le manque a coûté" },
   { key: "nonNegociable", label: "Non négociable", section: "mission", hint: "ce qui est indispensable dans le parcours" },
   { key: "experience", label: "Expérience", section: "mission", hint: "années d’expérience, séniorité" },
   { key: "competences", label: "Compétences", section: "mission", hint: "outils, technologies, savoir-faire" },
@@ -76,16 +77,22 @@ Sujets déjà couverts : ${r.notes.covers.length ? r.notes.covers.join(", ") : "
 
 Règles :
 - Lis seulement les NOUVELLES phrases. Ne renvoie une rubrique que si elles l’apportent ou la changent.
+- Toute rubrique abordée est notée, même dite avec doute, au conditionnel ou comme un souhait : "value" garde alors les mots du doute ou du souhait. "covers" ne remplace jamais une rubrique.
 - "value" reprend les mots dits, au plus près (une transcription a des hésitations : enlève-les, garde le sens et les chiffres), en 25 mots au plus. N’invente rien, ne déduis rien qui n’est pas dit.
 - "at" = la seconde (le nombre « … s ») de la phrase d’où vient l’information.
 - "headline" : le besoin en une phrase (« Un PO data pour piloter la migration vers Snowflake »), seulement s’il change.
 - "covers" : les sujets du guide que les nouvelles phrases ont vraiment abordés.
-- "clarify" : seulement une contradiction entre deux personnes ou deux moments, ou une question restée sans réponse, avec la question à poser.
-- La transcription peut contenir des erreurs de reconnaissance vocale : dans le doute, ne note pas.
+- Esprit du Mom Test : les faits passés et les engagements valent plus que les qualités et les souhaits.
+  - Un fait passé qui éclaire le besoin (la personne précédente est partie, un projet a échoué, ce que le manque a coûté) va dans "faits", avec ses détails.
+  - Une qualité dite sans exemple (« autonome », « un vrai leadership », « bon relationnel ») n’est pas une exigence : ne la mets ni dans "nonNegociable" ni dans "competences" ; mets-la dans "clarify", avec la question qui la ramène à une situation concrète (« Sur quelle décision la personne devra-t-elle trancher seule le premier mois ? »).
+  - Un souhait reste un souhait : « idéalement », « ce serait bien », « un plus » se recopient avec la valeur, et ne vont jamais dans "nonNegociable".
+  - Un budget, un démarrage ou une décision dits avec incertitude (« on devrait pouvoir monter autour de 700, je pense que la direction suivra », « l’idéal ce serait janvier, on verra ») se notent QUAND MÊME dans leur rubrique, avec leurs mots d’incertitude (budget « Autour de 700 € par jour, si la direction suit »), ET vont dans "clarify" : qui valide, et quand. Un fait dit n’est jamais laissé de côté parce qu’il est aussi dans "clarify".
+- "clarify" : une contradiction entre deux personnes ou deux moments, une question restée sans réponse, une qualité sans exemple ou un engagement incertain, avec la question à poser : UNE question courte (20 mots au plus), qui demande un fait ou une situation précise, pas un avis. Elle parle de « la personne », sans genre.
+- La transcription peut contenir des erreurs de reconnaissance vocale : si une phrase est incompréhensible, ne la note pas. Une phrase claire où le client hésite ou doute (« je pense », « on verra ») se note, avec ses mots.
 - Jamais de genre déduit pour la personne recherchée (« la personne »), jamais d’école.
 
 Réponds uniquement en JSON :
-{"headline": string | null, "facts": [{"key": string, "value": string, "at": number}], "covers": [string], "clarify": [{"text": string, "ask": string, "at": [number]}]}`;
+{"headline": string | null, "facts": [{"key": une clé de la liste des rubriques, exactement, "value": string, "at": number}], "covers": [string], "clarify": [{"text": string, "ask": string, "at": [number]}]}`;
 }
 
 export function notesUser(r: NotesRequest): string {
@@ -168,7 +175,7 @@ export function mergeNotes(notes: LiveNotes, patch: NotesPatch, upTo: number): L
     headline: patch.headline ?? notes.headline,
     facts: facts.sort((a, b) => order(a.key) - order(b.key)),
     covers: [...new Set([...notes.covers, ...patch.covers])],
-    clarify: [...notes.clarify, ...patch.clarify.filter((c) => !notes.clarify.some((x) => norm(x.text) === norm(c.text)))].slice(0, 5),
+    clarify: [...notes.clarify, ...patch.clarify.filter((c) => !notes.clarify.some((x) => norm(x.text) === norm(c.text)))].slice(0, 8),
     upTo: Math.max(notes.upTo, upTo),
   };
 }

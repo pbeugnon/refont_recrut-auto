@@ -938,6 +938,7 @@ function planFinal(
     },
     lead: `${effect.ack}\n\nJ’ai complété la fiche : ce que la personne devra faire, comment le besoin a évolué et ce qui est commun aux profils.`,
     topic: "final",
+    complete: true,
     confident: domain !== generic,
   };
   // Then the search criteria, the same way aloud and in writing (criteria.ts).
@@ -1346,8 +1347,34 @@ export function planExchange(input: ExchangeInput): Plan {
   const extra = freshLines(need, [
     r?.start && !plan.lines.some((l) => l.key === "demarrage") ? line("demarrage", "Démarrage", r.start, "said", "conditions") : undefined,
     r?.budget && !plan.lines.some((l) => l.key === "budget") ? line("budget", "Budget", r.budget, "said", "conditions") : undefined,
+    ...vagueLines(need, r),
   ]);
-  return extra.length ? { ...plan, lines: [...plan.lines, ...extra] } : plan;
+  const withExtra = extra.length ? { ...plan, lines: [...plan.lines, ...extra] } : plan;
+  const engaged = plan.complete ? freshLines(need, commitmentLines(need, withExtra.lines)) : [];
+  return engaged.length ? { ...withExtra, lines: [...withExtra.lines, ...engaged] } : withExtra;
+}
+
+// ---------- The Mom Test (Rob Fitzpatrick) ----------
+// What the client really needs shows in facts and commitments, not in qualities and wishes. A quality
+// said without an example (« autonome ») goes to the sheet with the concrete question to ask the
+// client, never as a criterion; at the end of the mission, the commitments not given (the budget,
+// the start, who decides) go to the sheet as questions too.
+
+/** « autonome » read in the message → « « autonome » · à éclaircir : Sur quelle décision… ? ». */
+function vagueLines(need: Need, r: ExchangeInput["reading"]): LineDraft[] {
+  return (r?.vague ?? [])
+    .filter((v) => !need.lines.some((l) => l.key === `flou:${norm(v.said)}`))
+    .map((v) => line(`flou:${norm(v.said)}`, `« ${v.said} »`, `Dit sans exemple. À demander au client : ${v.ask}`, "unclear"));
+}
+
+/** The commitments the mission does not say yet: money, time and the decision, asked of the client. */
+function commitmentLines(need: Need, planned: LineDraft[]): LineDraft[] {
+  const has = (key: string) => need.lines.some((l) => l.key === key) || planned.some((l) => l.key === key);
+  return [
+    has("budget") ? undefined : line("budget", "Budget", "Pas encore donné. À demander au client : le budget est-il validé, et par qui ?", "unclear", "conditions"),
+    has("demarrage") ? undefined : line("demarrage", "Démarrage", "Pas encore donné. À demander au client : la date est-elle ferme, et qu’est-ce qui la fixe ?", "unclear", "conditions"),
+    has("decideur") ? undefined : line("decideur", "Décision", "À demander au client : qui choisit parmi les profils proposés, et quel temps cette personne donne-t-elle aux entretiens ?", "unclear", "conditions"),
+  ].filter((l): l is LineDraft => !!l);
 }
 
 function planTurn(input: ExchangeInput): Plan {

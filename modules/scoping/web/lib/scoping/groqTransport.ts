@@ -178,7 +178,11 @@ async function readMessage(request: ScopingRequest, signal: AbortSignal): Promis
 
 /** What this exchange writes in the sheet, in words, for the reply to acknowledge it. */
 function notedOf(request: ScopingRequest, plan: Plan): string[] {
-  const lines = plan.lines.filter((l) => l.provenance === "said" || l.provenance === "deduced").map((l) => `${l.label} : ${l.value}`);
+  const lines = [
+    ...plan.lines.filter((l) => l.provenance === "said" || l.provenance === "deduced").map((l) => `${l.label} : ${l.value}`),
+    // A quality said without an example (Mom Test): the reply says it is to be made concrete.
+    ...plan.lines.filter((l) => l.key.startsWith("flou:")).map((l) => `${l.label} : à traduire en situation concrète avec le client (question dans la fiche)`),
+  ];
   const before = new Map((request.need?.criteria?.items ?? []).map((c) => [c.key, `${c.value}|${c.state}`]));
   const after = plan.patch?.criteria?.items ?? [];
   const criteria = after
@@ -198,6 +202,7 @@ async function sayReply(request: ScopingRequest, plan: Plan, reading: MessageRea
     ...(plan.question ? { question: plan.question } : {}),
     choices: plan.choices ?? [],
     noted: notedOf(request, plan),
+    vague: (reading?.vague ?? []).map((v) => v.said),
     ...(reading?.asks ? { asks: reading.asks } : {}),
     ...(pending?.why ? { why: pending.why } : {}),
     stage: plan.challenge ? "challenge" : plan.stage,
