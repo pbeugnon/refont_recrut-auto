@@ -33,6 +33,12 @@ API : `/api/processing` (`api/index.ts`)
 
 Qui ouvre la salle : avec le mot de passe du POC (`POC_MOT_DE_PASSE`), le jeton « recruteur » demande la connexion, et c’est lui qui crée la salle sur LiveKit (`CreateRoom`, 15 min à vide, 6 personnes au plus). Le jeton « candidat » n’est donné que pour une salle ouverte (`ListRooms`) ; sinon 409 « fermee », et la page du candidat réessaie toutes les 10 s. Personne ne peut lancer un appel à soi sur notre compte LiveKit. Reste une limite : tous les recruteurs partagent un mot de passe, sans compte nominatif. La trame se coche à la main pendant un vrai entretien ; le compte rendu retrouve ensuite les sujets abordés.
 
+### Les deux sas (maquettes 47 et 48)
+
+- **Sas du recruteur** (`/entretiens/:id/sas`, `pages/SasRecruteur.tsx`) : « Démarrer l’entretien » y mène. Aperçu de la caméra, niveau du micro, choix caméra / micro / haut-parleur, son de test (« Entendu ? Oui / Non »), mesure de la connexion (aller-retour au serveur) ; qui est déjà en salle d’attente ; « À garder en tête » (réserves des comptes rendus précédents, sinon les premières questions de la trame) ; « Faire entrer {prénom} dès mon arrivée ». La page rejoint la salle LiveKit sans caméra ni micro : c’est ce qui l’ouvre. Les appareils choisis servent ensuite à l’entretien.
+- **Salle d’attente du candidat** (`/visio/:salle`, `pages/VisioCandidat.tsx`) : son prénom, le poste, l’entreprise (secteur, lieu, contrat, présentation courte du Profil entreprise), qui mène l’entretien, l’heure prévue, son image et son son. Ces contenus voyagent dans le lien, après « # » (`domaine/visio/salle.ts`, `readSalleInfo`) : jamais envoyés à un serveur, rien à stocker. La page rejoint la salle sans caméra ni micro et dit au recruteur où en est son test (message « pret ») ; au message « entrer », caméra et micro s’allument et l’entretien s’ouvre. Un ancien lien sans « # » demande le nom et montre une salle d’attente simple.
+- Rien n’est enregistré dans les sas ; l’accord d’enregistrement se demande une fois le candidat entré.
+
 ## Aujourd’hui simulé dans le front
 
 - sans clés LiveKit, l’entretien en direct est joué par un script (`domaine/beta/script.ts`, `web/lib/beta/useLiveEngine.ts`) et son compte rendu est écrit d’avance

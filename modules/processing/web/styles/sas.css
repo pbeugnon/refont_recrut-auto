@@ -1,0 +1,587 @@
+/* Sas of the video room (08b): the recruiter's (maquette 47) and the candidate's waiting room
+   (maquette 48). Brick stays for the assistant only: the candidate's avatar and the « en salle
+   d'attente » pill use ink and peach. */
+
+/* ---------- Shared ---------- */
+.sas-preview {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  border-radius: var(--space-4);
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #4a403a 0%, #2b2420 55%, #1f1a17 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sas-preview__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.sas-preview__av {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 2.2rem/1 var(--font-display);
+  color: var(--color-paper);
+  background: #6b5d55;
+}
+.sas-preview__av--candidate {
+  width: 76px;
+  height: 76px;
+  font-size: 1.5rem;
+  background: var(--color-ink-2);
+}
+.sas-preview__badge,
+.sas-preview__foot {
+  position: absolute;
+  left: var(--space-3);
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(20, 16, 14, 0.78);
+  color: var(--color-paper);
+  font-size: 0.85rem;
+}
+.sas-preview__badge {
+  top: var(--space-3);
+}
+.sas-preview__foot {
+  bottom: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.sas-level {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.sas-level__bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 14px;
+}
+.sas-level__bars span {
+  width: 4px;
+  height: 100%;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+}
+.sas-level__bars span:nth-child(-n + 3) {
+  height: 55%;
+}
+.sas-level__bars span.is-on {
+  background: currentColor;
+}
+.sas-controls {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* ---------- Recruiter's sas (maquette 47) ---------- */
+.sas {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--color-paper);
+}
+.sas-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-5);
+  min-height: 64px;
+  border-bottom: 1px solid var(--color-line);
+}
+.sas-bar__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: 700 1.25rem/1 var(--font-display);
+  padding-right: var(--space-3);
+  border-right: 1px solid var(--color-line-2);
+}
+.sas-bar__ctx {
+  font-weight: 600;
+}
+.sas-chip {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-peach);
+  color: var(--color-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.sas-bar__link {
+  color: var(--color-ink);
+  font-weight: 600;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.sas-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+  gap: var(--space-6);
+  padding: var(--space-5);
+  max-width: 1440px;
+  margin: 0 auto;
+}
+.sas-left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.sas-title {
+  font: 700 2.1rem/1.15 var(--font-display);
+  margin: 0 0 var(--space-1);
+}
+.sas-alert {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-element);
+  background: #fdecea;
+  color: var(--color-error);
+  font-weight: 600;
+}
+.sas-devices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.sas-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+  min-width: 0;
+}
+.sas-field select {
+  min-height: 48px;
+  width: 100%;
+}
+.sas-sound {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.sas-sound .btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.sas-sound__ask {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 600;
+}
+.sas-sound__ask .btn {
+  min-height: 44px;
+  min-width: 56px;
+}
+.sas-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.sas-card {
+  padding: var(--space-4);
+  border-radius: var(--space-4);
+  background: var(--color-linen);
+}
+.sas-card__title,
+.sas-h2 {
+  font: 700 1.2rem/1.3 var(--font-display);
+  margin: 0 0 var(--space-2);
+}
+.sas-h2 {
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+}
+.sas-checks,
+.sas-people,
+.sas-mind {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sas-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-line-2);
+}
+.sas-check:first-child {
+  border-top: none;
+}
+.sas-check__icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--color-ink-3);
+  color: var(--color-ink-3);
+  font-weight: 700;
+  flex: none;
+}
+.sas-check__icon.is-ok {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-paper);
+}
+.sas-check__label {
+  flex: 1;
+}
+.sas-check__value {
+  color: var(--color-ink-2);
+  font-size: 0.92rem;
+}
+.sas-person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.sas-person:last-child {
+  border-bottom: none;
+}
+.sas-person__who {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sas-av {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--color-paper);
+  background: #6b5d55;
+}
+.sas-av--candidate {
+  background: var(--color-ink-2);
+}
+.sas-av--ink {
+  background: var(--color-ink);
+}
+.sas-pill {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-line);
+  color: var(--color-ink-2);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sas-pill.is-here {
+  background: var(--color-peach-strong);
+  color: var(--color-ink);
+}
+.sas-mind li {
+  padding: 4px 0 4px 14px;
+  position: relative;
+}
+.sas-mind li::before {
+  content: "•";
+  position: absolute;
+  left: 0;
+}
+.sas-enter {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.sas-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  cursor: pointer;
+  position: relative;
+}
+.sas-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  cursor: pointer;
+}
+.sas-switch__track {
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--color-line-2);
+  position: relative;
+  flex: none;
+  transition: background 0.15s;
+}
+.sas-switch__track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-paper);
+  transition: transform 0.15s;
+}
+.sas-switch input:checked + .sas-switch__track {
+  background: var(--color-ink);
+}
+.sas-switch input:checked + .sas-switch__track::after {
+  transform: translateX(18px);
+}
+.sas-switch input:focus-visible + .sas-switch__track {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.sas-enter__btn {
+  min-height: 56px;
+  font-size: 1.05rem;
+}
+
+/* ---------- Candidate's waiting room (maquette 48) ---------- */
+.vw {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--color-linen);
+}
+.vw-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-5);
+  min-height: 72px;
+  background: var(--color-paper);
+  border-bottom: 1px solid var(--color-line);
+}
+.vw-bar__mark {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-element);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+.vw-bar__who {
+  display: flex;
+  flex-direction: column;
+}
+.vw-bar__who b {
+  font-size: 1.05rem;
+}
+.vw-bar__secure {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-ink-2);
+  font-size: 0.9rem;
+}
+.vw-bar__secure span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 700 1rem/1 var(--font-display);
+  color: var(--color-ink);
+}
+.vw-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-6);
+  max-width: 1440px;
+  margin: 0 auto;
+}
+.vw-left,
+.vw-right {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.vw-hello {
+  font: 700 2.2rem/1.15 var(--font-display);
+  margin: 0;
+}
+.vw-intro {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: 1.1rem;
+}
+.vw-hero {
+  position: relative;
+  min-height: 300px;
+  border-radius: var(--space-4);
+  overflow: hidden;
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  color: var(--color-paper);
+  background:
+    radial-gradient(circle at 85% 15%, rgba(255, 225, 210, 0.35) 0 28%, transparent 29%),
+    radial-gradient(circle at 12% 110%, rgba(255, 244, 238, 0.12) 0 30%, transparent 31%),
+    linear-gradient(135deg, #3a2f2a 0%, #5c4337 55%, #7a4a33 100%);
+}
+.vw-hero__kicker {
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.vw-hero h2 {
+  font: 700 1.6rem/1.2 var(--font-display);
+  margin: 0;
+}
+.vw-hero p {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+.vw-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-2);
+}
+.vw-fact {
+  padding: var(--space-3);
+  border-radius: var(--space-3);
+  background: var(--color-paper);
+}
+.vw-fact b {
+  display: block;
+  font: 700 1.35rem/1.2 var(--font-display);
+  margin-bottom: 4px;
+}
+.vw-fact span {
+  color: var(--color-ink-2);
+}
+.vw-status {
+  padding: var(--space-4);
+  border-radius: var(--space-4);
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.vw-status__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 600;
+  color: var(--color-peach-strong);
+}
+.vw-status__who::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-peach-strong);
+}
+.vw-status h2 {
+  font: 700 1.8rem/1.2 var(--font-display);
+  margin: var(--space-1) 0;
+}
+.vw-status p {
+  margin: 0;
+  opacity: 0.9;
+}
+.vw-card {
+  padding: var(--space-4);
+  border-radius: var(--space-4);
+  background: var(--color-paper);
+}
+.vw-card h2 {
+  font: 700 1.15rem/1.3 var(--font-display);
+  margin: 0 0 var(--space-2);
+}
+.vw-card .sas-preview {
+  border-radius: var(--space-3);
+}
+.vw-card__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.vw-card__row .sas-level {
+  margin-left: auto;
+  color: var(--color-ink);
+}
+.vw-card__row .sas-level__bars span {
+  background: var(--color-line-2);
+}
+.vw-card__row .sas-level__bars span.is-on {
+  background: var(--color-ink);
+}
+.vw-card p {
+  margin: var(--space-2) 0 0;
+}
+.vw-consent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--space-4);
+  background: var(--color-paper);
+  border: 2px solid var(--color-ink);
+}
+.vw-consent h2 {
+  font: 700 1.2rem/1.3 var(--font-display);
+  margin: 0;
+}
+.vw-consent .bt-actions .btn {
+  min-height: 44px;
+}
+
+@media (max-width: 960px) {
+  .sas-main,
+  .vw-main {
+    grid-template-columns: 1fr;
+    padding: var(--space-3);
+    gap: var(--space-4);
+  }
+  .sas-bar,
+  .vw-bar {
+    padding: var(--space-2) var(--space-3);
+  }
+  .sas-devices {
+    grid-template-columns: 1fr;
+  }
+  .vw-right {
+    order: -1;
+  }
+  .sas-title,
+  .vw-hello {
+    font-size: 1.7rem;
+  }
+}

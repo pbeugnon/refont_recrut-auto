@@ -145,7 +145,7 @@ function NextCard({ i, who, me }: { i: Interview; who: Who; me: TeamMember }) {
         <Link to={`/entretiens/${i.id}`} className="btn btn--secondary">
           Préparer
         </Link>
-        <Link to={`/entretiens/${i.id}/en-cours`} className="btn btn--primary">
+        <Link to={`/entretiens/${i.id}/${live ? "en-cours" : "sas"}`} className="btn btn--primary">
           <span className="rv-rec" aria-hidden="true" />
           {live ? "Rejoindre l’entretien" : "Démarrer l’entretien"}
         </Link>

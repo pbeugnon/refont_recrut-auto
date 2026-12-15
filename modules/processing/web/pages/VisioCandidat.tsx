@@ -1,35 +1,69 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useLocation, useParams } from "react-router-dom";
+import { SpeedwayLogo } from "../../../../packages/socle/web/composants/Logo";
+import { formatTime } from "../../../../packages/socle/domaine/dates";
 import { VideoTile } from "../composants/visio/VideoTile";
+import { CamButton, LevelMeter, MicButton, Preview } from "../composants/visio/Sas";
+import { useApercu } from "../lib/visio/appareils";
 import { useSalle, visioAvailable } from "../lib/visio/useSalle";
-import { isRoomName, type VisioMessage } from "../../domaine/visio/salle";
+import { isRoomName, readSalleInfo, type SalleInfo, type VisioMessage } from "../../domaine/visio/salle";
+import "../styles/sas.css";
 
 // The candidate's page of the Speedway video room (/visio/<salle>), opened from the link the
-// recruiter sends. No account, no installation: the browser asks for the camera and microphone.
-// The recording request of 08b is answered here; nothing is recorded before « J’accepte ».
+// recruiter sends. No account, no installation. First the waiting room (maquette 48): the
+// company and the job, the candidate's own image and sound, who they will meet; the page joins
+// the room without camera nor micro and tells the recruiter the test went well (« pret »). When
+// the recruiter lets them in (« entrer »), camera and micro go live. The recording request of
+// 08b is answered here; nothing is recorded before « J'accepte ».
+// The link carries the waiting room's content after « # » (never sent to a server); an older
+// link without it shows a plain waiting room after asking the name.
 
-type Step = "nom" | "salle" | "fin";
+type Step = "nom" | "attente" | "entretien" | "fin";
+
+const initialsOf = (name: string) =>
+  name
+    .split(/[\s-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
+const firstOf = (name: string) => name.trim().split(/\s+/)[0] ?? "";
+
+function useNow(every = 20_000): number {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), every);
+    return () => clearInterval(id);
+  }, [every]);
+  return now;
+}
 
 export function VisioCandidat() {
   const { salle: room = "" } = useParams();
+  const { hash } = useLocation();
+  const info = useMemo(() => readSalleInfo(hash), [hash]);
   const valid = isRoomName(room);
-  const [ready, setReady] = useState<boolean>();
-  const [step, setStep] = useState<Step>("nom");
-  const [name, setName] = useState("");
+  const [available, setAvailable] = useState<boolean>();
+  const [step, setStep] = useState<Step>(info ? "attente" : "nom");
+  const [name, setName] = useState(info?.prenom ?? "");
   const [request, setRequest] = useState<string>();
   const [answer, setAnswer] = useState<boolean>();
-  const onMessage = useRef<(m: VisioMessage) => void>(() => undefined);
-  const salle = useSalle({ room: valid && step !== "nom" ? room : undefined, name: name.trim(), role: "candidat", onMessage: (m) => onMessage.current(m) });
+  const [micOn, setMicOn] = useState(true);
+  const [camOn, setCamOn] = useState(true);
+  const inRoom = step === "attente" || step === "entretien";
+  const salle = useSalle({ room: valid && inRoom ? room : undefined, name: name.trim(), role: "candidat", publish: false, onMessage: (m) => onMessage.current(m) });
+  // The preview stops when the interview opens: LiveKit takes the camera and micro over.
+  const a = useApercu({ camOn: step === "attente" && camOn, micOn: step === "attente" && micOn });
 
   useEffect(() => {
-    void visioAvailable().then(setReady);
+    void visioAvailable().then(setAvailable);
   }, []);
   useEffect(() => {
-    document.title = "Entretien · Speedway";
-  }, []);
+    document.title = info ? `Entretien · ${info.entreprise}` : "Entretien · Speedway";
+  }, [info]);
   const joinRoom = salle.join;
   useEffect(() => {
-    if (step === "salle") void joinRoom();
+    if (step === "attente") void joinRoom();
   }, [step, joinRoom]);
 
   // Arrived before the recruiter: the room opens with them; try again every 10 s.
@@ -40,7 +74,28 @@ export function VisioCandidat() {
     return () => window.clearTimeout(t);
   }, [closed, joinRoom]);
 
+  // Tell the recruiter how the test goes (again when they arrive, and on each change).
+  const testOk = { micro: micOn && a.micro && a.heard, camera: camOn && a.camera };
+  const recruiterHere = salle.participants.some((p) => !p.local && p.role === "recruteur");
+  const send = salle.send;
+  useEffect(() => {
+    if (step === "attente" && salle.state === "connected") send({ type: "pret", ...testOk });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, salle.state, recruiterHere, testOk.micro, testOk.camera, send]);
+
+  const onMessage = useRef<(m: VisioMessage) => void>(() => undefined);
+  const goLive = salle.goLive;
+  const setMic = salle.setMic;
+  const setCam = salle.setCam;
   onMessage.current = (m) => {
+    if (m.type === "entrer" && step === "attente") {
+      setStep("entretien");
+      // The choices of the waiting room are kept: a micro or camera turned off stays off.
+      void goLive().then(async () => {
+        if (!micOn) await setMic(false);
+        if (!camOn) await setCam(false);
+      });
+    }
     if (m.type === "accord?") {
       setRequest(m.recruteur);
       setAnswer(undefined);
@@ -57,14 +112,14 @@ export function VisioCandidat() {
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (name.trim()) setStep("salle");
+    if (name.trim()) setStep("attente");
   };
   const quit = () => {
     salle.leave();
     setStep("fin");
   };
 
-  if (!valid || ready === false) {
+  if (!valid || available === false) {
     return (
       <main className="vc-page">
         <div className="vc-card" role="alert">
@@ -96,7 +151,7 @@ export function VisioCandidat() {
             Votre prénom et votre nom
           </label>
           <input id="vc-name" className="field-input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} />
-          <button className="btn btn--primary" type="submit" disabled={!name.trim() || ready === undefined}>
+          <button className="btn btn--primary" type="submit" disabled={!name.trim() || available === undefined}>
             Rejoindre l’entretien
           </button>
         </form>
@@ -104,13 +159,44 @@ export function VisioCandidat() {
     );
   }
 
+  if (step === "attente") {
+    return (
+      <WaitingRoom
+        info={info}
+        name={name.trim()}
+        closed={closed}
+        lost={salle.state === "error" && !closed}
+        retry={() => {
+          salle.leave();
+          void salle.join();
+        }}
+        preview={
+          <>
+            <Preview a={a} camOn={camOn} initials={initialsOf(name)} tone="candidate" />
+            {a.erreur === "refuse" && (
+              <p className="sas-alert" role="alert">
+                Le navigateur bloque la caméra et le micro. Autorisez-les avec l’icône à gauche de l’adresse : l’entretien en a besoin.
+              </p>
+            )}
+            <div className="vw-card__row">
+              <MicButton on={micOn} onClick={() => setMicOn((v) => !v)} />
+              <CamButton on={camOn} onClick={() => setCamOn((v) => !v)} />
+              <LevelMeter a={a} micOn={micOn} compact />
+            </div>
+          </>
+        }
+      />
+    );
+  }
+
+  // ---------- In the interview ----------
   const local = salle.participants.find((p) => p.local);
   const others = salle.participants.filter((p) => !p.local);
-  const down = !closed && (salle.state === "reconnecting" || salle.state === "disconnected" || salle.state === "error");
+  const down = salle.state === "reconnecting" || salle.state === "disconnected" || salle.state === "error";
   return (
     <div className="bt-live">
       <header className="bt-live__bar">
-        <span className="bt-live__state">{answer ? "Enregistrement accepté" : "Entretien · Speedway"}</span>
+        <span className="bt-live__state">{answer ? "Enregistrement accepté" : info ? `Entretien · ${info.entreprise}` : "Entretien · Speedway"}</span>
         <span style={{ flex: 1 }} />
         <button className="btn btn--small bt-btn-light" onClick={quit}>
           Quitter
@@ -127,10 +213,10 @@ export function VisioCandidat() {
                     className="btn btn--small bt-btn-light"
                     onClick={() => {
                       salle.leave();
-                      void salle.join();
+                      setStep("attente");
                     }}
                   >
-                    Réessayer
+                    Revenir en salle d’attente
                   </button>
                 </div>
               </div>
@@ -140,11 +226,7 @@ export function VisioCandidat() {
                   <VideoTile p={others[0]} label={others[0].name} big tone="other" />
                 ) : (
                   <div className="bt-tile bt-tile--big bt-tile--waiting" role="status">
-                    <span className="bt-state__title">{closed
-                        ? "La salle s’ouvre quand la personne qui mène l’entretien arrive. Cette page se met à jour toute seule."
-                        : salle.state === "connected"
-                          ? "L’entretien commence dès que la personne qui le mène arrive."
-                          : "Connexion…"}</span>
+                    <span className="bt-state__title">{salle.state === "connected" ? "L’entretien commence dès que la personne qui le mène arrive." : "Connexion…"}</span>
                   </div>
                 )}
                 <div className="bt-tiles__side">
@@ -156,20 +238,8 @@ export function VisioCandidat() {
               </div>
             )}
             <div className="bt-controls">
-              <button className="bt-round" aria-pressed={!local?.micOn} aria-label={local?.micOn ? "Couper le micro" : "Rétablir le micro"} onClick={() => void salle.setMic(!local?.micOn)}>
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <rect x="5.5" y="1.5" width="5" height="8" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                  <path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                  {!local?.micOn && <path d="m2 2 12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />}
-                </svg>
-              </button>
-              <button className="bt-round" aria-pressed={!local?.camOn} aria-label={local?.camOn ? "Couper la caméra" : "Rétablir la caméra"} onClick={() => void salle.setCam(!local?.camOn)}>
-                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <rect x="1.5" y="4" width="9" height="8" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                  <path d="m10.5 7 4-2.2v6.4l-4-2.2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-                  {!local?.camOn && <path d="m2 2 12 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />}
-                </svg>
-              </button>
+              <MicButton on={!!local?.micOn} onClick={() => void salle.setMic(!local?.micOn)} />
+              <CamButton on={!!local?.camOn} onClick={() => void salle.setCam(!local?.camOn)} />
               {salle.error === "micro" && <span className="t-note">Micro inaccessible : autorisez-le dans votre navigateur.</span>}
             </div>
           </div>
@@ -205,6 +275,119 @@ export function VisioCandidat() {
               </p>
             </div>
           )}
+        </aside>
+      </main>
+    </div>
+  );
+}
+
+/** Maquette 48. Without `info` (an older link), the same room without the company's content. */
+function WaitingRoom({ info, name, closed, lost, retry, preview }: { info?: SalleInfo; name: string; closed: boolean; lost: boolean; retry: () => void; preview: JSX.Element }) {
+  const now = useNow();
+  const lead = info?.equipe[0];
+  const leadFirst = lead ? firstOf(lead.nom) : undefined;
+  const min = info?.debut ? Math.round((info.debut - now) / 60_000) : undefined;
+  const when =
+    min === undefined || min < 1 || min > 90
+      ? "Vous n’avez rien à faire : l’entretien s’ouvrira tout seul."
+      : `Dans ${min} minute${min > 1 ? "s" : ""} · vous n’avez rien à faire, l’entretien s’ouvrira tout seul.`;
+  const facts = info
+    ? [
+        info.secteur && { title: info.secteur, text: `le métier de ${info.entreprise}` },
+        info.lieu && { title: info.lieu, text: "le lieu du poste" },
+        info.contrat && { title: info.contrat, text: "le contrat proposé" },
+        { title: `Entretien ${info.n} sur 3`, text: `${info.minutes} minutes avec ${info.equipe.map((p) => firstOf(p.nom)).join(" et ")}` },
+      ].filter((f): f is { title: string; text: string } => !!f)
+    : [];
+
+  return (
+    <div className="vw">
+      <header className="vw-bar">
+        <span aria-hidden="true" className="vw-bar__mark">
+          {(info?.entreprise ?? "S")[0]?.toUpperCase()}
+        </span>
+        <span className="vw-bar__who">
+          <b>{info?.entreprise ?? "Votre entretien"}</b>
+          {info && <span className="t-note muted">Entretien pour le poste de {info.poste}</span>}
+        </span>
+        <span className="vw-bar__secure">
+          <span>Salle d’attente sécurisée par</span>
+          <span>
+            <SpeedwayLogo />
+          </span>
+        </span>
+      </header>
+      <main className="vw-main">
+        <section className="vw-left" aria-labelledby="vw-hello">
+          <h1 id="vw-hello" className="vw-hello">
+            Bonjour {info?.prenom ?? firstOf(name)}, merci d’être là.
+          </h1>
+          <p className="vw-intro">
+            {leadFirst ? `${leadFirst} vous fait entrer dans un instant.` : "La personne qui mène l’entretien vous fait entrer dans un instant."}
+            {info ? " En attendant, voici le poste et l’équipe que vous pourriez rejoindre." : ""}
+          </p>
+          {info && (
+            <>
+              <div className="vw-hero">
+                <span className="vw-hero__kicker">{info.entreprise}</span>
+                <h2>{info.poste}</h2>
+                {info.presentation && <p>{info.presentation}</p>}
+              </div>
+              <div className="vw-facts">
+                {facts.map((f) => (
+                  <div key={f.title} className="vw-fact">
+                    <b>{f.title}</b>
+                    <span>{f.text}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+        <aside className="vw-right">
+          <div className="vw-status" role="status">
+            {lost ? (
+              <>
+                <h2>La connexion ne répond pas.</h2>
+                <p>Vérifiez votre réseau, puis réessayez.</p>
+                <button className="btn btn--small bt-btn-light" style={{ marginTop: 12 }} onClick={retry}>
+                  Réessayer
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="vw-status__who">{leadFirst ? `${leadFirst} va vous faire entrer` : "On va vous faire entrer"}</span>
+                <h2>{info?.debut ? `Début prévu à ${formatTime(info.debut)}` : "Vous êtes en salle d’attente"}</h2>
+                <p>{closed ? `${when.replace(/\.$/, "")}, dès l’ouverture de la salle.` : when}</p>
+              </>
+            )}
+          </div>
+          <section className="vw-card" aria-labelledby="vw-me">
+            <h2 id="vw-me">Votre image et votre son</h2>
+            {preview}
+          </section>
+          <section className="vw-card" aria-labelledby="vw-itw">
+            <h2 id="vw-itw">Votre entretien</h2>
+            {info && (
+              <ul className="sas-people">
+                {info.equipe.map((p, k) => (
+                  <li key={p.nom} className="sas-person">
+                    <span aria-hidden="true" className={`sas-av${k === 0 ? " sas-av--ink" : ""}`}>
+                      {initialsOf(p.nom)}
+                    </span>
+                    <span className="sas-person__who">
+                      <b>{p.nom}</b>
+                      <span className="t-note muted">{p.titre}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {info && <p>{info.minutes} minutes · votre parcours, vos expériences, vos questions sur le poste.</p>}
+            <p className="t-note muted">
+              À l’entrée, on vous demandera si l’entretien peut être enregistré pour en faire le compte rendu. Vous pouvez refuser, cela ne change rien à la suite.
+            </p>
+          </section>
         </aside>
       </main>
     </div>

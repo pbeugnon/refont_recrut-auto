@@ -4,3 +4,4 @@
 
 export { interviewFromProposal, nextInterviewNumber } from "../web/lib/beta/interviews";
 export { candidateLink } from "../domaine/visio/salle";
+export { salleLink } from "../web/lib/visio/info";

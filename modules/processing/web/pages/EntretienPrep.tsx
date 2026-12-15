@@ -170,7 +170,7 @@ function Prep({ i, c, x, previous }: { i: Interview; c: Campaign; x: Candidate; 
                 Voir le compte rendu
               </Link>
             ) : (
-              <Link to={`/entretiens/${i.id}/en-cours`} className="btn btn--primary">
+              <Link to={`/entretiens/${i.id}/sas`} className="btn btn--primary">
                 <span className="bt-rec-dot" aria-hidden="true" />
                 Démarrer l’entretien
               </Link>

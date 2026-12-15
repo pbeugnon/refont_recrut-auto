@@ -16,7 +16,7 @@ import { useSettings } from "../../../../packages/socle/web/data/settings";
 import { formatDayLong, formatTime, formatTimeShort, nextFollowUp, relativeDay } from "../../../../packages/socle/domaine/dates";
 import { displayTitle } from "../../../../packages/socle/web/composants/portrait/Portrait";
 import { countWord, deName } from "../../../../packages/socle/domaine/beta/format";
-import { candidateLink, interviewFromProposal, nextInterviewNumber } from "../../../processing/contrat/web";
+import { interviewFromProposal, nextInterviewNumber, salleLink } from "../../../processing/contrat/web";
 import { OutlookStatus } from "../composants/outlook/OutlookStatus";
 import { useOutlook, useOutlookBusy } from "../lib/outlook/useOutlook";
 import { createInterviewEvent, OutlookExpired } from "../lib/outlook/graph";
@@ -116,7 +116,7 @@ function Waiting({ c, x, p }: { c: Campaign; x: Candidate; p: SlotProposal }) {
       return;
     }
     const origin = window.location.origin;
-    const link = candidateLink(origin, interview.salle);
+    const link = salleLink(origin, interview, c, x);
     const title = displayTitle(c.title) ?? "Entretien";
     try {
       await createInterviewEvent({
@@ -126,7 +126,7 @@ function Waiting({ c, x, p }: { c: Campaign; x: Candidate; p: SlotProposal }) {
         link,
         body: [
           `<p>Entretien ${p.n} sur 3 avec <b>${escapeHtml(x.name)}</b>, ${escapeHtml(title)}.</p>`,
-          `<p>Votre écran d’entretien : <a href="${origin}/entretiens/${interview.id}/en-cours">${origin}/entretiens/${interview.id}/en-cours</a></p>`,
+          `<p>Votre écran d’entretien : <a href="${origin}/entretiens/${interview.id}/sas">${origin}/entretiens/${interview.id}/sas</a></p>`,
           `<p>Lien de la visio pour ${escapeHtml(first)} : <a href="${link}">${link}</a></p>`,
           `<p><i>POC Speedway : candidature fictive, aucune invitation n’est envoyée.</i></p>`,
         ].join(""),

@@ -58,9 +58,44 @@ export interface Salle {
   setCam(on: boolean): Promise<void>;
   setShare(on: boolean): Promise<void>;
   send(message: VisioMessage): void;
+  /** Camera and micro on (after a join with `publish: false`: the waiting room, the recruiter's sas). */
+  goLive(): Promise<void>;
 }
 
-export function useSalle(o: { room?: string; name: string; role: VisioRole; onMessage?: (m: VisioMessage, from: string) => void }): Salle {
+/** Devices chosen in the sas (sessionStorage, read when the interview opens). */
+export interface VisioDevices {
+  audio?: string;
+  video?: string;
+  speaker?: string;
+}
+const DEVICES_KEY = "recrutauto-poc:visio-appareils";
+export function saveDevices(d: VisioDevices): void {
+  try {
+    sessionStorage.setItem(DEVICES_KEY, JSON.stringify(d));
+  } catch {
+    /* private mode */
+  }
+}
+export function savedDevices(): VisioDevices {
+  try {
+    return (JSON.parse(sessionStorage.getItem(DEVICES_KEY) ?? "{}") ?? {}) as VisioDevices;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * `publish: false` joins without camera nor micro (presence and messages only): the waiting room
+ * and the recruiter's sas; `goLive` turns them on. `devices`: the ones chosen in the sas.
+ */
+export function useSalle(o: {
+  room?: string;
+  name: string;
+  role: VisioRole;
+  onMessage?: (m: VisioMessage, from: string) => void;
+  publish?: boolean;
+  devices?: VisioDevices;
+}): Salle {
   const [state, setState] = useState<SalleState>("idle");
   const [error, setError] = useState<SalleError>();
   const [participants, setParticipants] = useState<SalleParticipant[]>([]);
@@ -167,16 +202,33 @@ export function useSalle(o: { room?: string; name: string; role: VisioRole; onMe
       }
       return;
     }
+    if (o.publish !== false) await publishMedia();
+    await room.startAudio().catch(() => undefined);
+    update();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [o.room, o.name, o.role, o.publish, refresh]);
+
+  const devices = useRef(o.devices);
+  devices.current = o.devices;
+  /** Micro then camera, on the devices chosen in the sas when there are. */
+  async function publishMedia() {
+    const room = roomRef.current;
+    if (!room) return;
+    const d = devices.current ?? {};
     try {
-      await room.localParticipant.setMicrophoneEnabled(true);
+      await room.localParticipant.setMicrophoneEnabled(true, d.audio ? { deviceId: d.audio } : undefined);
     } catch {
       if (alive.current) setError("micro");
     }
     // Without a camera (refused, missing) the interview goes on with the microphone only.
-    await room.localParticipant.setCameraEnabled(true).catch(() => undefined);
-    await room.startAudio().catch(() => undefined);
-    update();
-  }, [o.room, o.name, o.role, refresh]);
+    await room.localParticipant.setCameraEnabled(true, d.video ? { deviceId: d.video } : undefined).catch(() => undefined);
+    if (d.speaker) await room.switchActiveDevice("audiooutput", d.speaker).catch(() => undefined);
+  }
+  const goLive = useCallback(async () => {
+    await publishMedia();
+    void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refresh]);
 
   const leave = useCallback(() => {
     const room = roomRef.current;
@@ -214,5 +266,5 @@ export function useSalle(o: { room?: string; name: string; role: VisioRole; onMe
     void roomRef.current?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(message)), { reliable: true });
   }, []);
 
-  return { state, error, participants, join, leave, setMic, setCam, setShare, send };
+  return { state, error, participants, join, leave, setMic, setCam, setShare, send, goLive };
 }

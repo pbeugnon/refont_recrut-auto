@@ -17,9 +17,11 @@ import { buildReport, interviewScript, reportFromNotes } from "../../domaine/bet
 import { useLiveEngine } from "../lib/beta/useLiveEngine";
 import { MissingInterview } from "./EntretienPrep";
 import { VideoTile } from "../composants/visio/VideoTile";
-import { useSalle, visioAvailable, type SalleParticipant } from "../lib/visio/useSalle";
+import { savedDevices, useSalle, visioAvailable, type SalleParticipant } from "../lib/visio/useSalle";
+import { autoAdmit } from "../lib/visio/admission";
+import { salleLink } from "../lib/visio/info";
 import { useTranscription } from "../lib/visio/useTranscription";
-import { candidateLink, newRoomName, type VisioMessage } from "../../domaine/visio/salle";
+import { newRoomName, type VisioMessage } from "../../domaine/visio/salle";
 import type { ReportAnswer } from "../../domaine/visio/compteRendu";
 
 // 08b · Entretien en cours. Full screen: the Speedway video room, the consent asked before any
@@ -145,14 +147,29 @@ function Live({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
   const recording = consent === "accepted";
 
   // ---------- The video room (visio) ----------
-  const onMessage = useRef<(m: VisioMessage) => void>(() => undefined);
-  const salle = useSalle({ room, name: CURRENT_USER.firstName, role: "recruteur", onMessage: (m) => onMessage.current(m) });
+  const onMessage = useRef<(m: VisioMessage, from: string) => void>(() => undefined);
+  const devices = useMemo(() => savedDevices(), []);
+  const salle = useSalle({ room, name: CURRENT_USER.firstName, role: "recruteur", onMessage: (m, from) => onMessage.current(m, from), devices });
   const joinRoom = salle.join;
   useEffect(() => {
     if (room) void joinRoom();
   }, [room, joinRoom]);
   const local = salle.participants.find((p) => p.local);
-  const candidate = salle.participants.find((p) => !p.local && p.role === "candidat");
+  // The candidate waits in their waiting room (no camera nor micro) until let in: « entrer ».
+  const waiting = salle.participants.find((p) => !p.local && p.role === "candidat");
+  const [admitted, setAdmitted] = useState<string>();
+  const [ready, setReady] = useState<{ micro: boolean; camera: boolean }>();
+  const admit = useCallback(() => {
+    if (!waiting) return;
+    salle.send({ type: "entrer" });
+    setAdmitted(waiting.id);
+  }, [waiting, salle]);
+  const auto = useMemo(() => autoAdmit(i.id), [i.id]);
+  useEffect(() => {
+    // Let in on arrival (choice of the sas), and again after the candidate's page reconnected.
+    if (salle.state === "connected" && waiting && admitted !== waiting.id && (auto || admitted !== undefined)) admit();
+  }, [salle.state, waiting, admitted, auto, admit]);
+  const candidate = waiting && admitted === waiting.id ? waiting : undefined;
   const colleagues = salle.participants.filter((p) => !p.local && p.role === "recruteur");
   const roomDown = real && (salle.state === "reconnecting" || salle.state === "disconnected" || salle.state === "error");
   const down = real ? roomDown : cut;
@@ -195,6 +212,7 @@ function Live({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
 
   // The candidate answers the consent in their own page (visio).
   onMessage.current = (m) => {
+    if (m.type === "pret") setReady({ micro: m.micro, camera: m.camera });
     if (m.type !== "accord" || consent !== "asked") return;
     if (m.ok) accept();
     else refuse();
@@ -204,7 +222,7 @@ function Live({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
     setConsent("asked");
   };
 
-  const link = room ? candidateLink(window.location.origin, room) : "";
+  const link = room ? salleLink(window.location.origin, { ...i, salle: room }, c, x) : "";
   const copyLink = () => {
     void navigator.clipboard?.writeText(link).then(
       () => toast({ text: `Lien ${deName(first)} copié.` }),
@@ -299,9 +317,23 @@ function Live({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
         <VideoTile p={candidate} label={x.name} big tone="candidate" />
       ) : (
         <div className="bt-tile bt-tile--big bt-tile--waiting" role="status">
-          <span className="bt-state__title">{salle.state === "connecting" || !room ? "Ouverture de la salle…" : `En attente ${deName(first)}`}</span>
-          {room && salle.state === "connected" && (
-            <span className="t-note">Envoyez-lui son lien : la visio s’ouvre dans son navigateur, sans compte ni installation.</span>
+          {waiting ? (
+            <>
+              <span className="bt-state__title">{first} est en salle d’attente</span>
+              <span className="t-note">
+                {ready ? (ready.micro && ready.camera ? "Micro et caméra testés." : ready.micro ? "Micro testé, caméra coupée." : "Micro pas encore testé.") : "Test du micro et de la caméra en cours."}
+              </span>
+              <button className="btn btn--small bt-btn-light" onClick={admit}>
+                Faire entrer {first}
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="bt-state__title">{salle.state === "connecting" || !room ? "Ouverture de la salle…" : `En attente ${deName(first)}`}</span>
+              {room && salle.state === "connected" && (
+                <span className="t-note">Envoyez-lui son lien : sa salle d’attente s’ouvre dans son navigateur, sans compte ni installation.</span>
+              )}
+            </>
           )}
         </div>
       )}
@@ -417,7 +449,7 @@ function Live({ i, c, x }: { i: Interview; c: Campaign; x: Candidate }) {
                   <button className="btn btn--primary" onClick={askConsent} disabled={mode === undefined || (real && !candidate)}>
                     Demander l’accord {deName(first)}
                   </button>
-                  {real && !candidate && <span className="t-note muted">La demande s’affichera dans la page {deName(first)} dès son arrivée dans la salle.</span>}
+                  {real && !candidate && <span className="t-note muted">La demande s’affichera dans la page {deName(first)} dès son entrée dans l’entretien.</span>}
                 </>
               ) : (
                 <div className="bt-consent__wait" role="status">
