@@ -1,0 +1,611 @@
+/* 19 · Monitoring, maquette « Monitoring » (pages 40-42). Imported by apps/web/pages/Monitoring.tsx.
+   Ink bars on a linen track; brick only for the assistant's notes, the mode it recommends and the
+   weak points it flags (sujets < 55 %, budget sous le marché, compétence à enrichir). */
+
+.mon {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 36px var(--space-5) var(--space-7);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* ---------- Head and filters ---------- */
+.mon-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.mon-head__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+}
+.mon-sub {
+  font-size: 13px;
+  color: var(--color-ink-2);
+}
+.mon-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.mon-seg {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-linen);
+}
+.mon-seg button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font: 500 13px var(--font-body);
+  color: var(--color-ink-2);
+  cursor: pointer;
+}
+.mon-seg button[aria-pressed="true"] {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(31 26 23 / 0.08);
+}
+.mon-seg button:hover:not([aria-pressed="true"]) {
+  color: var(--color-ink);
+}
+.tv-filter.mon-filter {
+  height: 44px;
+  border-radius: var(--radius-element);
+  font-size: 13px;
+}
+.btn.mon-export {
+  height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-element);
+  font-size: 13px;
+}
+
+/* ---------- Summary ---------- */
+.mon-summary {
+  margin: 0;
+  max-width: 980px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--space-3);
+  background: var(--color-peach);
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--color-ink);
+}
+.mon-summary b {
+  font-weight: 700;
+}
+
+/* ---------- KPI cards ---------- */
+.mon-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.mon-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-line-2);
+  border-radius: var(--space-3);
+  background: var(--color-paper);
+}
+.mon-kpi--ai {
+  background: var(--color-peach);
+  border-color: var(--color-peach-line);
+}
+.mon-kpi__label {
+  margin: 0;
+  font: 500 13px var(--font-body);
+  color: var(--color-ink);
+}
+.mon-kpi__value {
+  font: 700 30px/1.1 var(--font-display);
+  color: var(--color-ink);
+}
+.mon-kpi__value small {
+  font-size: 15px;
+  font-weight: 700;
+}
+.mon-kpi__delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.mon-kpi__arrow {
+  flex: none;
+}
+.mon-kpi__foot {
+  font-size: 12px;
+  color: var(--color-ink-2);
+}
+.mon-spark {
+  position: relative;
+  height: 34px;
+  margin: 4px 6px 2px 0;
+}
+.mon-spark svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.mon-spark polyline {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+}
+.mon-spark__pt {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+}
+.mon-spark__pt.is-last::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--color-brick);
+}
+.mon-spark__pt:hover::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+
+/* ---------- Sections, cards, tiles ---------- */
+.mon-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-top: var(--space-3);
+}
+.mon-section__head,
+.mon-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+.mon-aside {
+  font-size: 12px;
+  color: var(--color-ink-2);
+}
+.mon-fine {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-ink-2);
+}
+.mon-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.mon-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.mon-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.mon-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line-2);
+  border-radius: var(--space-3);
+  background: var(--color-paper);
+}
+.mon-h3 {
+  margin: 0;
+  font: 700 17px var(--font-display);
+  color: var(--color-ink);
+}
+.mon-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.mon-tiles--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mon-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--space-2);
+  background: var(--color-linen);
+  font-size: 13px;
+  color: var(--color-ink-2);
+}
+.mon-tile b {
+  font: 700 22px/1.2 var(--font-display);
+  color: var(--color-ink);
+}
+.mon-tile--ink {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.mon-tile--ink b {
+  color: var(--color-paper);
+}
+
+/* ---------- Bars (a table: label, bar, value) ---------- */
+.mon-bars {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.mon-bars th,
+.mon-bars td {
+  padding: 5px 0;
+  font-size: 13px;
+  text-align: left;
+  vertical-align: middle;
+}
+.mon-bars th {
+  width: 42%;
+  padding-right: var(--space-2);
+  font-weight: 400;
+  color: var(--color-ink);
+}
+.mon-bars--wide th {
+  width: 40%;
+}
+.mon-bars__track {
+  position: relative;
+}
+.mon-bars__track::before {
+  content: "";
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--color-line);
+}
+.mon-bars__fill {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 5px;
+  background: var(--color-ink);
+}
+.mon-bars__fill.is-flag {
+  background: var(--color-brick);
+}
+.mon-bars__value {
+  width: 4.5em;
+  padding-left: var(--space-2) !important;
+  text-align: right !important;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---------- What the scopings cover ---------- */
+.mon-cover {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.mon-cover__notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* ---------- Notes of the assistant ---------- */
+.mon-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--space-2);
+  background: var(--color-peach);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+.avatar-r.mon-note__r {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+
+/* ---------- Funnel ---------- */
+.mon-funnel {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: 0;
+}
+.mon-funnel__step {
+  display: flex;
+  align-items: stretch;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.mon-funnel__pass {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+.mon-funnel__pass [aria-hidden] {
+  font-size: 16px;
+  line-height: 1;
+  color: var(--color-ink-3);
+}
+.mon-funnel__tile {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--space-2);
+  background: var(--color-linen);
+  font-size: 12px;
+  color: var(--color-ink-2);
+}
+.mon-funnel__tile b {
+  font: 700 20px/1.2 var(--font-display);
+  color: var(--color-ink);
+}
+.mon-funnel__step.is-last .mon-funnel__tile {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.mon-funnel__step.is-last .mon-funnel__tile b {
+  color: var(--color-paper);
+}
+
+/* ---------- Tables ---------- */
+.mon-table-wrap {
+  overflow-x: auto;
+}
+.mon-table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.mon-table th,
+.mon-table td {
+  padding: 14px var(--space-1);
+  border-bottom: 1px solid var(--color-line);
+  text-align: left;
+  vertical-align: middle;
+}
+.mon-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.mon-table thead th {
+  padding-top: var(--space-1);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-ink-2);
+}
+.mon-table tbody th {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.mon-table .is-num {
+  text-align: right;
+}
+.mon-table tr.is-current > * {
+  background: var(--color-linen);
+}
+.mon-table__sub {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-ink-2);
+}
+.mon-table--budget {
+  min-width: 820px;
+}
+.mon-table--budget td:nth-child(4) {
+  width: 22%;
+}
+.mon-table--skills {
+  min-width: 520px;
+}
+.mon-slow {
+  color: var(--color-brick);
+  font-weight: 600;
+}
+
+/* Budget gap: the market's range hatched, the client's budget on top. */
+.mon-gap {
+  position: relative;
+  display: block;
+  height: 12px;
+}
+.mon-gap::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 5px;
+  height: 2px;
+  background: var(--color-line);
+}
+.mon-gap__market,
+.mon-gap__budget {
+  position: absolute;
+  top: 0;
+  height: 12px;
+  border-radius: 6px;
+}
+.mon-gap__market {
+  background: repeating-linear-gradient(-45deg, #d9cfc8 0 3px, #f0e9e4 3px 6px);
+}
+.mon-gap__budget {
+  top: 2px;
+  height: 8px;
+  background: var(--color-ink);
+}
+.mon-gap__budget.is-under {
+  background: var(--color-brick);
+}
+
+/* Legend */
+.mon-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--color-ink-2);
+}
+.mon-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mon-sw {
+  width: 16px;
+  height: 8px;
+  border-radius: 4px;
+}
+.mon-sw--ink {
+  background: var(--color-ink);
+}
+.mon-sw--brick {
+  background: var(--color-brick);
+}
+.mon-sw--market {
+  background: repeating-linear-gradient(-45deg, #d9cfc8 0 3px, #f0e9e4 3px 6px);
+}
+
+/* Status in words */
+.mon-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 9em;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-linen);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+.mon-status.is-warn {
+  background: var(--color-peach);
+  box-shadow: inset 0 0 0 1px var(--color-peach-line);
+  color: var(--color-brick-deep);
+}
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 1100px) {
+  .mon-funnel {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-1);
+  }
+  .mon-funnel__step {
+    flex-direction: column;
+  }
+  .mon-funnel__pass {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 4px;
+    width: auto;
+    padding: 0 0 2px var(--space-0);
+  }
+  .mon-funnel__step:first-child::before {
+    content: "";
+    height: 17px;
+  }
+  .mon-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .mon {
+    padding: var(--space-4) var(--space-3) var(--space-6);
+    gap: var(--space-4);
+  }
+  .mon-kpis,
+  .mon-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .mon-cover {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mon-summary {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 640px) {
+  .mon-kpis,
+  .mon-grid,
+  .mon-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mon-funnel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mon-filters {
+    width: 100%;
+  }
+  .mon-seg {
+    width: 100%;
+  }
+  .mon-seg button {
+    flex: 1;
+  }
+  .mon-card {
+    padding: var(--space-3);
+  }
+  .mon-bars th {
+    width: 48%;
+  }
+}
