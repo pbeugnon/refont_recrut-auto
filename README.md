@@ -27,9 +27,13 @@ passe sur sa simulation. `.vercelignore` n’envoie ni `.env` ni `data/`. Pour e
 `node scripts/vercel/build.mjs && node scripts/vercel/serve.mjs` (http://localhost:4178).
 
 **Mot de passe du POC.** Avec `POC_MOT_DE_PASSE` (dans `.env` ou les variables du projet Vercel),
-l’appli s’ouvre sur un écran « Accès au POC » et toutes les routes `/api` répondent 401 sans lui :
-Groq, Whisper et LiveKit ne servent plus aux visiteurs de passage. Un cookie HttpOnly garde l’accès
-30 jours ; changer le mot de passe ferme toutes les sessions. Seule la page visio du candidat
+l’appli s’ouvre sur la page de connexion des maquettes (« Bon retour. ») et toutes les routes `/api`
+répondent 401 sans lui : Groq, Whisper et LiveKit ne servent plus aux visiteurs de passage. Un cookie
+HttpOnly garde l’accès 30 jours si « Rester connecté sur cet appareil » est cochée, sinon jusqu’à la
+fermeture du navigateur ; changer le mot de passe ferme toutes les sessions. L’e-mail est demandé
+comme sur la maquette mais n’est ni envoyé ni vérifié (pas encore de comptes). Microsoft 365, le mot
+de passe oublié et la demande d’accès ne sont pas branchés : leurs boutons le disent. Pas de blocage
+après n essais (les instances Vercel ne partagent pas de mémoire) : 800 ms d’attente par essai. Seule la page visio du candidat
 (`/visio/<salle>`) reste ouverte, et le candidat ne peut entrer que dans une salle ouverte par le
 recruteur. Sans la variable, la porte est ouverte (travail en local). Le code des écrans reste
 public : il ne contient que des données fictives. Code : `packages/socle/api/acces.ts`.

@@ -3,11 +3,13 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 // The door of the POC: one shared password (POC_MOT_DE_PASSE, in .env or the Vercel project
 // variables), never stored in the browser. A right password sets an HttpOnly cookie holding a
-// keyed hash of it, valid 30 days; changing the password closes every open session.
+// keyed hash of it: 30 days when « Rester connecté sur cet appareil » is ticked, else until the
+// browser closes. Changing the password closes every open session. The e-mail typed on the
+// sign-in page is not sent here: the POC has no accounts, only this shared password.
 // Without POC_MOT_DE_PASSE the door stays open (local work, tests).
 //
 //   GET  /api/acces/etat                     → { protege, connecte }
-//   POST /api/acces/connexion { motDePasse } → 204 + cookie, or 401
+//   POST /api/acces/connexion { motDePasse, rester } → 204 + cookie, or 401
 //   POST /api/acces/deconnexion              → 204, cookie erased
 //
 // Every other /api route goes through `guard` (apps/api/routes.ts). A route may let a request in
@@ -87,8 +89,10 @@ function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
 
 const secure = (req: IncomingMessage) => req.headers["x-forwarded-proto"] === "https" || !!(req.socket as { encrypted?: boolean }).encrypted;
 
-function setCookie(req: IncomingMessage, res: ServerResponse, value: string, maxAge: number) {
-  res.setHeader("Set-Cookie", `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure(req) ? "; Secure" : ""}`);
+/** maxAge undefined: a session cookie, gone when the browser closes. */
+function setCookie(req: IncomingMessage, res: ServerResponse, value: string, maxAge?: number) {
+  const age = maxAge === undefined ? "" : `; Max-Age=${maxAge}`;
+  res.setHeader("Set-Cookie", `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax${age}${secure(req) ? "; Secure" : ""}`);
 }
 
 export function accesHandler(env: AccessEnv): Handler {
@@ -112,12 +116,13 @@ export function accesHandler(env: AccessEnv): Handler {
       }
       const given = typeof body.motDePasse === "string" ? body.motDePasse : "";
       if (!given || !same(proof(given), proof(env.password))) {
-        // Slows down guessing; the password itself must be long (see README).
+        // Slows down guessing (per request only: Vercel instances share no memory, so there is no
+        // « n tries then locked » counter); the password itself must be long (see README).
         await new Promise((r) => setTimeout(r, 800));
         json(res, 401, { error: "Mot de passe incorrect", code: "acces" });
         return;
       }
-      setCookie(req, res, proof(env.password), MAX_AGE);
+      setCookie(req, res, proof(env.password), body.rester === true ? MAX_AGE : undefined);
       json(res, 204);
       return;
     }

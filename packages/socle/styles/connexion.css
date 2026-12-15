@@ -1,0 +1,343 @@
+/* Sign-in page of the POC (Porte.tsx, mockups 45-46): dark panel on the left, form on the right.
+   Brick only for what the assistant produced (the card's eyebrow, the « r » bubble). */
+
+.cx {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 51fr) minmax(0, 49fr);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+/* ---------- Left: the promise ---------- */
+.cx-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-6) var(--space-5);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  overflow: hidden;
+}
+.cx-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: 700 28px var(--font-display);
+  letter-spacing: -0.035em;
+}
+.cx-pitch {
+  margin: auto 0 0;
+  max-width: 14ch;
+  font: 700 clamp(36px, 4.2vw, 56px) / 1.05 var(--font-display);
+  letter-spacing: -0.035em;
+}
+.cx-pitch span {
+  display: block;
+  color: #ffc3a6;
+}
+.cx-demo {
+  position: relative;
+  max-width: 470px;
+  padding-bottom: 104px;
+}
+.cx-need {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: 20px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  transform: rotate(-2deg);
+  outline: 1px solid transparent; /* smooth edges of the rotated card */
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.25);
+}
+.cx-need__eyebrow {
+  font-size: var(--text-note);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-brick-deep);
+}
+.cx-need__title {
+  font: 700 18px/1.3 var(--font-display);
+}
+.cx-need__rows {
+  margin: 0;
+}
+.cx-need__rows div {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-top: 1px solid var(--color-line);
+  font-size: 14px;
+}
+.cx-need__rows dt {
+  color: var(--color-ink-2);
+}
+.cx-need__rows dd {
+  margin: 0;
+}
+.cx-need__profiles {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.cx-need__profiles li {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+  font-weight: 600;
+}
+.cx-need__profiles li span:last-child {
+  font-weight: 400;
+}
+.cx-need__profiles li.is-out {
+  color: var(--color-ink-3);
+  font-weight: 400;
+}
+.cx-bubble {
+  position: absolute;
+  right: -40px;
+  bottom: 0;
+  width: min(300px, 70%);
+  margin: 0;
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-bubble);
+  background: var(--color-peach);
+  color: var(--color-ink);
+  font-size: 14px;
+  line-height: 1.4;
+  transform: rotate(1.5deg);
+  outline: 1px solid transparent;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.25);
+}
+.cx-bubble__avatar {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-peach-strong);
+  color: var(--color-brick-deep);
+  font-weight: 700;
+}
+.cx-tagline {
+  margin: 0;
+  font-size: 14px;
+  color: #e9dfd8;
+}
+
+/* ---------- Right: the form ---------- */
+.cx-main {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-5) var(--space-6);
+}
+.cx-top {
+  margin: 0;
+  align-self: flex-end;
+  font-size: 14px;
+  color: var(--color-ink-2);
+}
+.cx-form {
+  width: min(460px, 100%);
+  margin: auto;
+  padding: var(--space-5) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.cx-title {
+  margin: 0;
+  font: 700 40px/1.1 var(--font-display);
+  letter-spacing: -0.035em;
+}
+.cx-sub {
+  margin: 0 0 var(--space-3);
+  color: var(--color-ink-2);
+}
+.cx-wide {
+  width: 100%;
+  min-height: 52px;
+}
+.cx-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-ink-2);
+}
+.cx-live:empty {
+  display: none;
+}
+.cx-note {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-element);
+  background: var(--color-linen);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.cx-sep {
+  margin: var(--space-2) 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+  color: var(--color-ink-2);
+}
+.cx-sep::before,
+.cx-sep::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--color-line-2);
+}
+.cx-label {
+  font-weight: 600;
+}
+.cx-label-row {
+  margin-top: var(--space-1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.cx-input {
+  height: 52px;
+}
+.cx-input.is-wrong {
+  border-color: var(--color-error);
+}
+.cx-password {
+  position: relative;
+  display: block;
+}
+.cx-password .cx-input {
+  padding-right: 56px;
+}
+.cx-eye {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 44px;
+  height: 44px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-element);
+  background: transparent;
+  color: var(--color-ink-2);
+  cursor: pointer;
+}
+.cx-eye:hover {
+  color: var(--color-ink);
+  background: var(--color-linen);
+}
+.cx-known,
+.cx-error {
+  margin: 0;
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-element);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.cx-known {
+  background: var(--color-linen);
+}
+.cx-error {
+  background: #fdecea;
+  color: var(--color-error);
+  font-weight: 600;
+}
+.cx-known svg,
+.cx-error svg {
+  flex: none;
+  margin-top: 2px;
+}
+.cx-check {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+.cx-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-ink);
+}
+.cx-link {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.cx-label-row .cx-link {
+  font-size: 14px;
+}
+.cx-foot {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: 14px;
+  color: var(--color-ink-2);
+}
+.cx-foot .cx-link {
+  font-weight: 400;
+  color: var(--color-ink-2);
+}
+
+/* ---------- Narrow screens: the promise in short, above the form ---------- */
+@media (max-width: 900px) {
+  .cx {
+    grid-template-columns: 1fr;
+  }
+  .cx-side {
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+  .cx-logo {
+    font-size: 22px;
+  }
+  .cx-pitch {
+    margin: 0;
+    max-width: none;
+    font-size: 28px;
+  }
+  .cx-demo,
+  .cx-tagline {
+    display: none;
+  }
+  .cx-main {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+  .cx-form {
+    padding: var(--space-3) 0 var(--space-4);
+  }
+  .cx-title {
+    font-size: 32px;
+  }
+  .cx-top {
+    align-self: flex-start;
+  }
+}
