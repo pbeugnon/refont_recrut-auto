@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { FIELDS, missingRequired, type FieldKey, type FieldValues } from "../../../packages/socle/domaine/data/fields";
 import { challengePrompt, challengeUser, parseChallengeRequest, validateChallenge } from "../domaine/scoping/need/groqChallenge";
 import { parseReading, sayVerdict, readPrompt, sayPrompt, type Exchange, type ReadRequest, type SayRequest } from "../domaine/scoping/need/converse";
+import { PROBE_MAX, probePrompt, validateProbes, type ProbeRequest } from "../domaine/scoping/need/probe";
 import { groqOnce, type GroqEnv } from "../../../packages/socle/api/groq";
 
 // POST /api/scoping — the scoping assistant (01) backed by Groq, served by the Vite dev server so
@@ -378,6 +379,52 @@ async function needSay(env: GroqEnv, body: Record<string, unknown>, res: ServerR
 
 // ---------- Handler ----------
 
+// ---------- Speedway 01 · the questions on the mission (need/probe.ts) ----------
+
+/** The browser gives up after 10 s. */
+const PROBE_TIMEOUT_MS = 14_000;
+
+function stringList(v: unknown, n: number, max: number): string[] {
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x.trim()).slice(0, n).map((x) => x.slice(0, max)) : [];
+}
+
+function probeRequestOf(body: Record<string, unknown>): ProbeRequest | undefined {
+  const said = stringList(body.said, 8, 4000);
+  const left = Number(body.left);
+  if (!said.length || !Number.isInteger(left) || left < 1 || left > PROBE_MAX) return undefined;
+  const asked = (Array.isArray(body.asked) ? body.asked : [])
+    .filter((a): a is { ask: string; answer: string } => !!a && typeof a === "object" && typeof (a as { ask?: unknown }).ask === "string" && typeof (a as { answer?: unknown }).answer === "string")
+    .slice(0, PROBE_MAX)
+    .map((a) => ({ ask: a.ask.slice(0, 200), answer: a.answer.slice(0, 300) }));
+  return { said, sheet: stringList(body.sheet, 20, 300), profiles: stringList(body.profiles, 4, 80), asked, planned: validateProbes({ questions: body.planned }, [], PROBE_MAX), left };
+}
+
+/** The next questions on THIS mission, written by the model and checked (probe.ts). */
+async function needProbe(env: GroqEnv, body: Record<string, unknown>, res: ServerResponse): Promise<void> {
+  const request = probeRequestOf(body);
+  if (!request) {
+    await answerJson(res, 400, { error: "questions invalides" });
+    return;
+  }
+  await withTimeout(
+    res,
+    PROBE_TIMEOUT_MS,
+    async (signal) => {
+      const t0 = Date.now();
+      // Writing good questions takes some thought: a little more reasoning than for reading.
+      const { content, model } = await groqOnce(env, [env.model, env.spareModel ?? ""], [{ role: "system", content: probePrompt(request) }, { role: "user", content: "Les questions, en JSON." }], { json: true, temperature: 0.2, signal, effort: "medium", max: 3000 });
+      const raw = JSON.parse(content || "{}") as { questions?: unknown[] };
+      const questions = validateProbes(raw, request.asked.map((a) => a.ask), request.left);
+      const offered = Array.isArray(raw.questions) ? raw.questions.length : 0;
+      console.info(`[scoping] questions de mission ${Date.now() - t0} ms (${model}) : ${questions.length}/${offered} retenues`);
+      // Every question refused: the planner keeps its own.
+      if (offered && !questions.length) await answerJson(res, 502, { error: "questions hors cadre" });
+      else await answerJson(res, 200, { questions });
+    },
+    "questions de mission",
+  );
+}
+
 function readBody(req: IncomingMessage): Promise<Body> {
   return new Promise((resolve, reject) => {
     let raw = "";
@@ -428,6 +475,10 @@ export function scopingHandler(env: GroqEnv) {
     }
     if (body.mode === "read") {
       await needRead(env, body as unknown as Record<string, unknown>, res);
+      return;
+    }
+    if (body.mode === "probe") {
+      await needProbe(env, body as unknown as Record<string, unknown>, res);
       return;
     }
     if (body.mode === "say") {

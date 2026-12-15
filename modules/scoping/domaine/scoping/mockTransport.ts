@@ -5,6 +5,7 @@ import type { MessageReading } from "./need/converse";
 import type { GroqChallenge } from "./need/groqChallenge";
 import { playPlan, sleep as pause } from "./need/stream";
 import type { Plan } from "./need/types";
+import type { ProbeQuestion } from "../data/need";
 import type { ScopingEvent, ScopingRequest, ScopingTransport } from "./protocol";
 
 // Local stand-in for the LLM, so the UI can be built and tuned before the real model is
@@ -167,13 +168,14 @@ function withoutTrigger(text: string): string {
 }
 
 /** The next exchange of the need (Speedway 01), planned locally; with the challenge Groq wrote, when there is one. */
-export function planNeed(request: ScopingRequest, groq?: GroqChallenge, reading?: MessageReading): Plan {
+export function planNeed(request: ScopingRequest, groq?: GroqChallenge, reading?: MessageReading, probes?: ProbeQuestion[]): Plan {
   return planExchange({
     text: withoutTrigger(request.text),
     history: request.history.map((m) => (m.role === "user" ? { ...m, text: withoutTrigger(m.text) } : m)),
     need: request.need,
     ...(groq ? { groq } : {}),
     ...(reading ? { reading } : {}),
+    ...(probes ? { probes } : {}),
     own: loadOwnQuestions(),
   });
 }

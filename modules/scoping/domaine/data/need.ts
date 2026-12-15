@@ -193,8 +193,35 @@ export interface Closing {
   points: number;
 }
 
+/** A question on the mission (need/probe.ts), written by a model for this mission or by the planner. */
+export interface ProbeQuestion {
+  /** Key of its line in the sheet (« mission:<key> »). */
+  key: string;
+  /** Name of that line (« Recensement · existant »). */
+  label: string;
+  ask: string;
+  /** Two likely answers at most (« Je ne sais pas » and « Passer aux critères » are always offered). */
+  choices: string[];
+}
+
+/** The qualification of the mission, between the profiles and the criteria (need/probe.ts). */
+export interface Probe {
+  /** The questions to come, in order. */
+  queue: ProbeQuestion[];
+  /** The question the latest reply asked. */
+  pending?: ProbeQuestion;
+  asked: { key: string; ask: string; answer: string }[];
+  /** The pending question was asked again once (the recruiter asked why). */
+  reasked?: boolean;
+  /** Who wrote the questions: a model, or the planner alone. */
+  source: "model" | "local";
+  done?: boolean;
+}
+
 export interface Need {
   origin: NeedOrigin;
+  /** The questions on the mission, asked before the criteria. */
+  probe?: Probe;
   /** The search criteria qualified after the mission (Speedway 01, option B). */
   criteria?: Criteria;
   /** Short campaign name (« Mission migration cloud », « Mission data · Caisse Rhodanienne »). */

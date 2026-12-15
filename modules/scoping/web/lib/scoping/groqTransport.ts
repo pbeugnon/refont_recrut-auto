@@ -1,7 +1,8 @@
 import { getSettings } from "../../../../../packages/socle/web/data/settings";
 import { mockTransport, needReply, planNeed, type MockRequest } from "../../../domaine/scoping/mockTransport";
 import { FIELD_BY_KEY } from "../../../../../packages/socle/domaine/data/fields";
-import type { Need } from "../../../domaine/data/need";
+import type { Need, ProbeQuestion } from "../../../domaine/data/need";
+import { probeActive, probeRequest, probeStartRequest, validateProbes, type ProbeRequest } from "../../../domaine/scoping/need/probe";
 import type { Exchange, MessageReading, PendingQuestion } from "../../../domaine/scoping/need/converse";
 import { pendingOf } from "../../../domaine/scoping/need/engine";
 import { challengeRequest, validateChallenge, type GroqChallenge, type GroqKind } from "../../../domaine/scoping/need/groqChallenge";
@@ -32,6 +33,8 @@ const CHALLENGE_WAIT_MS = 9000;
 /** The reading of a message (« Je lis votre message ») and the wording of the reply: then the planner alone. */
 const READ_WAIT_MS = 5000;
 const SAY_WAIT_MS = 8000;
+/** The questions on the mission (need/probe.ts): then the planner’s own. */
+const PROBE_WAIT_MS = 10000;
 
 /** Turns the thread into the short history the model reads. */
 function historyOf(request: MockRequest): { role: "user" | "assistant"; text: string }[] {
@@ -167,6 +170,30 @@ async function postJson<T>(body: object, ms: number, signal: AbortSignal): Promi
   }
 }
 
+/** The recruiter’s messages as typed, the new one last. */
+function saidOf(request: ScopingRequest): string[] {
+  const users = request.history.filter((m) => m.role === "user").map((m) => m.text.replace(/\s*#erreur\b/giu, ""));
+  if (users.length && users[users.length - 1].trim() === request.text.trim()) users.pop();
+  return [...users, request.text.replace(/\s*#erreur\b/giu, "")];
+}
+
+/** The next questions on this mission, written by the model and checked again here; undefined on any failure. */
+async function askProbes(body: ProbeRequest, signal: AbortSignal): Promise<ProbeQuestion[] | undefined> {
+  const data = await postJson<{ questions?: unknown }>({ mode: "probe", ...body }, PROBE_WAIT_MS, signal);
+  if (!data) {
+    console.warn("[scoping] questions de mission indisponibles, celles du planificateur.");
+    return undefined;
+  }
+  return validateProbes({ questions: data.questions }, body.asked.map((a) => a.ask), body.left);
+}
+
+/** The need as it will be once `plan` is played: what the questions are written from. */
+function needWith(need: Need, plan: Plan): Need {
+  const lines = new Map(need.lines.map((l) => [l.key, l]));
+  for (const l of plan.lines) lines.set(l.key, { ...l, section: l.section ?? "mission" });
+  return { ...need, lines: [...lines.values()], targets: plan.targets ?? need.targets };
+}
+
 /** How the message reads, or undefined (the planner then reads it with its patterns). */
 async function readMessage(request: ScopingRequest, signal: AbortSignal): Promise<{ reading?: MessageReading; pending: PendingQuestion }> {
   const pending = pendingOf({ text: request.text, history: request.history, need: request.need });
@@ -205,7 +232,8 @@ async function sayReply(request: ScopingRequest, plan: Plan, reading: MessageRea
     vague: (reading?.vague ?? []).map((v) => v.said),
     ...(reading?.asks ? { asks: reading.asks } : {}),
     ...(pending?.why ? { why: pending.why } : {}),
-    stage: plan.challenge ? "challenge" : plan.stage,
+    // The need just completed, then the first question on the mission: said as the qualification starts.
+    stage: plan.challenge ? "challenge" : plan.stage === "final" && plan.topic?.startsWith("probe.") ? "probeStart" : plan.stage,
     voice: request.voice ?? request.need?.origin === "voice",
     profiles: (plan.targets ?? request.need?.targets ?? []).filter((t) => t.checked).map((t) => t.title),
   };
@@ -239,8 +267,11 @@ async function* needExchange(request: ScopingRequest, signal: AbortSignal): Asyn
     yield* needReply(request, signal, planNeed(request));
     return;
   }
-  // « Je lis votre message »: the model reads it (a click on a button needs no reading).
+  // « Je lis votre message »: the model reads it (a click on a button needs no reading). An answer to a
+  // question on the mission: the next questions are rewritten meanwhile, from this answer.
   const started = Date.now();
+  const probing = request.need && probeActive(request.need) ? probeRequest(request.need, saidOf(request), request.text) : undefined;
+  const rewritten = probing ? askProbes(probing, signal) : undefined;
   const { reading, pending } = clicked(request) ? { reading: undefined, pending: undefined } : await readMessage(request, signal);
   // No key on this machine (the reading said so): the planner alone, as without a server.
   if (offline()) {
@@ -249,10 +280,19 @@ async function* needExchange(request: ScopingRequest, signal: AbortSignal): Asyn
   }
   if (reading) yield { type: "reading", reading };
   let plan = planNeed(request, undefined, reading);
+  let challenge: GroqChallenge | undefined;
   const kind = groqKind(plan);
   if (kind) {
-    const challenge = await askChallenge(request, plan, kind, signal);
+    challenge = await askChallenge(request, plan, kind, signal);
     if (challenge) plan = planNeed(request, challenge, reading);
+  }
+  if (rewritten) {
+    const probes = await rewritten;
+    if (probes) plan = planNeed(request, challenge, reading, probes);
+  } else if (plan.topic?.startsWith("probe.") && request.need && !request.need.probe) {
+    // The mission qualification starts: its questions, written for this mission.
+    const probes = await askProbes(probeStartRequest(needWith(request.need, plan), saidOf(request)), signal);
+    if (probes?.length) plan = planNeed(request, challenge, reading, probes);
   }
   const said = sayReply(request, plan, reading, pending, signal);
   const waited = Date.now() - started;

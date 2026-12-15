@@ -60,7 +60,7 @@ export const UNKNOWN_ANSWER = "Je ne sais pas";
 
 /** What the last reply asked, for the reading. */
 export interface PendingQuestion {
-  kind: "first" | "mission" | "decide" | "last" | "criteria" | "confirm" | "group" | "closing" | "done";
+  kind: "first" | "mission" | "decide" | "last" | "probe" | "criteria" | "confirm" | "group" | "closing" | "done";
   /** The end of the brief (criteria.ts): one of the recruiter's own questions, « autre chose ? », « lequel ? », « je l'ajoute ? ». */
   step?: "own" | "more" | "which" | "keep";
   ask?: string;
@@ -160,7 +160,7 @@ Si la réponse décrit plutôt une autre mission, choisis-la parmi celles-ci (r�
 
 export function readPrompt(r: ReadRequest): string {
   const p = r.pending;
-  const choosing = p.kind === "mission" || p.kind === "decide" || p.kind === "last" || p.kind === "first" || p.kind === "closing";
+  const choosing = p.kind === "mission" || p.kind === "decide" || p.kind === "last" || p.kind === "probe" || p.kind === "first" || p.kind === "closing";
   const raising = p.kind === "closing" && (p.step === "more" || p.step === "which");
   const domains = p.domains?.length
     ? `\nDomaines connus de l’assistant : ${p.domains.map((d) => `${d.id} = ${d.about}`).join(" ; ")}.${p.domain ? ` L’assistant suit aujourd’hui le domaine ${p.domain}.` : ""}`
@@ -326,6 +326,8 @@ const STAGE_HINT: Record<string, string> = {
   mission: "Tu demandes la mission avant de proposer des profils : c’est elle qui dira qui peut la tenir.",
   rerank: "Tu dis en une phrase ce que la réponse change dans l’ordre des profils, puis la dernière question.",
   final: "Le besoin est complet : tu le dis en une phrase, puis tu passes aux critères de recherche (ceux déjà dits, ceux que tu as déduits et fais confirmer).",
+  probeStart: "Le besoin est posé et les profils sont rangés : dis-le en quelques mots, puis annonce qu’avant les critères de recherche tu veux comprendre la mission comme le client la vit, en quelques questions précises (la personne peut passer à tout moment), et pose la première.",
+  probe: "Tu qualifies la mission elle-même, avant les critères : tu rebondis sur la réponse (un fait, un chiffre, ce qu’elle change pour la recherche), puis tu poses la question suivante du planificateur. Ne parle ni de contrat, ni de lieu, ni de salaire.",
   criteria: "Tu qualifies les critères de recherche, un à la fois.",
   reask: "La personne n’a pas répondu à ta question : réagis à ce qu’elle a dit, puis repose la question autrement, sans dire « je reprends ma question ».",
   confirm: "Tu fais confirmer le besoin repris.",

@@ -19,6 +19,8 @@ import { asks, conditionsLine, conditionsToClarify, line, target } from "./domai
 import { cityIn, client as clientOfValue, mergeLanguages, mergeWords, techOf, wordsOf, type ClientInfo, type Requested } from "./extract";
 import { generic, rolesOfWords, titleOf, titleOutsideBase } from "./generic";
 import type { GroqChallenge } from "./groqChallenge";
+import { planProbe, probeActive, probePending, startProbe } from "./probe";
+import type { ProbeQuestion } from "../../data/need";
 import { looksLikePosting, postingLines, postingMission, postingTasks, postingTitle } from "./posting";
 import { rolesFor, yearsOf } from "./roles";
 import { cap, clean, contains, isFiller, isQuestion, isUnknown, joinFr, lowerFirst, norm, numberWord, slug, stripMarks } from "./text";
@@ -48,6 +50,8 @@ export interface ExchangeInput {
   reading?: MessageReading;
   /** The recruiter's own questions, asked at the end of the brief (data/myQuestions.ts). */
   own?: OwnQuestion[];
+  /** The questions on the mission a model wrote for this need (need/probe.ts), already checked. */
+  probes?: ProbeQuestion[];
 }
 
 const ALL_DOMAINS: DomainSpec[] = [...DOMAINS, generic];
@@ -909,6 +913,7 @@ function planFinal(
   decided: { id: string; effect: DecideEffect } | undefined,
   answered: { effect: LastEffect },
   text: string,
+  probes?: ProbeQuestion[],
 ): Plan {
   const need = ctx.need;
   // « Oui, fin mars au plus tard »: the answer already gives what the effect would leave to clarify.
@@ -941,8 +946,28 @@ function planFinal(
     complete: true,
     confident: domain !== generic,
   };
-  // Then the search criteria, the same way aloud and in writing (criteria.ts).
-  return withCriteria(final, ctx, targets);
+  // Then the mission itself (probe.ts), then the search criteria (criteria.ts).
+  return withProbe(final, ctx, targets, probes);
+}
+
+/**
+ * Qualifies the mission at the end of `plan` (the need just completed), before the criteria: its first
+ * question replaces the one of the criteria. No profile kept, or nothing to ask: the criteria at once.
+ */
+function withProbe(plan: Plan, ctx: Ctx, targets: TargetProfile[], probes?: ProbeQuestion[]): Plan {
+  if (!targets.some((t) => t.checked) || ctx.need.probe) return withCriteria(plan, ctx, targets);
+  const started = startProbe(needAfter(ctx.need, plan), ctx.said, plan.lead, probes);
+  if (!started) return withCriteria(plan, ctx, targets);
+  return {
+    ...plan,
+    lines: [...plan.lines, ...started.lines],
+    patch: { ...plan.patch, ...started.patch },
+    lead: started.lead,
+    question: started.question,
+    questionLead: undefined,
+    choices: started.choices,
+    topic: started.topic,
+  };
 }
 
 /** The need as it will be once `plan` is played (for the criteria to read what it just wrote). */
@@ -1387,6 +1412,13 @@ function planTurn(input: ExchangeInput): Plan {
   const ctx: Ctx = { ...ctxOf(said, need, s.missionAnswer), readings: [...turns.map((t) => t.reading), reading], own: input.own };
   const p = s.pending;
 
+  // The mission is being qualified (probe.ts): the message answers it; at its end, the criteria.
+  if (probeActive(need)) {
+    const { plan, done } = planProbe(need, text, reading, input.probes);
+    if (!done) return plan;
+    return withCriteria(plan, ctx, need.targets);
+  }
+
   // The search criteria are being qualified (criteria.ts): the message answers them.
   if (criteriaActive(need)) {
     // The conditions said meanwhile (« 6 mois à Lyon ») are also written in the mission, as before.
@@ -1444,7 +1476,7 @@ function planTurn(input: ExchangeInput): Plan {
     if (r.kind === "reask") return planReask(q, text, false, p.domain !== generic, reading);
     const decided = s.decided;
     if (infoOnly(r, text, s.asked, reading)) return planInfo(ctx, p.domain, p.track, { kind: "last", ask: q.ask, choices: labels(q), topic: q.id }, decided, text);
-    return planFinal(ctx, p.domain, p.track, q, decided, r, text);
+    return planFinal(ctx, p.domain, p.track, q, decided, r, text, input.probes);
   }
 
   // After the need is complete, or a thread the catalogue does not follow.
@@ -1475,6 +1507,7 @@ const DOMAIN_ABOUT: Record<string, string> = {
  */
 export function pendingOf(input: ExchangeInput): PendingQuestion {
   const need = input.need ?? emptyNeed();
+  if (probeActive(need)) return probePending(need);
   if (criteriaActive(need)) return criteriaPending(need);
   const turns = turnsOf(input.history, input.text);
   const s = replay(turns, need);

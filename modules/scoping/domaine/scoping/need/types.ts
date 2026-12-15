@@ -187,7 +187,7 @@ export interface DomainSpec {
   tracks: TrackSpec[];
 }
 
-export type Stage = "mission" | "challenge" | "rerank" | "final" | "reask" | "refine" | "confirm" | "criteria" | "closing";
+export type Stage = "mission" | "challenge" | "rerank" | "final" | "reask" | "refine" | "confirm" | "probe" | "criteria" | "closing";
 
 /** One exchange, ready to stream: the need events first, then the reply, then the choices. */
 export interface Plan {

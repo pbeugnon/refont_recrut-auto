@@ -31,6 +31,31 @@ Un fait passé et un engagement valent plus qu’une qualité ou un souhait.
   - un budget ou un démarrage dit avec doute est noté avec les mots du doute, et part aussi dans « à éclaircir » (qui valide, et quand) ;
   - une qualité sans exemple ou un souhait ne va jamais dans « Non négociable ».
 
+## Qualifier la mission avant les critères
+
+Une fois les profils rangés, l’assistant ne passe plus tout de suite au contrat et au lieu : il pose
+d’abord des questions sur **la mission elle-même** (`domaine/scoping/need/probe.ts`), six au plus,
+le recruteur pouvant « Passer aux critères » à tout moment.
+
+- Les questions sont celles de **cette** mission : Groq les écrit à partir de ce que le recruteur a
+  dit (mode `probe` de `api/scoping.ts`, raisonnement « medium ») et les réécrit après chaque
+  réponse, en parallèle de la lecture du message : il creuse ce qu’une réponse ouvre (« ça se passe
+  mal avec le CSE ») et ne redemande pas ce qu’elle a établi (il liste d’abord ses « acquis »). Pour
+  ces relances, il ne reçoit que les thèmes restants, jamais les formulations prévues : sinon il les
+  recopie en les retouchant (« le nombre exact » après « une centaine »).
+- Le code vérifie chaque question : une seule, courte, des faits et pas d’opinion, jamais le contrat,
+  le lieu, le salaire ni la séniorité, sans genre ; une réponse proposée qui contient un chiffre est
+  retirée (c’est une supposition du modèle). Le modèle peut arrêter, pas avant la troisième question.
+- Sans Groq, ou si ses questions sont écartées, le planificateur pose les siennes, construites à
+  partir des tâches listées par le recruteur (« Référencement : … ») : déclencheur, une question par
+  tâche selon sa nature (existant, validation, équipe, déjà livré), répartition du temps, réussite à
+  six mois, rattachement.
+- Chaque réponse va dans la fiche (« mission:<clé> ») ; « Je ne sais pas » ou « Passer aux critères »
+  y laisse la question, à poser au client.
+- Coût : environ 2 000 à 2 500 jetons par question écrite. Avec la lecture et la reformulation, un
+  échange approche les 8 000 jetons par minute de l’offre gratuite de Groq. Le modèle se change
+  sans toucher au reste (Claude envisagé si les questions restent trop génériques).
+
 ## Aujourd’hui simulé dans le front
 
 - le moteur de cadrage est local (`domaine/scoping/need/`) : Groq lit et reformule, le moteur décide l’ordre et la fiche
